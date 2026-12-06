@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.0.0] - prepared 2026-12-06, not published
+## [2.0.0] - 2026-12-06
 
 Caravel 2.0 is the new screen and page system (design language C) as the standard build, a relative WET / DRY balance per track, and a round of sound-level and CPU work. The owner accepted the firmware on an FM-1 (test build 2.0.0-rc2-test9; the firmware sources are those of this release, only documents changed since). The release package itself was not flashed: see "Not checked" below.
 

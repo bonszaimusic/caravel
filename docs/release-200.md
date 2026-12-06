@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2026 bonszaimusic -->
 # Caravel 2.0.0
 
-**Status: prepared 2026-12-06, not published.** The list below is what the source contains; the checks are listed at the end, including what has not been run.
+**Status: published 2026-12-06 as v2.0.0.** The list below is what the source contains; the checks are listed at the end, including what has not been run.
 
 ## What is new
 

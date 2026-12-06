@@ -1,4 +1,4 @@
-# Caravel 2.0.0 — prepared 2026-12-06, not yet published
+# Caravel 2.0.0 — 2026-12-06
 
 Caravel 2.0 makes the new screens the standard build and adds a **relative WET / DRY balance per track**. The full list is in [docs/release-200.md](docs/release-200.md) and the [CHANGELOG](CHANGELOG.md).
 
