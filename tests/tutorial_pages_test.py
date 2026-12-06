@@ -177,7 +177,9 @@ class TutorialPagesTest(unittest.TestCase):
         # the frozen Classic banner is not its tutorial entry point.
         self.assertIn("[Tutorials](docs/tutorials/README.md)", top)
         self.assertIn("releases/tag/v2.0.0", top)
-        self.assertIn("/caravel/v1/emulator/", top)
+        self.assertIn("/caravel/emulator/", top)
+        self.assertIn("/caravel/webapp/installer/", top)
+        self.assertNotIn("/caravel/v1/webapp/", top)
         self.assertIn("/caravel/classic/", top)
         self.assertIn("docs/tutorials/start-here.md", readme)
         for url in re.findall(r'(?:src|href)="(docs/[^"]+)"', (ROOT / "README.md").read_text(encoding="utf-8")):
