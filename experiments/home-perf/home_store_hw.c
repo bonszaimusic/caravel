@@ -16,7 +16,7 @@
 #endif
 _Static_assert(HP_HW_DATA<=7168u,"Performance project exceeds two protected sectors");
 _Static_assert(UP_SLOTS<64u,"User preset origin must fit codec high bits");
-_Static_assert(NPAGES<63u+(CARAVEL_UX_EVOLVE?4u:0u),"Revisit packed page field before adding more pages");   /* (EVOLVE: its four pages are appended; a source-page hint past 62 reads as unknown) */
+_Static_assert(NPAGES-NPAGES_FX_SESSION_ONLY<63u+(CARAVEL_UX_EVOLVE?4u:0u),"Revisit packed page field before adding more persisted pages");   /* a source-page hint past 62 reads as unknown */
 _Static_assert(NTRK==4&&HP_ROWS==32&&HP_EVENTS==128,"Revisit hardware codec dimensions");
 _Static_assert(sizeof(proj_wire_u.raw)>=sizeof(hp_store_t),"HPM1 scratch exceeds native transfer workspace");
 #define hp_io (*(hp_store_t *)(void *)proj_wire_u.raw)
@@ -79,6 +79,20 @@ static uint32_t hp_hw_old_seq(uint32_t slot,int*has){
 }
 #endif
 static int hp_hw_current(uint32_t slot,hp_hw_header_t*h){hp_hw_header_t a,b;int va=hp_hw_head(slot,0,&a),vb=hp_hw_head(slot,1,&b);if(!va&&!vb)return -1;if(vb&&(!va||(int32_t)(b.seq-a.seq)>0)){*h=b;return 1;}*h=a;return 0;}
+#if CARAVEL_FORMAT2 && !CARAVEL_FX_ARCH_V2
+/* The current committed record's outer checksum is verified by hp_hw_current.
+ * Inspect the native wire before any feature-dependent HOME/FX decoding. The
+ * hold belongs to the disk record, not the editable project's trial state. */
+static uint8_t hp_as_a7_protected;
+static int hp_hw_a7_autosave(void){
+ hp_hw_header_t h;int copy=hp_hw_current(4,&h);
+ if(copy<0||h.flags)return 0;
+ proj_wire_gen++;
+ if(hp_hw_read(hp_hw_addr(4,copy),0,&hp_io.native,sizeof hp_io.native))
+  return 1; /* a previously verified record became unreadable; do not write */
+ return proj_wire_a7(&hp_io.native);
+}
+#endif
 static void hp_hw_seal(void){hp_io.magic=HP_MAGIC;hp_io.crc=hp_hash((uint8_t*)&hp_io+32,hp_io.size-32);hp_io.reserved[0]=hp_hash(&hp_io,20);}
 static int hp_pending_pack(uint8_t*out,const hp_store_t*p){
 #if HP_SNAPSHOT_STORE
@@ -164,9 +178,9 @@ static int hp_save_native(uint32_t slot,const project_store_t*p){
 static uint32_t hp_pref_value(void){uint32_t v=(ui_prefs3>>3)&3;return v==1?0:v==2?2:1;}
 static const char*hp_save_why(void){
 #if HP_SNAPSHOT_STORE
- return hp_encode_too_big?"PROJECT TOO LARGE / NOT SAVED":"BAD DATA / NOT SAVED";
+ return hp_encode_too_big?"TOO LARGE: NOT SAVED":"BAD DATA / NOT SAVED";
 #else
- return "PROJECT TOO LARGE / NOT SAVED";
+ return "TOO LARGE: NOT SAVED";
 #endif
 }
 static int hp_project_save(uint32_t slot,const char*name){
@@ -174,10 +188,10 @@ static int hp_project_save(uint32_t slot,const char*name){
  if(slot>=4||0){ui_message("STOP SONG FIRST");return 1;}if(!flash_ok){ui_message("FLASH UNAVAILABLE");return 2;}
  proj_wire_gen++;if(!hp_capture(&hp_io)){ui_message(hp_save_why());return 2;}
  if(name){memset(proj_scratch.name,0,sizeof proj_scratch.name);str_cpy(proj_scratch.name,name,sizeof proj_scratch.name);proj_scratch.sum=proj_sum(&proj_scratch);if(!proj_pack(&hp_io.native,&proj_scratch))return 2;}
- if(!hp_pending_pack(hp_pending[slot],&hp_io)){ui_message("PROJECT TOO LARGE / NOT SAVED");return 2;}memcpy(&proj_slot[slot],&hp_io.native,sizeof hp_io.native);hp_pending_mask|=1u<<slot;project_ram_set(project_ram_mask()|(1u<<slot));proj_cur=slot;pat_from_set(slot+1);proj_name_get(proj_name,(uint8_t*)proj_scratch.name);
- if(transport_busy()){ui_message("SAVED RAM / STOP TO COMMIT");project_compat_saved();return 0;}
+ if(!hp_pending_pack(hp_pending[slot],&hp_io)){ui_message("TOO LARGE: NOT SAVED");return 2;}memcpy(&proj_slot[slot],&hp_io.native,sizeof hp_io.native);hp_pending_mask|=1u<<slot;project_ram_set(project_ram_mask()|(1u<<slot));proj_cur=slot;pat_from_set(slot+1);proj_name_get(proj_name,(uint8_t*)proj_scratch.name);
+ if(transport_busy()){ui_message("SAVED / STOP TO COMMIT");project_compat_saved();return 0;}
  if(hp_save_native(slot,&proj_slot[slot])||!hp_hw_commit(slot,hp_pending[slot],&proj_slot[slot],0)){ui_message("RAM: SAVE ERROR / RETRY");hp_retry=fm1_ms;return 2;}
- hp_pending_mask&=~(1u<<slot);project_ram_set(project_ram_mask()&~(1u<<slot));ui_message("SAVED: SOUND + HOME + PAIR");project_compat_saved();return 0;
+ hp_pending_mask&=~(1u<<slot);project_ram_set(project_ram_mask()&~(1u<<slot));ui_message("SAVED: SOUND+HOME+PAIR");project_compat_saved();return 0;
 }
 static int hp_project_load(uint32_t slot){const hp_store_t*p=hp_slot(slot);if(!p)return 0;
  if(!proj_import(&proj_scratch,&p->native,sizeof p->native))return 1;
@@ -185,7 +199,11 @@ static int hp_project_load(uint32_t slot){const hp_store_t*p=hp_slot(slot);if(!p
 #if CARAVEL_ELASTIC_P1
  hp_elastic_p1_clear();
 #endif
- if(!hp_restore(p)){ui_message("PERF PROJECT INVALID");return 1;}proj_cur=slot;pat_from_set(slot+1);go_home();ui_message(project_compat_state.trial?"TEST LOADED / SAVE A COPY":"LOADED: SOUND + HOME + PAIR");return 1;}
+ if(!hp_restore(p)){ui_message("PERF PROJECT INVALID");return 1;}proj_cur=slot;pat_from_set(slot+1);go_home();ui_message(project_compat_state.trial?"TEST LOADED / SAVE A COPY":
+#if CARAVEL_FX_ARCH_V2
+ hp_fx_has_ambiguous_size()?"STR/SIZE: REMAP TARGETS":
+#endif
+ "LOADED: SOUND + HOME + PAIR");return 1;}
 /* USB restore writes a validated saved project, without replacing the working sound. */
 static int hp_project_import(uint32_t slot,const hp_store_t*p){
  if(slot>=4||transport_busy()||!flash_ok||project_compat_save_blocked(slot))return 0;
@@ -230,6 +248,9 @@ static void hp_autosave_poll(void){
   hp_pending_mask&=~(1u<<slot);project_ram_set(project_ram_mask()&~(1u<<slot));hp_retry=0;ui_message("PERF PROJECT SAVED");
  }
  if(project_compat_state.hold_autosave)return;
+#if CARAVEL_FORMAT2 && !CARAVEL_FX_ARCH_V2
+ if(hp_as_a7_protected)return;
+#endif
 #if CARAVEL_FORMAT2
  if(f2_old&F2_OLD_AUTO)return;
 #endif
@@ -247,6 +268,9 @@ static void hp_autosave_poll(void){
 static int hp_autosave_boot(int allowed){
  hp_pending_mask=0;hp_default=hp_pref_value();for(uint32_t t=0;t<4;t++)hp_apply(t,hp_default);
  for(uint32_t slot=0;slot<4;slot++){const hp_store_t*p=hp_slot_disk(slot);if(p)proj_slot[slot]=p->native;}
+#if CARAVEL_FORMAT2 && !CARAVEL_FX_ARCH_V2
+ hp_as_a7_protected=flash_ok&&hp_hw_a7_autosave();
+#endif
  int restored=0;const hp_store_t*p=hp_slot_disk(4);if(p&&allowed&&!(ui_prefs&PREF_RESTORE_OFF)&&proj_import(&proj_scratch,&p->native,sizeof p->native)&&!project_compat_request(&proj_scratch,4))restored=hp_restore(p);
  hp_as_seen=hp_as_saved=hp_signature();hp_as_time=fm1_ms;return restored;
 }
@@ -259,6 +283,12 @@ static int hp_hw_old(uint32_t slot){
  return (int32_t)(os-n.seq)>0;
 }
 /* erase it for good: two empty records of today's generation, so that both sectors of the pair are rewritten */
-static int hp_hw_erase_old(uint32_t slot){return slot>4||!hp_hw_commit(slot,0,0,1)||!hp_hw_commit(slot,0,0,1);}
+static int hp_hw_erase_old(uint32_t slot){
+ if(slot>4||!hp_hw_commit(slot,0,0,1)||!hp_hw_commit(slot,0,0,1))return 1;
+#if !CARAVEL_FX_ARCH_V2
+ if(slot==4)hp_as_a7_protected=0;
+#endif
+ return 0;
+}
 #endif
 static int hp_forget(uint32_t slot){if(slot>=4)return 1;if(!hp_hw_commit(slot,0,0,1))return 1;hp_pending_mask&=~(1u<<slot);project_ram_set(project_ram_mask()&~(1u<<slot));return 0;}

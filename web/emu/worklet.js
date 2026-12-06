@@ -63,6 +63,7 @@ if (typeof registerProcessor === "function") {
       this.period = 1 / 30;
       this.busy = 0;
       this.frames = 0;
+      this.shimmerPeakMs=0; this.shimmerOverBudget=0; this.shimmerQuanta=0;
       this.queue = [];                                // button / key changes, each held >= HOLD_MS of device time
       this.nextOk = 0;
       this.port.onmessage = (e) => this.onMessage(e.data);
@@ -80,7 +81,7 @@ if (typeof registerProcessor === "function") {
           ex.web_boot();
           this.ex = ex;
           this.sentWrites = ex.web_flash_writes_count();
-          this.port.postMessage({ type: "ready", rate: ex.web_sample_rate() });
+          this.port.postMessage({ type: "ready", rate: ex.web_sample_rate(), shimmer: !!ex.web_shimmer_set });
         } catch (err) {
           this.port.postMessage({ type: "error", message: String(err && err.message || err) });
         }
@@ -91,6 +92,7 @@ if (typeof registerProcessor === "function") {
       if (m.type === "buttons" || m.type === "keys") this.queue.push(m);
       else if (m.type === "enc") ex.web_enc(m.role, m.n | 0);
       else if (m.type === "master") ex.web_master(m.value | 0);
+      else if (m.type === "shimmer" && ex.web_shimmer_set) ex.web_shimmer_set(m.field >>> 0, m.value >>> 0);
       else if (m.type === "midi") ex.web_midi(m.data[0] | 0, m.data[1] | 0, m.data[2] | 0);
       else if (m.type === "visible") this.period = m.on ? 1 / 30 : 1 / 4;
       else if (m.type === "tourProjectInspect" && ex.web_test_project_used) {
@@ -114,6 +116,12 @@ if (typeof registerProcessor === "function") {
     publish() {
       const ex = this.ex, mem = ex.memory.buffer;
       const msg = { type: "frame" };
+      if (ex.web_shimmer_state) { const s=ex.web_shimmer_state(); if(s!==this.sentShimmer){this.sentShimmer=s;msg.shimmer=s;} }
+      if(ex.web_fx_arch_get){
+        const fx=Array.from({length:21},(_,i)=>ex.web_fx_arch_get(i));
+        const key=fx.join(",");
+        if(key!==this.sentFxArch){this.sentFxArch=key;msg.fxArch=fx;}
+      }
       // Actual read-only firmware layer/track state for the optional web tutor.
       const tourState = ex.web_tour_state ? ex.web_tour_state() : 0xFFFFFFFF;
       if (tourState !== this.sentTourState) {
@@ -144,6 +152,10 @@ if (typeof registerProcessor === "function") {
       }
       if (this.frames >= 44100) {                     // the share of real time spent running the device
         msg.load = this.busy / (this.frames / 44.1);
+        if (ex.web_shimmer_state) {
+          msg.shimmerPerf={peakMs:this.shimmerPeakMs,overBudget:this.shimmerOverBudget,quanta:this.shimmerQuanta};
+          this.shimmerPeakMs=this.shimmerOverBudget=this.shimmerQuanta=0;
+        }
         this.busy = this.frames = 0;
       }
       const transfer = [];
@@ -159,7 +171,7 @@ if (typeof registerProcessor === "function") {
         msg.sectors = storeSectors(new Uint8Array(mem, ex.web_nor(), ex.web_nor_size()));
       }
       if (msg.leds || msg.fb || msg.sectors || msg.load !== undefined ||
-          msg.tourState !== undefined || msg.tourPageTitle !== undefined)
+          msg.tourState !== undefined || msg.tourPageTitle !== undefined || msg.shimmer !== undefined || msg.fxArch)
         this.port.postMessage(msg, transfer);
     }
 
@@ -183,7 +195,13 @@ if (typeof registerProcessor === "function") {
       const out = outputs[0], n = out[0].length;
       const t0 = clock();
       ex.web_render(n);
-      this.busy += clock() - t0;
+      const elapsed=clock()-t0;
+      this.busy += elapsed;
+      if (ex.web_shimmer_state) {
+        this.shimmerPeakMs=Math.max(this.shimmerPeakMs,elapsed);
+        this.shimmerQuanta++;
+        if(elapsed>1000*n/sampleRate)this.shimmerOverBudget++;
+      }
       this.frames += n;
       out[0].set(new Float32Array(ex.memory.buffer, ex.web_out_l(), n));
       if (out[1]) out[1].set(new Float32Array(ex.memory.buffer, ex.web_out_r(), n));

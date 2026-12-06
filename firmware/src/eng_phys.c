@@ -47,6 +47,11 @@ enum { PM_MODAL, PM_STRING, PM_MEMB, PM_SYMP, PM_COUNT };
  * phase peaks high but is short) */
 static const int32_t PHYS_GAIN[PM_COUNT] = {28000, 12000, 90000, 12000};
 
+#ifdef PHYS_NO_CACHE
+#define PHYS_CACHE_OFF 1                                 /* (tests/phys_cache_equal.c: the reference) */
+#else
+#define PHYS_CACHE_OFF 0
+#endif
 typedef struct {
     uint8_t model;               /* PM_* the state belongs to */
     union {
@@ -179,14 +184,39 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     switch (md) {
     case PM_MODAL: {
         px_modal_blk_t B;
-        px_modal_block(&B, &S->u.m, f0, strc, brit, damp, acc, pos * 129, bow);   /* pos 0..1/4 */
-        px_modal_run(&B, &S->u.m, y, ax, n);
+        const px_modal_blk_t *Bp = &B;
+        const uint32_t key[PX_CK] = {PM_MODAL, f0, (uint32_t)strc, (uint32_t)brit, (uint32_t)damp, (uint32_t)acc,
+                                     (uint32_t)(pos * 129), (uint32_t)bow};
+        if (!PHYS_CACHE_OFF && S->u.m.cok && !S->u.m.trig && px_ck_same(key, S->u.m.ck)) {   /* same arguments: same coefficients */
+            px_modal_keep(&S->u.m.cb, &S->u.m);
+            Bp = &S->u.m.cb;
+        } else {
+            px_modal_block(&B, &S->u.m, f0, strc, brit, damp, acc, pos * 129, bow);   /* pos 0..1/4 */
+            S->u.m.cb = B;
+            S->u.m.cb.strike = 0;                        /* (a strike belongs to the block that had the trigger) */
+            px_ck_set(S->u.m.ck, key);
+            S->u.m.cok = 1;
+        }
+        px_modal_run(Bp, &S->u.m, y, ax, n);
         break;
     }
     case PM_MEMB: {
         px_modal_blk_t B;
-        px_memb_block(&B, &S->u.m, f0, strc, brit, damp, acc, pos * 516, p[P_E6] * 6192);   /* BEND 0..12 st */
-        px_modal_run(&B, &S->u.m, y, ax, n);
+        const px_modal_blk_t *Bp = &B;
+        const uint32_t key[PX_CK] = {PM_MEMB, f0, (uint32_t)strc, (uint32_t)brit, (uint32_t)damp, (uint32_t)acc,
+                                     (uint32_t)(pos * 516), (uint32_t)(p[P_E6] * 6192)};
+        const int settled = !S->u.m.benv;                /* a bend still falling changes the pitch every block */
+        if (!PHYS_CACHE_OFF && settled && S->u.m.cok && !S->u.m.trig && px_ck_same(key, S->u.m.ck)) {
+            px_modal_keep(&S->u.m.cb, &S->u.m);
+            Bp = &S->u.m.cb;
+        } else {
+            px_memb_block(&B, &S->u.m, f0, strc, brit, damp, acc, pos * 516, p[P_E6] * 6192);   /* BEND 0..12 st */
+            S->u.m.cb = B;
+            S->u.m.cb.strike = 0;
+            px_ck_set(S->u.m.ck, key);
+            S->u.m.cok = (uint8_t)(settled && !S->u.m.benv);
+        }
+        px_modal_run(Bp, &S->u.m, y, ax, n);
         break;
     }
     case PM_STRING: {
@@ -209,7 +239,7 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     }
     }
     for (i = 0; i < n; i++) {
-        int32_t s = px_m(y[i] + px_m(ax[i], exc, 15), g, 20), a = s < 0 ? -s : s;
+        int32_t s = px_mi(y[i] + (exc ? px_mi(ax[i], exc, 15) : 0), g, 20), a = s < 0 ? -s : s;   /* (EXC 0: no exciter) */
         if (a > 24000) {                                 /* soft knee: only peaks saturate */
             a = 24000 + (softclip(clamp(a - 24000, 0, 1 << 20) * 2) >> 1);
             s = s < 0 ? -a : a;

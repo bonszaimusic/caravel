@@ -207,6 +207,11 @@ footer small { display: block; font-size: 11px; }
 @media(prefers-reduced-motion:reduce) {
   .tour-launch #tour-toggle { transition:none; }
 }
+  .shimmer-controls { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-block: 0.55rem; }
+  .shimmer-controls label:not([hidden]) { display: inline-flex; align-items: center; gap: 0.25rem; }
+  .shimmer-controls input[type="range"] { width: min(8rem, 30vw); }
+  .shimmer-track { display: grid; grid-template-columns: minmax(0, max-content) max-content; gap: 0.75rem; align-items: center; margin-block: 0.4rem; }
+  .shimmer-track input[type="range"] { width: min(9rem, 32vw); vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -228,6 +233,40 @@ footer small { display: block; font-size: 11px; }
   <canvas id="screen" width="240" height="240" role="img" aria-label="The screen"></canvas>
   <div class="start" id="start"><button class="primary" id="go" type="button">Switch on</button><p id="status" hidden></p></div>
 </div>
+</section>
+
+<section class="box" id="shimmer-probe" hidden aria-labelledby="shimmer-title">
+  <h2 id="shimmer-title">SHIMMER · AUDIO PROBE</h2>
+  <p data-dual-shm hidden>Choose an interval for each bus, then assign each track to A or B. Both buses feed the same Hall.</p>
+  <p data-fx-v2 hidden>Permanent REV, exclusive creative modes. A/B and global FX values are project data (A7); older firmware cannot load A7. This panel is the integration aid, not the final native UI.</p>
+  <p data-fx-legacy>Emulator-only, temporary controls. Select HALL on the instrument; SHIMMER takes the DELAY slot when the send and FEED are open. STASIS takes priority. REV and CHORUS retain their ordinary controls. Native DELAY values are retained, not re-labelled; SHIMMER controls are not saved in projects.</p>
+  <fieldset><legend>Creative send</legend>
+    <label data-fx-legacy><input type="checkbox" data-shm="0"> SHIMMER ON</label>
+    <label data-fx-v2 hidden>FX MODE <select data-shm="15"><option value="2">DELAY</option><option value="3" selected>STASIS</option><option value="4">SHIMMER</option></select></label>
+    <label data-fx-v2 hidden>REV SIZE <input type="range" data-shm="16" min="0" max="127" value="90"></label>
+    <label data-fx-v2 hidden>REV DAMP <input type="range" data-shm="17" min="0" max="127" value="60"></label>
+    <label data-fx-v2 hidden>REV RETURN <input type="range" data-shm="18" min="0" max="127" value="64"></label>
+    <label data-fx-v2 hidden>STASIS STR <input type="range" data-shm="19" min="0" max="127" value="90"></label>
+    <label data-fx-v2 hidden>STASIS FEED <input type="range" data-shm="20" min="0" max="127" value="64"></label>
+    <output id="shimmer-state" aria-live="polite">OFF</output><p><output id="shimmer-perf">WASM render timing pending</output></p>
+    <div class="shimmer-controls">
+    <label>SHIFT A <select data-shm="1"><option value="0">+12 st</option><option value="1">+7 st</option><option value="2">−12 st</option></select></label>
+    <label data-dual-shm hidden>SHIFT B <select data-shm="10"><option value="0">+12 st</option><option value="1">+7 st</option><option value="2" selected>−12 st</option></select></label>
+    </div>
+    <div class="shimmer-controls">
+    <label>BLOOM <input type="range" min="0" max="100" value="55" data-shm="2"><output data-shm-out="2">55%</output></label>
+    <label>TONE <input type="range" min="0" max="127" value="64" data-shm="3"><output data-shm-out="3">50%</output></label>
+    <label>FEED <input type="range" min="0" max="127" value="65" data-shm="4"><output data-shm-out="4">51%</output></label>
+    <label>INTENSITY <input type="range" min="0" max="6" value="0" data-shm="9" aria-valuetext="0 dB"><output data-shm-out="9">0 dB</output></label>
+    </div>
+  </fieldset>
+  <fieldset><legend>Independent track SHM sends</legend>
+    <div class="shimmer-track"><label>T1 <input type="range" min="0" max="127" value="64" data-shm="5"><output data-shm-out="5">50%</output></label> <label data-dual-shm hidden>Bus <select aria-label="Track 1 SHIMMER bus" data-shm="11"><option value="0">A</option><option value="1">B</option></select></label></div>
+    <div class="shimmer-track"><label>T2 <input type="range" min="0" max="127" value="0" data-shm="6"><output data-shm-out="6">0%</output></label> <label data-dual-shm hidden>Bus <select aria-label="Track 2 SHIMMER bus" data-shm="12"><option value="0">A</option><option value="1">B</option></select></label></div>
+    <div class="shimmer-track"><label>T3 <input type="range" min="0" max="127" value="0" data-shm="7"><output data-shm-out="7">0%</output></label> <label data-dual-shm hidden>Bus <select aria-label="Track 3 SHIMMER bus" data-shm="13"><option value="0">A</option><option value="1">B</option></select></label></div>
+    <div class="shimmer-track"><label>T4 <input type="range" min="0" max="127" value="0" data-shm="8"><output data-shm-out="8">0%</output></label> <label data-dual-shm hidden>Bus <select aria-label="Track 4 SHIMMER bus" data-shm="14"><option value="0">A</option><option value="1">B</option></select></label></div>
+  </fieldset>
+  <p>TONE changes continuously. SHIFT fades the pitch return; changes to a narrower input bandwidth rebuild the pitch history, other changes retain it; the common Hall tail is left intact when switching between DELAY and SHIMMER. No native LCD or project-format extension in this audition.</p>
 </section>
 
 <div class="tour-launch">
@@ -370,6 +409,19 @@ angle.MASTER = -135 + 270 * masterValue / 1023;
 const knobs = [], buttons = [], keys = [];
 const btnBy = new Map(), keyBy = new Map();                   // pointer / key code -> label bit or key
 const send = (m) => { if (node) node.port.postMessage(m); };
+const shimmerPanel=document.getElementById("shimmer-probe");
+shimmerPanel.querySelectorAll("[data-shm]").forEach(el=>{
+  el.addEventListener(el.type==="range"?"input":"change",()=>{
+    const field=Number(el.dataset.shm),value=el.type==="checkbox"?Number(el.checked):Number(el.value);
+    const out=shimmerPanel.querySelector(`[data-shm-out="${field}"]`);
+    if(field===9){
+      const label=(value?"+":"")+value+" dB";
+      out.value=label;
+      el.setAttribute("aria-valuetext",label);
+    }else if(out)out.value=Math.round(value*100/(field===2?100:127))+"%";
+    send({type:"shimmer",field,value});
+  });
+});
 function build(name) {
   const L = LAYOUTS[name];
   layout = name;
@@ -1264,11 +1316,19 @@ async function switchOn() {
     await new Promise((res, rej) => {
       node.port.onmessage = (e) => {
         const m = e.data;
-        if (m.type === "ready") res();
+        if (m.type === "ready") { shimmerPanel.hidden=!m.shimmer; res(); }
         else if (m.type === "error") rej(new Error(m.message));
         else if (m.type === "tourStarterInspection") tourConfirmStarterInspection(m);
         else if (m.type === "tourProjectInspection") tourCaptureAfterInspection(m);
         else if (m.type === "frame") {
+          if (m.shimmer !== undefined) document.getElementById("shimmer-state").textContent=["OFF","ACTIVE MODE · DELAY muted","ARMED · STASIS/transition","TRANSITION · fading","ARMED · set SHM and FEED"][m.shimmer] || "OFF";
+          if(m.fxArch)shimmerPanel.querySelectorAll("[data-shm]").forEach(el=>{
+            const field=Number(el.dataset.shm),value=m.fxArch[field];
+            if(el.type==="checkbox")el.checked=!!value;else el.value=String(value);
+            const out=shimmerPanel.querySelector(`[data-shm-out="${field}"]`);
+            if(out)out.value=field===9?(value?"+":"")+value+" dB":Math.round(value*100/(field===2?100:127))+"%";
+          });
+          if(m.shimmerPerf){const p=m.shimmerPerf;document.getElementById("shimmer-perf").textContent=`Render peak ${p.peakMs.toFixed(2)} ms · ${p.overBudget}/${p.quanta} over budget (render only; not device ISR or underrun count)`;}
           if (m.fb) drawScreen(m.fb);
           if (m.tourState !== undefined) tourReceiveState(m.tourState);
           if (m.tourPageTitle !== undefined) tourReceivePageTitle(m.tourPageTitle);

@@ -71,12 +71,19 @@ _Static_assert(P_M2SRC == P_M1SRC + 3 && P_M4AMT == P_M1SRC + 11 && P_M4AMT + 1 
 #define MD_ENGINE(d) ((d) >= MD_E1 && (d) < MD_E1 + 8)           /* E1..E8: P_E0..P_E7 */
 
 /* the track parameter of a per-block destination */
-static uint32_t mod_param(uint32_t d)
+static uint32_t mod_param(const track_t *t, uint32_t d)
 {
     static const uint8_t ID[MD_N] = {[MD_PAN] = P_PAN, [MD_DIST] = P_DIST, [MD_CHO] = P_CHOR, [MD_DLY] = P_DLY,
                                       [MD_REV] = P_REV, [MD_RATE] = P_LRATE, [MD_VIB] = P_LD_PIT,
                                       [MD_MORPH] = P_MORPH, [MD_PD_FB] = P_PD_FB};
-    return MD_ENGINE(d) ? P_E0 + d - MD_E1 : ID[d];
+    if (MD_ENGINE(d))
+        return P_E0 + d - MD_E1;
+#if CARAVEL_STASIS2 && !FELUCCA_FM4
+    return wd_remap(t->p, ID[d]);                       /* a track in BALANCE (core.h P_FXM): DLY moves WET, REV moves MIX */
+#else
+    (void)t;
+    return ID[d];
+#endif
 }
 
 typedef struct {                 /* a part's, while mix_part renders it (one per core: two cores render at once, fx.c mix_block; C1_CI) */
@@ -249,7 +256,7 @@ static __attribute__((noinline)) int mod_begin(track_t *t)
             continue;
         }
         {                                               /* per block: AMT 64 = the whole range */
-            uint32_t id = mod_param(d);
+            uint32_t id = mod_param(t, d);
             const param_desc_t *pd = id >= P_E0 ? &ENGINES[t->engine]->edit[id - P_E0] : &TP[id];
             x = mod_tsrc(t, s, lfo);
             for (j = 0; j < mw->nk && mw->kid[j] != id; j++)
@@ -315,7 +322,11 @@ static __attribute__((noinline)) void mod_stasis_update(void)
             off[d - MD_STCAP] += ((((x * amt) >> 6) * 127) >> 15);
         }
     }
+#if CARAVEL_FX_ARCH_V2
+    mod_stasis.strength = (int16_t)clamp(fx_arch_st_strength + off[1], 0, 127);
+#else
     mod_stasis.strength = (int16_t)clamp(song.g[G_RSIZE] + off[1], 0, 127);
+#endif
     mod_stasis.motion = (int16_t)clamp(song.g[G_DRREV] + off[2], 0, 127);
 #if CARAVEL_STASIS_EXPAND
     mod_stasis.scan = (int16_t)clamp((int32_t)st_expand.scan + off[3],0,127);

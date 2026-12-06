@@ -6,6 +6,28 @@
 #define DLY_LEN 65536u           /* 1.49 s: 1/4 fits from 41 BPM, 1/4D from 61, 1/2 from 81 */
 #define CHO_LEN 2048u
 static int16_t dly_buf[DLY_LEN] __attribute__((section(".pool")));
+#if CARAVEL_FX_ARCH_V2
+/* Only the selected creative processor may read/write this pool.
+ * Hall and chorus have their own, permanent storage. */
+static int32_t creative_mid[CTL],creative_side[CTL];
+static int32_t creative_last_m,creative_last_s,creative_from_m,creative_from_s;
+static unsigned creative_fade;
+static void creative_switch(void){
+    creative_from_m=creative_last_m;creative_from_s=creative_last_s;
+    creative_fade=512;
+}
+static void creative_return(int32_t *wet,int32_t *side,unsigned n){
+    for(unsigned i=0;i<n;i++){
+        int32_t m=creative_mid[i],s=creative_side[i];
+        if(creative_fade){
+            m=(int32_t)(((int64_t)creative_from_m*creative_fade+(int64_t)m*(512-creative_fade))/512);
+            s=(int32_t)(((int64_t)creative_from_s*creative_fade+(int64_t)s*(512-creative_fade))/512);
+            creative_fade--;
+        }
+        wet[i]+=m;side[i]+=s;creative_last_m=m;creative_last_s=s;
+    }
+}
+#endif
 static int16_t cho_buf[CHO_LEN] __attribute__((section(".pool")));
 static const uint16_t REV_COMB[4] = {1116, 1188, 1277, 1356};
 static const uint16_t REV_AP[2] = {556, 441};
@@ -91,6 +113,23 @@ static struct {                          /* HALL's state (in the pool: no .bss) 
 } hl __attribute__((section(".pool")));
 #define rev_side (hl.sd)
 
+/* DIST make-up (Q12, 4096 = 1x): measured so that the loudness stays within about 1 dB from DST 1 to 127 for a bass note, a
+ * mid note and a chord alike (tests/fx_dist_level_test.c). The clipper, the 55 Hz low cut and the tone low-pass take level
+ * away at low drive (-1.5 .. -2.5 dB at DST 2..16 with the former straight line) and the clipping adds RMS at high drive
+ * (+2 .. +4 dB at DST 64..96): the line was too low at the start and too high at the end. Nodes at DIST_MKD, linear between. */
+static const uint8_t DIST_MKD[9] = {2, 4, 8, 16, 32, 48, 64, 96, 127};
+static const uint16_t DIST_MK[9] = {4319, 4300, 4210, 3899, 3057, 2356, 1912, 1518, 1404};
+static int32_t dist_makeup(int32_t d)
+{
+    uint32_t j;
+    if (d <= DIST_MKD[0])
+        return DIST_MK[0];
+    for (j = 1; j < 9u; j++)
+        if (d <= DIST_MKD[j])
+            return DIST_MK[j - 1] + ((int32_t)(DIST_MK[j] - DIST_MK[j - 1]) * (d - DIST_MKD[j - 1])) / (DIST_MKD[j] - DIST_MKD[j - 1]);
+    return DIST_MK[8];
+}
+
 /* DIST: low cut -> drive (1x..8x, exponential) -> asymmetric soft clip
  * (a little bias = even harmonics) -> tone low-pass that closes with drive ->
  * make-up gain (straight into tanh over the full band, it would sound like a
@@ -102,7 +141,7 @@ static void track_dist(track_t *t, int32_t *b, uint32_t n)
         return;                                         /* states kept: switching on does not click */
     g = 4096 + d * d * 2;                                /* Q12: 1x .. ~9x, gentle at first */
     k = 32000 - d * 95;                                  /* tone: transparent at low drive .. ~3 kHz, Q15 */
-    mk = 30000 - d * 120;                                /* make-up */
+    mk = dist_makeup(d);                                 /* make-up, Q12 */
     b0 = softclip(bias);
     for (i = 0; i < (int32_t)n; i++) {
         int32_t x = b[i], y;
@@ -111,7 +150,7 @@ static void track_dist(track_t *t, int32_t *b, uint32_t n)
         y = softclip((((x >> 2) * g) >> 10) + bias) - b0;   /* >> 2 first: no overflow for loud poly */
         t->dist_lp1 += mulq15(y - t->dist_lp1, k);         /* two poles: tames the fizz */
         t->dist_lp2 += mulq15(t->dist_lp1 - t->dist_lp2, k);
-        b[i] = mulq15(t->dist_lp2, mk);
+        b[i] = ((t->dist_lp2 * mk) >> 12) + t->dist_hp;     /* |lp2| < 2^16, mk < 2^13; the bass below the cut passes clean */
     }
 }
 
@@ -200,6 +239,10 @@ static inline int32_t spk_bass(int32_t m)
     return sb_hl + (sb_hl >> 1);      /* x1.5 (#180: x3 peaked at 1.5 .. 3.5 x a full-scale kick, the limiter */
 }                                     /* pulled the mix down up to 16 dB on each hit and the buzz took over) */
 
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+static uint32_t shm_prelim_peak;
+static uint64_t shm_lim_samples,shm_master_samples;
+#endif
 static inline void master_out(int32_t *l, int32_t *r)
 {
     int32_t al, ar, a;
@@ -219,11 +262,18 @@ static inline void master_out(int32_t *l, int32_t *r)
     al = *l < 0 ? -*l : *l;
     ar = *r < 0 ? -*r : *r;
     a = al > ar ? al : ar;
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+    if((uint32_t)a>shm_prelim_peak)shm_prelim_peak=(uint32_t)a;
+    shm_master_samples++;
+#endif
     if (a > lim_env)
         lim_env += (a - lim_env) >> 2;
     else if (lim_env > LIM_T)
         lim_env -= ((lim_env - LIM_T) >> 12) + 1;
     if (lim_env > LIM_T) {
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+        shm_lim_samples++;
+#endif
         int32_t g = (int32_t)(((uint32_t)LIM_T << 15) / (uint32_t)lim_env);   /* < 32768 */
         *l = ((*l >> 4) * g) >> 11;                      /* >> 4 first: |l| may be far above Q15 */
         *r = ((*r >> 4) * g) >> 11;
@@ -431,14 +481,23 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void rev_hall(const int32_t *
     uint32_t i, k, s, m, d;
     /* STASIS needs its own long, dark hall envelope; SIZE and DAMP remain
      * unchanged for the conventional HALL selection. */
-    int32_t size = song.g[G_RTYPE] == 3 ? 115 : song.g[G_RSIZE];
-    int32_t damp = song.g[G_RTYPE] == 3
+#if CARAVEL_FX_ARCH_V2
+    /* Old STASIS projects retain their envelope until common Hall values
+     * are edited. Newly created projects use one common SIZE/DAMP. */
+    int legacy=fx_arch_legacy_hall&&song.g[G_RTYPE]==FX_STASIS&&
+               song.g[G_RSIZE]==115&&song.g[G_RDAMP]==50;
+    int32_t size=song.g[G_RSIZE];
+#else
+    int legacy=song.g[G_RTYPE]==3;
+    int32_t size = legacy ? 115 : song.g[G_RSIZE];
+#endif
+    int32_t damp = legacy
         ? clamp(50 + osc_sine(hl.ph) * (int32_t)clamp(song.g[G_DRREV], 0, 127) / 400000, 36, 64)
         : song.g[G_RDAMP];
 #if CARAVEL_STASIS_EXPAND
     /* TONE only colors STASIS's internal HALL damping; ordinary HALL
      * continues to use G_RDAMP unchanged. 64 is the existing reference. */
-    if (song.g[G_RTYPE] == 3)
+    if (legacy)
         damp = clamp(damp + (64 - (stasis_tone_sm >> 8)) / 3, 24, 78);
 #endif
     int32_t kd = HL_KD(damp);
@@ -547,6 +606,9 @@ static void rev_clear(void)
 typedef struct { int32_t l[CTL], r[CTL], c[CTL], d[CTL], v[CTL], b[CTL];
 #if CARAVEL_STASIS2
     int32_t s[CTL];                                     /* the STASIS sends (P_SSEND): the ring's input, beside the REV bus's */
+#if CARAVEL_FX_ARCH_V2
+    int32_t sb[CTL];                                    /* worker-private SHIMMER B sum */
+#endif
 #endif
 } mixsum_t;
 static mixsum_t mx[2];
@@ -556,6 +618,9 @@ static mixsum_t mx[2];
 #define send_d (mx[0].d)
 #define send_r (mx[0].v)
 #define send_s (mx[0].s)
+#if CARAVEL_FX_ARCH_V2
+#define shm_send_b (mx[0].sb)
+#endif
 #define part_buf (mx[0].b)
 #define SM_DECL , mixsum_t *sm                          /* mix_part / mix_spread: the sums they add into */
 #define SM_ARG(x) , (x)
@@ -627,6 +692,9 @@ static volatile uint8_t st_new_source_request; /* UI-to-audio one-byte mailbox *
 #define ST_LAYER_MAKEUP 3u
 #endif
 #define ST_Q12_OF(v) (((uint32_t)(v) * 8257u) >> 8u)       /* DRY: 0 -> 0, 127 -> 4096 exactly, error below one step */
+#if !FELUCCA_FM4
+#include "wetdry.h"                                  /* WET / DRY: the BALANCE model of the track mix (core.h P_FXM) */
+#endif
 #endif
 #define ST_GRAIN_LEN 8192u               /* 186 ms windows, four times V0.1 */
 #define ST_HALF (ST_GRAIN_LEN / 2u)
@@ -783,7 +851,7 @@ static const char *stasis_exp_turn(uint32_t slot,int32_t steps)
   uint32_t required=((ST_GRAIN_BASE<<requested)+4096u+ST_OFFSET+421u+4096u+
       256u+stasis_record_factor()-1u)>>st.active_quality;
   if(st.auto_hold && st.valid<required)
-   return "GRAIN TOO LONG FOR CAPTURE";
+   return "GRAIN TOO LONG";
   st_expand.grain=(int16_t)requested;
  }else if(slot==1u){
   st_expand.scan=(int16_t)clamp((int32_t)st_expand.scan+steps,0,127);
@@ -1371,8 +1439,13 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void stasis_block(const int32
     rev_hall(hall_in, wet, n);
 #endif
     for (i = 0; i < n; i++) {
+#if CARAVEL_FX_ARCH_V2
+        creative_mid[i]=(mid[i]*layer_gain)>>8u;
+        creative_side[i]=(side[i]*layer_gain)>>8u;
+#else
         wet[i] += (mid[i] * layer_gain) >> 8u;
         rev_side[i] += (side[i] * layer_gain) >> 8u;
+#endif
     }
     hl.side = 1;
 }
@@ -1410,6 +1483,148 @@ static __attribute__((noinline)) void rev_switch(const int32_t *rev_in, int32_t 
 #if CARAVEL_AFTERBURNER
 #include "afterburner.c"
 #endif
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+#if !CARAVEL_STASIS2 || !CARAVEL_REVERB_MINIMAL || (FELUCCA_CPU2 && !CARAVEL_FX_ARCH_V2)
+#error "SHIMMER audition needs STASIS2, minimal Hall and a single audio core"
+#endif
+#include "shimmer_route.h"
+/* Emulator/host-only controls, never serialized. Reuse STASIS send scratch
+ * only with ordinary Hall. Reset the creative state on project boundaries. */
+static struct {
+    uint8_t on, shift, bloom, tone, feed, send[NTRK], intensity_db;
+} shm_ctl = {0,0,55,64,65,{
+#if CARAVEL_FX_ARCH_V2
+    0,
+#else
+    64,
+#endif
+    0,0,0},0};
+#define SHM_INTENSITY_MAX_DB 6u
+static const float shm_intensity_gain[SHM_INTENSITY_MAX_DB+1] = {
+    1.0f, 1.122018f, 1.258925f, 1.412538f, 1.584893f, 1.778279f, 1.995262f
+};
+static shm_route shm_live;
+#if CARAVEL_SHIMMER_DUAL
+#include "shimmer_dual.h"
+static shm_route shm_live_b;
+static uint8_t shm_shift_b=2,shm_route_b[NTRK]; /* all tracks start on A */
+static unsigned shm_weight_b[NTRK],shm_sum_knees;
+static uint16_t shm_weights_b[NTRK][CTL];
+#if CARAVEL_FX_ARCH_V2 && FELUCCA_CPU2
+static int32_t shm_rev_b[CTL];
+#else
+static int32_t shm_send_b[CTL],shm_rev_b[CTL];
+#endif
+#if !FELUCCA_CPU2
+#define SM1_sb shm_send_b
+#endif
+static const int32_t shm_zero[CTL]={0};
+#endif
+static int32_t shm_rev[CTL],shm_delay_w=32768;
+static int shm_delay_mode;
+static volatile uint8_t shm_reset_pending;
+#if CARAVEL_FX_ARCH_V2
+static fx_arch_saved_t fx_arch_capture(void){
+    fx_arch_saved_t c=fx_arch_defaults();
+    c.shift_a=shm_ctl.shift;c.shift_b=shm_shift_b;c.bloom=shm_ctl.bloom;
+    c.tone=shm_ctl.tone;c.feed=shm_ctl.feed;c.intensity=shm_ctl.intensity_db;
+    c.strength=(uint8_t)clamp(fx_arch_st_strength,0,127);
+    c.st_feed=st_hall_feed;c.rev_return=st_hall_ret;c.legacy_hall=fx_arch_legacy_hall;
+    for(unsigned i=0;i<NTRK;i++){c.send[i]=shm_ctl.send[i];c.bus_mask|=shm_route_b[i]<<i;}
+    return c;
+}
+/* Called under project IRQ guard or by the audio ISR on FULL launch. */
+static void fx_arch_apply(fx_arch_saved_t c){
+    if(!fx_arch_valid(c))c=fx_arch_defaults();
+    shm_ctl.shift=c.shift_a;shm_shift_b=c.shift_b;shm_ctl.bloom=c.bloom;
+    shm_ctl.tone=c.tone;shm_ctl.feed=c.feed;shm_ctl.intensity_db=c.intensity;
+    fx_arch_st_strength=c.strength;st_hall_feed=c.st_feed;st_hall_ret=c.rev_return;
+    fx_arch_legacy_hall=c.legacy_hall;
+    for(unsigned i=0;i<NTRK;i++){
+        shm_ctl.send[i]=c.send[i];shm_route_b[i]=(c.bus_mask>>i)&1u;
+        shm_weight_b[i]=shm_route_b[i]?32768u:0u;
+    }
+    shm_reset_pending=1;
+}
+/* Typed adapter for the shared PLAY/BUILD renderer. No fake pointers or
+ * new HP/MIDI ids: the caller must register supported targets separately. */
+enum { FXA_SHIFT_A,FXA_SHIFT_B,FXA_BLOOM,FXA_TONE,FXA_FEED,FXA_INTENSITY,
+       FXA_SEND,FXA_BUS,FXA_STR,FXA_ST_FEED,FXA_REV_RETURN,FXA_HALL_SIZE,FXA_HALL_DAMP,FXA_MODE };
+static int32_t fx_arch_get(unsigned id,unsigned track){
+    switch(id){
+    case FXA_SHIFT_A:return shm_ctl.shift;case FXA_SHIFT_B:return shm_shift_b;
+    case FXA_BLOOM:return shm_ctl.bloom;case FXA_TONE:return shm_ctl.tone;
+    case FXA_FEED:return shm_ctl.feed;case FXA_INTENSITY:return shm_ctl.intensity_db;
+    case FXA_SEND:return track<NTRK?shm_ctl.send[track]:0;
+    case FXA_BUS:return track<NTRK?shm_route_b[track]:0;
+    case FXA_STR:return fx_arch_st_strength;case FXA_ST_FEED:return st_hall_feed;
+    case FXA_REV_RETURN:return st_hall_ret;case FXA_HALL_SIZE:return song.g[G_RSIZE];
+    case FXA_HALL_DAMP:return song.g[G_RDAMP];case FXA_MODE:return fx_mode_of(song.g[G_RTYPE]);
+    default:return 0;
+    }
+}
+static void fx_arch_set(unsigned id,unsigned track,int32_t v){
+    switch(id){
+    case FXA_SHIFT_A:shm_ctl.shift=clamp(v,0,2);break;
+    case FXA_SHIFT_B:shm_shift_b=clamp(v,0,2);break;
+    case FXA_BLOOM:shm_ctl.bloom=clamp(v,0,100);break;
+    case FXA_TONE:shm_ctl.tone=clamp(v,0,127);break;
+    case FXA_FEED:shm_ctl.feed=clamp(v,0,127);break;
+    case FXA_INTENSITY:shm_ctl.intensity_db=clamp(v,0,6);break;
+    case FXA_SEND:if(track<NTRK)shm_ctl.send[track]=clamp(v,0,127);break;
+    case FXA_BUS:if(track<NTRK)shm_route_b[track]=clamp(v,0,1);break;
+    case FXA_STR:fx_arch_st_strength=clamp(v,0,127);break;
+    case FXA_ST_FEED:st_hall_feed=clamp(v,0,127);break;
+    case FXA_REV_RETURN:st_hall_ret=clamp(v,0,127);break;
+    case FXA_HALL_SIZE:song.g[G_RSIZE]=clamp(v,0,127);fx_arch_legacy_hall=0;break;
+    case FXA_HALL_DAMP:song.g[G_RDAMP]=clamp(v,0,127);fx_arch_legacy_hall=0;break;
+    case FXA_MODE:song.g[G_RTYPE]=(int16_t)fx_mode_of(v);break;
+    }
+}
+#endif
+static int shimmer_allowed(void)
+{
+#if CARAVEL_FX_ARCH_V2
+    return fx_mode_of(song.g[G_RTYPE])==FX_SHIMMER;
+#else
+    return shm_ctl.on && song.g[G_RTYPE]>=0 && song.g[G_RTYPE]<3 && fx.rtype==2;
+#endif
+}
+static int shimmer_routed(void)
+{
+    if (!shimmer_allowed() || !shm_ctl.feed) return 0;
+    for (unsigned track = 0; track < NTRK; track++)
+        if (shm_ctl.send[track]) return 1;
+    /* Closing the last send leaves an already excited pitch tail audible. */
+    return (shm_live.configured && shm_live.bank.silent < SHM_TAIL)
+#if CARAVEL_SHIMMER_DUAL
+        || (shm_live_b.configured && shm_live_b.bank.silent < SHM_TAIL)
+#endif
+        ;
+}
+static void shimmer_clear(void)
+{
+    shm_route_clear(&shm_live);
+#if CARAVEL_SHIMMER_DUAL
+    shm_route_clear(&shm_live_b);
+#endif
+}
+static const int32_t *shimmer_rev_input(const int32_t *rev,const int32_t *src,uint32_t n,int on)
+{
+#if CARAVEL_SHIMMER_DUAL
+#if CARAVEL_FX_ARCH_V2
+    _Static_assert(2u*SHM_RING<=DLY_LEN,"two pitch histories fit creative pool");
+    shm_live.bank.ring=dly_buf;shm_live_b.bank.ring=dly_buf+SHM_RING;
+#endif
+    return shm_dual_block(&shm_live,&shm_live_b,rev,src,src?shm_send_b:0,shm_rev,shm_rev_b,shm_zero,n,on,
+                          shm_ctl.shift,shm_shift_b,shm_ctl.tone,shm_ctl.bloom,shm_ctl.feed,
+                          shm_intensity_gain[shm_ctl.intensity_db],&shm_sum_knees);
+#else
+    return shm_route_block(&shm_live,rev,src,shm_rev,n,on,shm_ctl.shift,shm_ctl.tone,shm_ctl.bloom,shm_ctl.feed,
+                           shm_intensity_gain[shm_ctl.intensity_db]);
+#endif
+}
+#endif
 /* process the three buses for one block; sends in, wet stereo-equal out */
 static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t *rev_in, int32_t *wet,
                      uint32_t n)
@@ -1419,8 +1634,23 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
     int32_t dmix = song.g[G_DMIX] * 258;
     int32_t cdepth = song.g[G_CDEPTH] * 6, rt;
     uint32_t cinc = LFO_INC[song.g[G_CRATE] & 127] / CTL;
+#if CARAVEL_FX_ARCH_V2
+    rt=fx_mode_of(song.g[G_RTYPE]);
+    if(shm_reset_pending){
+        shm_reset_pending=0;shimmer_clear();
+        fx.rtype=255u; /* re-enter creative owner, never reset shared Hall */
+    }
+    if(rt!=fx.rtype){
+        creative_switch();
+        shimmer_clear();
+        fx.dly_w=fx.dly_cur=fx.dly_lp=0;
+        st.delay_dirty=1;st.delay_fill=0;
+    }
+    for(i=0;i<n;i++)creative_mid[i]=creative_side[i]=0;
+#else
     rt = song.g[G_RTYPE];
     rt = rt >= 0 && rt <= 3 ? rt : 2;
+#endif
 #if CARAVEL_REVERB_MINIMAL
     if (rt == 3u)
         mod_stasis_update(); /* shared FX: after track renders, only once per block */
@@ -1438,6 +1668,9 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
         st.new_source=st_new_source_request=0u;
         st.region_status=STREG_FILL;
         st.region_length=0u;
+#if CARAVEL_FX_ARCH_V2 && defined(CARAVEL_STASIS_SCOPE_V6) && CARAVEL_STASIS_SCOPE_V6
+        memset((void *)st_scope_peak,0,sizeof st_scope_peak);
+#endif
 #endif
 #if CARAVEL_STASIS_EXPAND
         st.active_quality=(uint8_t)clamp(st_expand.quality,0,2);
@@ -1467,6 +1700,30 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
         fx.dly_w = fx.dly_cur = fx.dly_lp = 0;
         st.delay_fill = 0;
     }
+#if CARAVEL_FX_ARCH_V2
+    fx.rtype=(uint8_t)rt; /* Hall survives ownership change */
+    int shm_mode=rt==FX_SHIMMER&&shimmer_routed();
+    shm_delay_w=rt==FX_SHIMMER?0:32768;
+#elif defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+    int shm_mode = rt == 2 && shimmer_routed();
+    if(shm_reset_pending){shm_reset_pending=0;shimmer_clear();}
+    if(rt!=2 || fx.rtype!=2){
+        if(shm_live.configured
+#if CARAVEL_SHIMMER_DUAL
+            || shm_live_b.configured
+#endif
+        )shimmer_clear();
+        shm_delay_w=32768;
+        shm_delay_mode=0;
+    }else{
+        /* A fully muted delay must not resurrect its old echoes when returning.
+         * Reverse an incomplete fade smoothly; do not clear 128 KiB in the ISR. */
+        if(shm_delay_mode&&!shm_mode&&shm_delay_w==0){
+            fx.dly_lp=0;fx.dly_cur=0;st.delay_dirty=1u;st.delay_fill=0;
+        }
+        shm_delay_mode=shm_mode;
+    }
+#endif
     if (pf.ew1 && fb < THR_FB)
         fb += mulq16(THR_FB - fb, (uint32_t)pf.ew1 << 1);   /* ECHO THROW (perform.c): more feedback while held, 0.7
                                                              * at most (the loop's gain below 1: it never runs away) */
@@ -1483,7 +1740,11 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
             y += (c0 + (((c1 - c0) * f) >> 8)) * 2;
         }
         fx.cho_w++;
-        if (rt == 3u) {
+        if (rt == 3u
+#if CARAVEL_FX_ARCH_V2
+            ||rt==FX_SHIMMER
+#endif
+        ) {
             wet[i] = y;
             continue; /* STASIS owns dly_buf: ordinary DELAY is unavailable */
         }
@@ -1509,20 +1770,60 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
                 x = 0; /* do not replay captured STASIS ring after mode exit */
         }
         fx.dly_lp += mulq15(x - fx.dly_lp, col);
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE && !CARAVEL_FX_ARCH_V2
+        shm_delay_w+=clamp((shm_mode?0:32768)-shm_delay_w,-64,64);
+        int32_t dinput=shm_delay_w==32768?dly_in[i]:(int32_t)((int64_t)dly_in[i]*shm_delay_w/32768);
+        dly_buf[fx.dly_w & (DLY_LEN - 1u)] =
+            (int16_t)clamp((dinput >> 1) + mulq15(fx.dly_lp, fb), -32768, 32767);
+#else
         dly_buf[fx.dly_w & (DLY_LEN - 1u)] =
             (int16_t)clamp((dly_in[i] >> 1) + mulq15(fx.dly_lp, fb), -32768, 32767);
+#endif
         fx.dly_w++;
         if (st.delay_dirty) {
             if (++st.delay_fill >= DLY_LEN)
                 st.delay_dirty = 0;
         }
+#if CARAVEL_FX_ARCH_V2
+        creative_mid[i]=mulq15(x*2,dmix);
+#elif defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+        int32_t echo=mulq15(x*2,dmix);
+        y+=shm_delay_w==32768?echo:(int32_t)((int64_t)echo*shm_delay_w/32768);
+#else
         y += mulq15(x * 2, dmix);
+#endif
         wet[i] = y;
     }
 #if CARAVEL_AFTERBURNER
     /* Preserve CHORUS+DELAY before adding HALL/STASIS to wet[]. */
     if ((afterburner.on && afterburner.amt) || afb.active)
         for (i = 0; i < n; i++) afb_pre[i] = wet[i];
+#endif
+#if CARAVEL_FX_ARCH_V2
+    if(rt==FX_SHIMMER&&(shm_mode||shm_live.configured||shm_live_b.configured))
+        rev_in=shimmer_rev_input(rev_in,st_ring_src,n,shm_mode);
+    hl.side=0;
+    if(rt==FX_STASIS)stasis_block(rev_in,wet,n);
+    else if(st_hall_ret==64u)rev_hall(rev_in,wet,n);
+    else {
+        int32_t before[CTL];
+        for(i=0;i<n;i++)before[i]=wet[i];
+        rev_hall(rev_in,wet,n);
+        int32_t hr=(int32_t)ST_GAIN_Q12(st_hall_ret);
+        for(i=0;i<n;i++){
+            wet[i]=before[i]+(int32_t)(((int64_t)(wet[i]-before[i])*hr)>>12);
+            rev_side[i]=(int32_t)(((int64_t)rev_side[i]*hr)>>12);
+        }
+    }
+    creative_return(wet,rev_side,n);
+#else
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+    if(rt==2 && fx.rtype==2 && (shm_mode || shm_live.configured
+#if CARAVEL_SHIMMER_DUAL
+        || shm_live_b.configured
+#endif
+    ))
+        rev_in=shimmer_rev_input(rev_in,st_ring_src,n,shm_mode);
 #endif
     hl.side = 0;
     if (rt != fx.rtype)
@@ -1537,6 +1838,7 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
     else
         rev_room(rev_in, wet, n);
 #endif
+#endif /* legacy reverb dispatch */
 #if CARAVEL_AFTERBURNER
     {
         uint8_t had_side = hl.side;
@@ -1588,6 +1890,12 @@ static __attribute__((noinline)) void rev_side_mix(int32_t *l, int32_t *r, uint3
 enum { IT_OFF, IT_SOFT, IT_HARD, IT_FOLD, IT_FUZZ, IT_CRUSH, IT_PHASER, IT_FLANGER, IT_CHORUS, IT_N };
 #define IL_LEN 256u                     /* FLANG / CHOR: the line, samples (a power of 2: masked) */
 static const uint8_t INS_HOLD[16] = {64, 48, 40, 32, 24, 20, 16, 12, 10, 8, 6, 5, 4, 3, 2, 1};   /* CRUSH RATE */
+/* INSERT wet make-up (Q12, 4096 = 1x), per type, fitted so MIX 100 % is as loud as the dry sound (mid note and chord, several
+ * patches; tests/fx_insert_level_test.c). Before, MIX 0 -> 100 took 1 dB (SOFT) .. 5 dB (FOLD) away: the shapers clip, the swept
+ * ones are (dry + swept) / 2. The LEVEL card (SOFT .. FUZZ) still moves the wet level from there. */
+/* wet * make-up without overflow: |wet| < 2^20 (PHASR: clamp 65535 x 4 plus half the input), >> 2 first */
+#define INS_WET(v, ty) ((((v) >> 2) * (int32_t)INS_MK[ty]) >> 10)
+static const uint16_t INS_MK[IT_N] = {4096, 3914, 4250, 7254, 5995, 4174, 7971, 7025, 5297};
 typedef struct {
     int32_t w;                          /* the wet share now, Q15 */
     uint8_t type;                       /* the type running */
@@ -1650,7 +1958,7 @@ static __attribute__((noinline)) void ins_drive(ins_t *s, const track_t *t, int3
             y = v + s->lp2; s->lp2 = y + v;
             y = (((y + 8) >> 4) * lvl) >> 12;
             s->dc += ((y << 8) - s->dc) >> 9;
-            b[i] = y - (s->dc >> 8);
+            b[i] = INS_WET(y - (s->dc >> 8), IT_SOFT);
         }
         return;
     }
@@ -1682,7 +1990,7 @@ static __attribute__((noinline)) void ins_drive(ins_t *s, const track_t *t, int3
             s->dc += ((y * 256) - s->dc) >> 9;           /* DC blocker, ~14 Hz (FUZZ's lopsided halves) */
             y -= s->dc >> 8;
         }
-        b[i] = pf_mix(x, y, s->w);
+        b[i] = pf_mix(x, INS_WET(y, ty), s->w);
     }
 }
 
@@ -1708,7 +2016,7 @@ static __attribute__((noinline)) void ins_swept(ins_t *s, const track_t *t, int3
             s->fb = clamp(y, -32767, 32767);
             y <<= 2;                                    /* (y: at an eighth) */
             s->dc += ((y << 8) - s->dc) >> 9;           /* DC blocker, ~14 Hz (a clipped loud input is lopsided) */
-            b[i] = pf_mix(x, (x >> 1) + y - (s->dc >> 8), s->w);   /* (dry + all-passed) / 2 */
+            b[i] = pf_mix(x, INS_WET((x >> 1) + y - (s->dc >> 8), IT_PHASER), s->w);   /* (dry + all-passed) / 2 */
         }
         s->ph += n * inc;
         return;
@@ -1734,7 +2042,7 @@ static __attribute__((noinline)) void ins_swept(ins_t *s, const track_t *t, int3
             s->wp = (uint16_t)((s->wp + 1u) & (IL_LEN - 1u));
             v <<= 1;                                    /* (v: at a quarter) */
             s->dc += ((v << 8) - s->dc) >> 9;           /* DC blocker (the line's clip on a loud lopsided wave) */
-            b[i] = pf_mix(x, (x >> 1) + v - (s->dc >> 8), s->w);   /* (dry + delayed) / 2 */
+            b[i] = pf_mix(x, INS_WET((x >> 1) + v - (s->dc >> 8), s->type), s->w);   /* (dry + delayed) / 2 */
         }
     }
 }
@@ -1942,8 +2250,59 @@ static int32_t send_s[CTL];
 /* Independent ring send on the same Q15 scale as REV; silent in HALL. */
 static inline int32_t ssend_gain(const track_t *t)
 {
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+    if(shimmer_allowed() && shm_ctl.feed)return shm_ctl.send[(uint32_t)(t-trk)%NTRK]*258;
+#endif
     if (song.g[G_RTYPE] != 3) return 0;
     return clamp(t->p[P_SSEND], 0, 127) * 258;
+}
+#endif
+#if CARAVEL_STASIS2 && !FELUCCA_FM4
+/* WET / DRY (core.h P_FXM): a track in BALANCE takes its mix from WET and MIX instead of DRY, DLY, STASIS and REV (wetdry.h). The three gains glide a quarter
+ * of the way per block towards the ones the knobs ask for; the first block of BALANCE starts from the historic mix the track had (dry12, dl, rv, ss as the
+ * caller has just taken them from its parameters), so the switch itself does not click. CHO is not touched. Per block and track: a handful of integer
+ * operations, nothing per sample. The state is per track: the two cores mix different tracks. 80 bytes of RAM. */
+static struct { wd_gain_t g; uint32_t on; int32_t dl; } wd_st[NTRK];   /* (dl: the delay send as mixed, 0 under STASIS and SHIMMER; the ECHO THROW's own) */
+static void wd_apply(const track_t *t, uint32_t *dry12, int32_t *dl, int32_t *rv, int32_t *ss)
+{
+    uint32_t k = (uint32_t)(t - trk) % NTRK;
+    int st = song.g[G_RTYPE] == 3;                       /* the creative send goes to the STASIS ring, or to SHIMMER's own send, else to the delay */
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+    st |= shimmer_allowed() && shm_ctl.feed;
+#endif
+    wd_gain_t g = wd_target(t->p[P_WET], t->p[P_WMIX]);
+    if (!wd_st[k].on) {                                 /* entering BALANCE: from the mix that sounded */
+        wd_st[k].g.dry = (int32_t)(*dry12 << 3);
+        wd_st[k].g.cre = st ? *ss : *dl;
+        wd_st[k].g.rev = *rv;
+        wd_st[k].on = 1;
+    }
+    wd_st[k].g.dry = wd_slew(wd_st[k].g.dry, g.dry);
+    wd_st[k].g.cre = wd_slew(wd_st[k].g.cre, g.cre);
+    wd_st[k].g.rev = wd_slew(wd_st[k].g.rev, g.rev);
+    *dry12 = (uint32_t)wd_st[k].g.dry >> 3;
+    *rv = wd_st[k].g.rev;
+    if (st) { *ss = wd_st[k].g.cre; *dl = 0; }          /* STASIS: the creative send is the ring's (ssend_gain's SHIMMER override is not BALANCE's: it is the bus's own) */
+    else *dl = wd_st[k].g.cre;
+    wd_st[k].dl = *dl;
+}
+#endif
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE && CARAVEL_SHIMMER_DUAL
+/* Weights advance even for silent tracks. STASIS always uses its original
+ * send scratch, never the B bus. The existing mono send gain is unchanged. */
+static void shm_routing_begin(unsigned n){
+    for(unsigned t=0;t<NTRK;t++){
+        unsigned w=shm_weight_b[t],target=shm_route_b[t]?32768u:0u;
+        for(unsigned i=0;i<n;i++){w=shm_dual_slew(w,target);shm_weights_b[t][i]=(uint16_t)w;}
+        shm_weight_b[t]=w;
+    }
+    for(unsigned i=0;i<n;i++)shm_send_b[i]=0;
+}
+static inline void shm_track_send(const track_t *t,int32_t *a,int32_t *bs,unsigned i,int32_t x){
+    if(shimmer_allowed()&&shm_ctl.feed){
+        int32_t b=shm_dual_b_part(x,shm_weights_b[(unsigned)(t-trk)%NTRK][i]);
+        *bs+=b;*a+=x-b;
+    }else *a+=x;
 }
 #endif
 static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_t n SM_DECL)
@@ -1961,11 +2320,19 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
     int32_t glb = 4096 - (pb > 0 ? pb * 64 : 0), grb = 4096 + (pb < 0 ? pb * 64 : 0);
     int32_t glm = (gla + glb) >> 1, grm = (gra + grb) >> 1, gld = (gla - glb) >> 1, grd = (gra - grb) >> 1;
     int32_t c = t->p[P_CHOR] * 258, dl = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak;
-    int32_t xmax = c > dl ? c : dl;
+    int32_t xmax;
 #if CARAVEL_STASIS2
     int32_t ss = ssend_gain(t);
+    uint32_t dry = ST_Q12_OF(t->p[P_DRY]);               /* DRY (core.h P_DRY): the track's own sound beside the sends; the sends take x, not the gains below. 127 = 4096 = bit for bit as before */
+#if !FELUCCA_FM4
+    if (wd_on(t->p))
+        wd_apply(t, &dry, &dl, &r, &ss);                /* BALANCE: WET and MIX instead of DRY, DLY (STASIS), REV (core.h P_FXM) */
+    else
+        wd_st[(uint32_t)(t - trk) % NTRK].on = 0;
+#endif
     int32_t xms = ss ? 0x7FFFFFFF / ss : 0x7FFFFFFF;    /* its own limit: the legacy clamp above (c, d, r) is not changed */
 #endif
+    xmax = c > dl ? c : dl;
     xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);
     if (T_SPREAD(t) == 2u) {                            /* ENSEMBLE stereo: d is left - right already; PAN's law as without SPREAD, d scaled by SPRD / 256 */
         int32_t gl = 4096 - (pan > 0 ? pan * 64 : 0), gr = 4096 + (pan < 0 ? pan * 64 : 0), sp = t->p[P_SPRD];
@@ -1988,8 +2355,7 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
     }
 #endif
 #if CARAVEL_STASIS2
-    {   /* DRY (core.h P_DRY): the track's own sound beside the sends; the sends take x, not the gains below. 127 = 4096 = bit for bit as before */
-        uint32_t dry = ST_Q12_OF(t->p[P_DRY]);
+    {   /* DRY: see above */
         glm = (int32_t)(((uint32_t)glm * dry) >> 12u); grm = (int32_t)(((uint32_t)grm * dry) >> 12u);
         gld = (gld * (int32_t)dry) >> 12; grd = (grd * (int32_t)dry) >> 12;
     }
@@ -2007,7 +2373,13 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
         if (r)
             SM(v)[i] += mulq15(xs, r);
         if (ss)
-            SM(s)[i] += mulq15(clamp(x, -xms, xms), ss);
+            {
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE && CARAVEL_SHIMMER_DUAL
+                shm_track_send(t,&SM(s)[i],&SM(sb)[i],i,mulq15(clamp(x, -xms, xms), ss));
+#else
+                SM(s)[i] += mulq15(clamp(x, -xms, xms), ss);
+#endif
+            }
 #else
         if (r)
             SM(v)[i] += mulq15(xs, r);
@@ -2100,18 +2472,21 @@ static void mix_part_inner(track_t *t, uint32_t n SM_DECL)
 #endif
 
         int32_t gl = 4096 - (pan > 0 ? pan * 64 : 0), gr = 4096 + (pan < 0 ? pan * 64 : 0);
-#if CARAVEL_STASIS2
-        {   /* DRY: see mix_spread */
-            uint32_t dry = ST_Q12_OF(t->p[P_DRY]);
-            gl = (int32_t)(((uint32_t)gl * dry) >> 12u); gr = (int32_t)(((uint32_t)gr * dry) >> 12u);
-        }
-#endif
         int32_t c = t->p[P_CHOR] * 258, d = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak;
-        int32_t xmax = c > d ? c : d;
+        int32_t xmax;
 #if CARAVEL_STASIS2
         int32_t ss = ssend_gain(t);
+        uint32_t dry = ST_Q12_OF(t->p[P_DRY]);          /* DRY: see mix_spread */
+#if !FELUCCA_FM4
+        if (wd_on(t->p))
+            wd_apply(t, &dry, &d, &r, &ss);             /* BALANCE: see mix_spread */
+        else
+            wd_st[(uint32_t)(t - trk) % NTRK].on = 0;
+#endif
+        gl = (int32_t)(((uint32_t)gl * dry) >> 12u); gr = (int32_t)(((uint32_t)gr * dry) >> 12u);
         int32_t xms = ss ? 0x7FFFFFFF / ss : 0x7FFFFFFF;   /* the STASIS send's own limit (the legacy clamp is not changed) */
 #endif
+        xmax = c > d ? c : d;
         xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);   /* sends: loud chords at a high LEVEL */
         for (i = 0; i < n; i++) {
             int32_t x = ((b[i] >> 2) * lvl) >> 10, a = x < 0 ? -x : x;   /* pre-shift: 8 loud voices */
@@ -2126,7 +2501,13 @@ static void mix_part_inner(track_t *t, uint32_t n SM_DECL)
             if (r)
                 SM(v)[i] += mulq15(xs, r);
             if (ss)
+                {
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE && CARAVEL_SHIMMER_DUAL
+                shm_track_send(t,&SM(s)[i],&SM(sb)[i],i,mulq15(clamp(x, -xms, xms), ss));
+#else
                 SM(s)[i] += mulq15(clamp(x, -xms, xms), ss);
+#endif
+            }
 #else
             if (r)
                 SM(v)[i] += mulq15(xs, r);
@@ -2137,7 +2518,16 @@ static void mix_part_inner(track_t *t, uint32_t n SM_DECL)
         t->peak = pk;
     }
     if (pf.thr)
-        perf_throw(t, b, SM(d), SM(v), n);              /* perform.c: REV / ECHO THROW (1.5.1), the sends towards full */
+        {   /* perform.c: REV / ECHO THROW (1.5.1), the sends towards full, on top of the track's own (BALANCE: as wd_apply mixed them) */
+            int32_t ro = t->p[P_REV] * 258, dow = t->p[P_DLY] * 258;
+#if CARAVEL_STASIS2 && !FELUCCA_FM4
+            if (wd_on(t->p)) {
+                uint32_t k = (uint32_t)(t - trk) % NTRK;
+                ro = wd_st[k].g.rev; dow = wd_st[k].dl;
+            }
+#endif
+            perf_throw(t, b, SM(d), SM(v), n, ro, dow);
+        }
     if (MOD(t).on)
         mod_end(t);                                     /* the stored values back */
 #if FELUCCA_HOME_PERF
@@ -2216,6 +2606,9 @@ static void c1_parts(uint32_t arg)                      /* arg: the parts (bit k
 #if CARAVEL_STASIS2
     for (i = 0; i < n; i++)
         sm->s[i] = 0;                                   /* the STASIS bus too: core 0 adds it into send_s */
+#if CARAVEL_FX_ARCH_V2
+    for(i=0;i<n;i++)sm->sb[i]=0;
+#endif
 #endif
     for (i = 0; i < NPART; i++)
         if (arg >> i & 1u)
@@ -2280,6 +2673,9 @@ static void mix_block(int32_t *out, uint32_t n)
         send_s[i] = 0;
 #endif
     events_block(n);
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE && CARAVEL_SHIMMER_DUAL
+    shm_routing_begin(n);
+#endif
 #if FELUCCA_PAIR_MORPH
     pair_mix_begin(n);
 #endif
@@ -2319,6 +2715,9 @@ static void mix_block(int32_t *out, uint32_t n)
             send_r[i] += sm->v[i];
 #if CARAVEL_STASIS2
             send_s[i] += sm->s[i];
+#if CARAVEL_FX_ARCH_V2
+            shm_send_b[i]+=sm->sb[i];
+#endif
 #endif
         }
     }

@@ -3,7 +3,7 @@
 
 # MIDI input, learn and sync
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** Choose track channels in BUILD. USB and TRS notes can feed CAPTURE while transport runs; pedal CC is not recorded.
 

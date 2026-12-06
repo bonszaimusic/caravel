@@ -186,6 +186,23 @@ static int32_t action_setup_value(uint32_t slot)
  }
  return trk[slot].p[P_LEVEL];
 }
+#if CARAVEL_UX_SHARED_PAGES && FELUCCA_RANDOM_MORPH
+/* The cue and encoder use the same permission predicate. A TRACK scope
+ * can permit ROW while ALL is blocked by another track's origins. */
+static int action_scope_blocked(uint32_t next)
+{
+ return hp_rm_scope_busy(next)
+#if HP_JVN
+        && !hp_j_scope_defer(next)
+#endif
+        ;
+}
+static uint32_t action_scope_lock_mask(uint32_t base)
+{
+ return ((base>HP_RM_ROW && action_scope_blocked(base-1u))?1u:0u) |
+        ((base<HP_RM_ALL && action_scope_blocked(base+1u))?2u:0u);
+}
+#endif
 static void action_setup_caption(uint32_t slot,char *name,char *value)
 {
  static const char*const labels[5][4]={
@@ -248,7 +265,17 @@ static void action_setup_caption(uint32_t slot,char *name,char *value)
   return;
  }
  if(action_bank==0u && slot==2u){
-  str_cpy(value,v==0?"ROW":v==1?"TRACK":"ALL",24);return;
+  str_cpy(value,v==0?"ROW":v==1?"TRACK":"ALL",24);
+#if CARAVEL_UX_SHARED_PAGES && FELUCCA_RANDOM_MORPH
+#if HP_JVN
+  if(hp_j.set[2])str_cpy(value+str_len(value)," NEXT",24-str_len(value));
+#endif
+  /* Directional restriction is in the label; pending/current value stays
+   * intact even when another track acquires origins before a queued leg. */
+  uint32_t locks=action_scope_lock_mask((uint32_t)v);
+  if(locks)str_cpy(name,locks==3u?"SCOPE LOCK":locks==1u?"SCOPE <LOCK":"SCOPE >LOCK",16);
+#endif
+  return;
  }
  if(action_bank==0u && slot==3u){
   str_cpy(value,v==0?"LINEAR":v==1?"SMOOTH":"DRIFT",24);return;
@@ -275,7 +302,7 @@ static void action_setup_turn(uint32_t slot,int32_t steps)
  if(slot>=4u||!steps)return;
 #if CARAVEL_ELASTIC_P1
  if(action_bank==ACT_BANK_ELASTIC){
-  if(ui.ml.on){ui_message("ELASTIC: NO MIDI LEARN YET");return;}
+  if(ui.ml.on){ui_message("NO MIDI LEARN YET");return;}
   hp_elastic_p1_setup_turn(slot,steps);return;
  }
 #endif
@@ -298,6 +325,17 @@ static void action_setup_turn(uint32_t slot,int32_t steps)
   if(ui.ml.on){ml_knob(&trk[song.sel],HP_VFIRST+8u+HJ_BARS+slot);return;} /* MIDI LEARN: K1..K4 pick BARS DEPTH SCOPE SHAPE */
 #endif
 #if FELUCCA_RANDOM_MORPH
+#if CARAVEL_UX_SHARED_PAGES
+  if(slot==2u){
+   int32_t base=hp_rm.scope;
+#if HP_JVN
+   if(hp_j.on&&hp_j.set[2])base=(int32_t)hp_j.set[2]-1;
+#endif
+   uint8_t next=(uint8_t)clamp(base+steps,0,2);
+   if(next==base)return;
+   if(action_scope_blocked(next)){ui_message("RETURN ORIGINS FIRST");return;}
+  }
+#endif
   hp_dirty=1;                         /* BARS DEPTH SCOPE SHAPE are saved with the project */
 #if HP_JVN
   if(hp_j.on&&slot!=1u){   /* the journey's legs use them (SCOPE resets the morph): wait for the next leg */
@@ -329,7 +367,7 @@ static void action_setup_turn(uint32_t slot,int32_t steps)
    if(next!=hp_rm.scope){
     hp_rm_reset(); /* new scope invalidates old captured target list */
     hp_rm.scope=next;
-    ui_message("RANDOM: RECAPTURE AFTER SCOPE");
+    ui_message("RANDOM: RECAPTURE SCOPE");
    }
   }else hp_rm.shape=(uint8_t)clamp((int32_t)hp_rm.shape+steps,0,2);
 #else
@@ -359,7 +397,7 @@ static void action_setup_turn(uint32_t slot,int32_t steps)
    hp_set(r,param_turn(hp_desc(r),hp_get(r),steps),1);
   }else if(slot<3u){
    uint32_t m=action_pair_mod_slot(slot==1u?MS_LFO:MS_LFO2);
-   if(m==NMSLOT){ui_message("SET PAIR LFO IN MOD FIRST");return;}
+   if(m==NMSLOT){ui_message("SET PAIR LFO IN MOD");return;}
    trk[ep.a].p[P_M1AMT+3u*m]=(int16_t)clamp(
     trk[ep.a].p[P_M1AMT+3u*m]+steps,-64,63);
   }
@@ -462,7 +500,7 @@ static void action_key(uint32_t key)
  if(act==4u)return;
 #if CARAVEL_ELASTIC_P1
  if(action_bank==ACT_BANK_ELASTIC){
-  if(ui.ml.on){ui_message("ELASTIC: NO MIDI LEARN YET");return;}
+  if(ui.ml.on){ui_message("NO MIDI LEARN YET");return;}
 #if CARAVEL_ELASTIC_PLAYABLE
   if(action_setup && act==3u){
    /* In SETUP A4 pages between TIME and PHYSICS; A4 RESET stays available
@@ -495,7 +533,7 @@ static void action_key(uint32_t key)
    /* HOME ACTION bank note-ons are instant: never let the old A2/ADD event
     * bypass the deliberate FX+C5 800ms NEW SOURCE hold. */
    if(act==1u || act==2u) {
-    ui_message("FX + C5 LONG: NEW SOURCE");
+    ui_message("FX + C5 LONG: NEW SRC");
     ui.force=1;
    } else action_stasis(act);
 #else

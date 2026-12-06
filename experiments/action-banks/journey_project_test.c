@@ -37,18 +37,8 @@ int main(void){
  set(DEF);load(0);CHECK(is(X));load(1);CHECK(is(Y));load(2);CHECK(is(Z));load(0);CHECK(is(X));
  CHECK(hp_rm_snapshot_count(0,0)>0u&&hp_rm_snapshot_count(0,1)>0u&&hp_rm_snapshot_count(0,2)>0u);   /* the snapshots came with them */
  CHECK(hp_rm_snap[0][0].pad[0]==0u&&hp_rm_snap[0][0].pad[1]==0u);                                  /* the pads are not left set in RAM */
- /* project switching in one session: a project without stored settings does not inherit the previous ones */
- {hp_store_t*p=&hp_io;static hp_rm_snap_t plain[NTRK][HP_RM_SNAP_SLOTS];
-  memcpy(plain,hp_rm_snap,sizeof plain);set(Z);
-  memset(p,0,HP_CAPTURE_BYTES);p->magic=HP_MAGIC;p->version=1;p->size=sizeof*p;project_capture(&proj_scratch);proj_pack(&p->native,&proj_scratch);
-  p->reserved[1]=hp_v2_encode((uint8_t*)&p->model,&hp,0,plain);   /* not the live array: no settings are packed (as before the feature) */
-  CHECK(p->reserved[1]>0u);p->version=3;p->size=HP_V2_SIZE;p->reserved[2]=HP_RAW_META;seal(p);
-  CHECK(hp_capsule_ok(p));set(Z);CHECK(hp_restore(p));CHECK(is(DEF));CHECK(hp_rm_snapshot_count(0,1)>0u);
-  /* a v1 capsule (no snapshots at all): defaults, journey stopped */
-  set(X);
-  memset(p,0,sizeof*p);p->magic=HP_MAGIC;p->version=1;p->size=sizeof*p;project_capture(&proj_scratch);proj_pack(&p->native,&proj_scratch);
-  {uint32_t irq=perf_irq_save();p->model=hp;for(uint32_t t=0;t<NTRK;t++)p->model.track[t].pad[0]=trk[t].user;hp_pair_capture(&p->pair);perf_irq_restore(irq);}
-  seal(p);CHECK(hp_capsule_ok(p));CHECK(hp_restore(p));CHECK(is(DEF));CHECK(hp_rm_snapshot_count(0,0)==0u);}
+ /* a version 3 capsule (1.x) is refused whole: FORMAT 2 never loads old data */
+ {hp_store_t*p=&hp_io;set(X);CHECK(hp_capture(p));seal(p);CHECK(hp_capsule_ok(p));hp_store_t old=*p;old.version=3;seal(&old);set(Y);CHECK(!hp_capsule_ok(&old)&&!hp_restore(&old)&&is(Y));}
  /* the latest intended value: a change waiting for the next leg is what gets saved */
  store(0,10,-40);store(1,90,40);store(2,50,0);set(Y);
  hp_j.on=1;hp_j.set[0]=7u;hp_j.set[2]=1u;hp_j.set[3]=3u;          /* BARS 64, SCOPE ROW, SHAPE DRIFT, still pending */
@@ -77,8 +67,8 @@ int main(void){
  /* RESTORE LAST: the autosave signature follows the settings (and a change that waits counts) */
  {set(X);uint32_t a=hp_signature();set(Y);uint32_t b=hp_signature();CHECK(a!=b);
   set(X);hp_j.set[0]=2u;uint32_t c=hp_signature();CHECK(c!=a);hp_j.set[0]=0;CHECK(hp_signature()==a);}
- /* a capture is a version 3 capsule in the existing block: nothing grew */
- set(X);CHECK(hp_capture(&hp_io)&&hp_io.version==3&&hp_io.size==HP_V2_SIZE&&hp_io.reserved[1]<=HP_V2_META&&hp_io.reserved[2]==HP_RAW_META);
+ /* a capture is a version 6 capsule in the existing block: nothing grew */
+ set(X);CHECK(hp_capture(&hp_io)&&hp_io.version==6&&hp_io.size==HP_V2_SIZE&&hp_io.reserved[1]<=HP_V2_META&&hp_io.reserved[2]==HP_RAW_META);
  /* the worst case: full HOME rows, 128 events, every track's four slots full of 32 distinct targets, the settings in the pads */
  {unsigned n[NTRK]={0};hp_rm_snapshot_clear();
   static hp_ref_t pool[128];unsigned np=0;
@@ -101,37 +91,6 @@ int main(void){
   printf("full HOME + 128 events + 4 tracks x 4 slots x 32 targets + settings: %u/%u bytes\n",hp_io.reserved[1],HP_V2_META);
   hp_store_t full=hp_io;set(Z);CHECK(hp_restore(&full));CHECK(is(X));
   CHECK(hp_rm_snap[3][3].count==32&&hp_rm_snap[2][1].scope==1u&&hp_rm_snap[0][0].pad[0]==0u);}
- /* a version 2 project (0.7.1 .. 0.8.0: four shared slots of up to 128 targets, an owner and a scope each) is migrated into the tracks' own sets */
- {hp_store_t*p=&hp_io;set(X);CHECK(hp_capture(p));seal(p);
-  uint8_t raw[HP_RAW_META] __attribute__((aligned(4)));CHECK(hp_v2_decode(p,raw));
-  memset(raw+HP_HW_META,0,HP_RAW_META-HP_HW_META);
-  hp_rm_snap_v2_t*o=(hp_rm_snap_v2_t*)(void*)(raw+HP_HW_META);uint32_t dropped=0;
-  hp_ref_t rev0=hp_track_ref(0,P_REV,0xFFFF),pan0=hp_track_ref(0,P_PAN,0xFFFF),rev1=hp_track_ref(1,P_REV,0xFFFF),pan1=hp_track_ref(1,P_PAN,0xFFFF),rev2=hp_track_ref(2,P_REV,0xFFFF);
-  /* slot 0: owner track 2, TRACK scope: two of its own controls and one of track 1 (pinned on its HOME) */
-  o[0].count=3;o[0].scope=HP_RM_TRACK;o[0].origin_track=1;put3(o[0].refs[0],rev1);o[0].values[0]=11;put3(o[0].refs[1],pan1);o[0].values[1]=-22;put3(o[0].refs[2],pan0);o[0].values[2]=33;
-  /* slot 1: scope ALL, one control of each of three tracks */
-  o[1].count=3;o[1].scope=HP_RM_ALL;o[1].origin_track=0;put3(o[1].refs[0],rev0);o[1].values[0]=44;put3(o[1].refs[1],rev1);o[1].values[1]=55;put3(o[1].refs[2],rev2);o[1].values[2]=66;
-  /* slot 2: owner track 1, every control of its own a morph may move (more than 32): 32 stay, the rest is dropped and counted */
-  {unsigned k=0;for(unsigned id=0;id<P_COUNT&&k<128;id++){hp_ref_t r;if(!own_ref(0,id,&r))continue;put3(o[2].refs[k],r);o[2].values[k]=(int16_t)hp_desc(r)->min;k++;}
-   CHECK(k>32u);o[2].count=(uint16_t)k;o[2].scope=HP_RM_ROW;o[2].origin_track=0;dropped=k-32u;}
-  o[0].pad=0x80u|3u|(2u<<3);o[1].pad=2u|(2u<<2)|(1u<<4)|(3u<<5);                       /* BARS 8, DEPTH 35, ALL, DRIFT, reverse, WAIT 4 */
-  hp_store_t old=*p;uint32_t n=hp_zip((uint8_t*)&old.model,HP_V2_META,raw,HP_RAW_META_V2);CHECK(n>0u);
-  old.version=2;old.size=HP_V2_SIZE;old.reserved[1]=n;old.reserved[2]=HP_RAW_META_V2;seal(&old);
-  CHECK(hp_capsule_ok(&old));set(Z);CHECK(hp_restore(&old));
-  CHECK(hp_rm.bars==8u&&hp_rm.depth==35u&&hp_rm.scope==HP_RM_ALL&&hp_rm.shape==HP_RM_DRIFT&&hp_j.rev==1u&&hp_j.wait==3u&&!hp_j.on);
-  {char m[32];perf_format(m,sizeof m,"%u TARGETS DROPPED",dropped);CHECK(strstr(ui.msg,m)!=NULL);}
-  CHECK(hp_rm_snapshot_count(1,0)==2u&&hp_rm_snapshot_count(0,0)==1u);                    /* track 2 got its own two, track 1 the foreign one */
-  CHECK(hp_rm_same(hp_rm_snapshot_ref(&hp_rm_snap[1][0],0),rev1)&&hp_rm_snap[1][0].values[0]==11&&hp_rm_snap[1][0].values[1]==-22);
-  CHECK(hp_rm_same(hp_rm_snapshot_ref(&hp_rm_snap[0][0],0),pan0)&&hp_rm_snap[0][0].values[0]==33&&hp_rm_snap[1][0].scope==HP_RM_TRACK);
-  CHECK(hp_rm_snapshot_count(0,1)==1u&&hp_rm_snapshot_count(1,1)==1u&&hp_rm_snapshot_count(2,1)==1u&&hp_rm_snapshot_count(3,1)==0u);   /* the ALL slot, split */
-  CHECK(hp_rm_same(hp_rm_snapshot_ref(&hp_rm_snap[2][1],0),rev2)&&hp_rm_snap[2][1].values[0]==66&&hp_rm_snap[0][1].values[0]==44);
-  CHECK(hp_rm_snapshot_count(0,2)==32u&&hp_rm_snap[0][2].scope==HP_RM_ROW&&hp_rm_snapshot_count(0,3)==0u);
-  CHECK(hp_snapshots_valid(hp_rm_snap));
-  /* a version 2 capsule with a bad pad (skip bits above the track mask) is refused */
-  {hp_rm_snap_v2_t*q=(hp_rm_snap_v2_t*)(void*)(raw+HP_HW_META);q[2].pad=0x10u;
-   hp_store_t bad=*p;uint32_t m=hp_zip((uint8_t*)&bad.model,HP_V2_META,raw,HP_RAW_META_V2);bad.version=2;bad.size=HP_V2_SIZE;bad.reserved[1]=m;bad.reserved[2]=HP_RAW_META_V2;seal(&bad);
-   CHECK(!hp_capsule_ok(&bad));q[2].pad=0;}
- }
  /* invalid settings are refused as a whole project, and the live settings stay */
  {hp_store_t*p=&hp_io;set(X);CHECK(hp_capture(p));seal(p);CHECK(hp_capsule_ok(p));
   uint8_t raw[HP_RAW_META] __attribute__((aligned(4)));

@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# ANALOG in Caravel 1.0
+# ANALOG in Caravel 2.0
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** In BUILD, hold EDIT and choose ANALOG / SOFT PAD. In PLAY / SOUND, use K1 for CUT and K2 for RES; begin with low resonance and raise the track level gradually.
 

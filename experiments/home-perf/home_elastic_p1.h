@@ -389,6 +389,9 @@ static int hp_elastic_p1_ref_target(hp_ref_t r,uint32_t track)
 {
     if(r.kind!=HP_TRACK||hp_owner(r)!=track)return 0;
     if(track>=NTRK||trk[track].engine!=trk[track].eng_req)return 0;
+#if CARAVEL_UX_SHARED_PAGES
+    if(r.engine!=255u&&r.engine!=trk[track].eng_req)return 0;
+#endif
     if(pair_member(&trk[track]))return 0;
 #if CARAVEL_ELASTIC_PLAYABLE
     return hp_elastic_p12_safe_id(&trk[track],hp_tid(r));
@@ -563,12 +566,12 @@ static void hp_elastic_p1_action(uint32_t key)
     if(key==0u){
         if(hp_el1.on){hp_elastic_p1_clear_current();ui_message("ELASTIC OFF");ui.force=1;return;}
 #if !CARAVEL_ELASTIC_PLAYABLE
-        if(song.playing){ui_message("ELASTIC P1: STOP SEQ FIRST");ui.force=1;return;}
+        if(song.playing){ui_message("STOP SEQ FIRST");ui.force=1;return;}
 #endif
 #if CARAVEL_ELASTIC_PLAYABLE
         if(hp_el_scope){
             if(!hp_elastic_p12_arm()){
-                ui_message("ELASTIC ROW: PIN A SAFE HOME KNOB");ui.force=1;return;
+                ui_message("PIN A SAFE KNOB FIRST");ui.force=1;return;
             }
             ui_message("ELASTIC ROW: TURN K1-K4");ui.force=1;return;
         }
@@ -576,15 +579,15 @@ static void hp_elastic_p1_action(uint32_t key)
         hp_el1.on=1u;hp_el1.track=(uint8_t)song.sel;
         hp_el1.row=hp.track[song.sel].active;hp_el1.slot=255u;
         hp_el1.engine=trk[song.sel].engine;hp_el1.id=0u;
-        hp_el_pick=1u;ui_message("ELASTIC: TURN SAFE DRONE KNOB");
+        hp_el_pick=1u;ui_message("TURN A SAFE DRONE KNOB");
         ui.force=1;return;
 #endif
         uint32_t row,k;
-        if(!hp_elastic_p1_find(&row,&k)){ui_message("PIN A CONTINUOUS KNOB ON HOME");ui.force=1;return;}
+        if(!hp_elastic_p1_find(&row,&k)){ui_message("PIN A CONTINUOUS KNOB");ui.force=1;return;}
         hp.track[song.sel].active=(uint8_t)row;
         hp_ref_t r=hp.track[song.sel].cell[row][k];
         const param_desc_t *d=track_desc(&trk[song.sel],hp_tid(r));
-        if(!hp_elastic_p1_safe_desc(d)){ui_message("ELASTIC: PARAMETER NOT SAFE");ui.force=1;return;}
+        if(!hp_elastic_p1_safe_desc(d)){ui_message("ELASTIC: NOT SAFE");ui.force=1;return;}
 #if FELUCCA_RANDOM_MORPH
         hp_rm_disengage(r); /* a new manual performance owns this target */
 #endif
@@ -594,7 +597,7 @@ static void hp_elastic_p1_action(uint32_t key)
         hp_elastic_reset(&hp_el1.spring,trk[song.sel].p[hp_el1.id],d->min,d->max,fm1_ms);
         hp_el1.on=1;
         hp_elastic_p1_publish();
-        ui_message("ELASTIC ARMED: TURN KNOB");ui.force=1;return;
+        ui_message("ARMED: TURN A KNOB");ui.force=1;return;
     }
     if(!hp_el1.on){ui_message("ELASTIC: A1 FIRST");ui.force=1;return;}
 #if CARAVEL_ELASTIC_PLAYABLE
@@ -611,7 +614,7 @@ static void hp_elastic_p1_action(uint32_t key)
             uint32_t moving=0;
             for(uint32_t k=0;k<HP_ER_MAX;k++)
                 if((hp_er.valid&(1u<<k))&&hp_er.spring[k].active)moving++;
-            if(!moving){ui_message("ELASTIC: TURN KNOB FIRST");ui.force=1;return;}
+            if(!moving){ui_message("TURN A KNOB FIRST");ui.force=1;return;}
             hp_el_row_held=!hp_el_row_held;
             for(uint32_t k=0;k<HP_ER_MAX;k++)
                 if((hp_er.valid&(1u<<k))&&hp_er.spring[k].active)
@@ -638,7 +641,7 @@ static void hp_elastic_p1_action(uint32_t key)
 #endif
         ui_message("ELASTIC EXCITE");}
     else if(key==2u){
-        if(!hp_el1.spring.active){ui_message("ELASTIC: TURN KNOB FIRST");ui.force=1;return;}
+        if(!hp_el1.spring.active){ui_message("TURN A KNOB FIRST");ui.force=1;return;}
 #if CARAVEL_ELASTIC_PLAYABLE
         hp_et_hold(&hp_el1.spring,&hp_el_cell_time,
                    !hp_el1.spring.paused,fm1_ms);
@@ -665,7 +668,7 @@ static int hp_elastic_p1_turn(hp_ref_t r,uint32_t slot,int32_t raw)
         if(hp_er.track!=song.sel || hp_er.row!=hp.track[song.sel].active)
             return 0;
         if(slot>=HP_ER_MAX || !(hp_er.valid&(1u<<slot))){
-            ui_message("NOT ELASTIC: USE DRONE TIMBRE");ui.force=1;return 1;
+            ui_message("NOT ELASTIC: USE TIMBRE");ui.force=1;return 1;
         }
         hp_ref_t v=hp.track[song.sel].cell[hp_er.row][slot];
         if(hp_tid(r)!=hp_er.id[slot] || !hp_elastic_p1_ref_target(v,song.sel)){
@@ -682,11 +685,11 @@ static int hp_elastic_p1_turn(hp_ref_t r,uint32_t slot,int32_t raw)
         if(song.sel!=hp_el1.track || hp_el1.row!=hp.track[song.sel].active)
             return 0;
         if(!hp_elastic_p1_ref_target(r,song.sel)){
-            ui_message("NOT ELASTIC: USE DRONE TIMBRE");ui.force=1;return 1;
+            ui_message("NOT ELASTIC: USE TIMBRE");ui.force=1;return 1;
         }
         uint32_t id=hp_tid(r);
         const param_desc_t*d=track_desc(&trk[song.sel],id);
-        if(!d){ui_message("ELASTIC TARGET UNAVAILABLE");ui.force=1;return 1;}
+        if(!d){ui_message("NO ELASTIC TARGET");ui.force=1;return 1;}
 #if FELUCCA_RANDOM_MORPH
         hp_rm_disengage(r);
 #endif
@@ -815,9 +818,57 @@ static int hp_elastic_p1_card(hp_ref_t r,uint32_t slot)
            hp_el1.row==hp.track[song.sel].active && hp_el1.slot==slot &&
            hp_tid(r)==hp_el1.id && hp_owner(r)==song.sel;
 }
+#if CARAVEL_UX_SHARED_PAGES && CARAVEL_ELASTIC_PLAYABLE
+/* Caption projection receives immutable copies; it cannot momentarily
+ * publish a different track template to an audio interrupt. */
+static void hp_el_caption_values(uint32_t k,char *name,char *value,int page2,uint32_t scope,hp_et_cfg_t times,hp_elastic_cfg_t cfg)
+{
+    if(page2){
+        const hp_et_cfg_t p=times;
+        if(k==0u){str_cpy(name,"BOUNCE",16);
+            if(hp_es_is_sync(p.bounce))str_cpy(value,hp_es_label(p.bounce),24);
+            else perf_format(value,24,"%u",p.bounce);return;}
+        if(k==1u){str_cpy(name,"REFLECT",16);perf_format(value,24,"%u%%",p.reflect);return;}
+        if(k==2u){str_cpy(name,"COUPLE",16);
+            if(!p.couple)str_cpy(value,"OFF",24);
+            else perf_format(value,24,"%u%%",p.couple);
+            return;
+        }
+        str_cpy(name,"SEED",16);perf_format(value,24,"%u",p.seed);return;
+    }
+    if(k==0u){
+        str_cpy(name,"SCOPE",16);str_cpy(value,scope?"ROW":"CELL",24);
+        return;
+    }
+    if(k==1u || k==2u){
+        uint32_t duration=k==1u?hp_et_ms(times.pull):
+                                  hp_et_return_ms(times.back);
+        str_cpy(name,k==1u?"PULL":"RETURN",16);
+        if(k==2u && times.back==HP_ES_RETURN_INF){str_cpy(value,"INF",24);return;}
+        if(duration<1000u)perf_format(value,24,"%ums",duration);
+        else if(duration>=60000u){
+            /* 5m is short and unmistakable; 1m30 fits the 48px value row.
+             * No tiny seconds decimals once the user is in the slow zone. */
+            uint32_t mins=duration/60000u,secs=(duration%60000u)/1000u;
+            if(secs>=10u)perf_format(value,24,"%um%u",mins,secs);
+            else if(secs)perf_format(value,24,"%um0%u",mins,secs);
+            else perf_format(value,24,"%um",mins);
+        }else {
+            uint32_t tenths=(duration+50u)/100u;
+            if(!(tenths%10u))perf_format(value,24,"%us",tenths/10u);
+            else perf_format(value,24,"%u.%us",tenths/10u,tenths%10u);
+        }
+        return;
+    }
+    str_cpy(name,"RANGE",16);fmt_int(value,cfg.range);
+}
+#endif
 static void hp_elastic_p1_setup_caption(uint32_t k,char *name,char *value)
 {
 #if CARAVEL_ELASTIC_PLAYABLE
+#if CARAVEL_UX_SHARED_PAGES
+    hp_el_caption_values(k,name,value,hp_el_setup_page,hp_el_scope,hp_el_times,hp_el1_cfg);
+#else
     if(hp_el_setup_page){
         const hp_et_cfg_t p=hp_el_times;
         if(k==0u){str_cpy(name,"BOUNCE",16);
@@ -856,6 +907,7 @@ static void hp_elastic_p1_setup_caption(uint32_t k,char *name,char *value)
         return;
     }
     str_cpy(name,"RANGE",16);fmt_int(value,hp_el1_cfg.range);
+#endif
 #else
     static const char*const names[4]={"RESPONSE","FALL","BOUNCE","RANGE"};
     uint8_t v=k==0?hp_el1_cfg.response:k==1?hp_el1_cfg.decay:
@@ -863,6 +915,12 @@ static void hp_elastic_p1_setup_caption(uint32_t k,char *name,char *value)
     str_cpy(name,names[k&3u],16);fmt_int(value,v);
 #endif
 }
+#if CARAVEL_UX_SHARED_PAGES && CARAVEL_ELASTIC_PLAYABLE
+static int hp_el_seed_blocked(void)
+{
+    return (hp_el1.on&&hp_el_times.couple)||hp_el_couple_live[song.sel];
+}
+#endif
 static void hp_elastic_p1_setup_turn(uint32_t k,int32_t steps)
 {
 #if CARAVEL_ELASTIC_PLAYABLE
@@ -875,7 +933,11 @@ static void hp_elastic_p1_setup_turn(uint32_t k,int32_t steps)
         else{
             /* Seed changes while COUPLE is active would jump the effective
              * pair network. Turn COUPLE off and let it fade to 0 first. */
+#if CARAVEL_UX_SHARED_PAGES
+            if(hp_el_seed_blocked()){
+#else
             if(hp_el1.on && (p->couple||hp_el_couple_live[song.sel])){
+#endif
                 ui_message("COUPLE OFF BEFORE SEED");ui.force=1;return;
             }
             p->seed=(uint8_t)clamp((int32_t)p->seed+steps,0,255);

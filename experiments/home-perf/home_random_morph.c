@@ -34,6 +34,16 @@ static int32_t hp_rm_interp(int32_t a,int32_t b,uint32_t q)
 }
 static int hp_rm_same(hp_ref_t a,hp_ref_t b)
 {
+#if CARAVEL_UX_SHARED_PAGES
+ if(a.kind!=b.kind)return 0;
+ uint32_t t=hp_owner(a),u=hp_owner(b);
+ if(a.kind==HP_TRACK){
+  if(t!=u||t>=NTRK||hp_tid(a)!=hp_tid(b))return 0;
+  if(a.engine==b.engine)return 1;
+  return (a.engine==255u&&b.engine==trk[t].eng_req)||(b.engine==255u&&a.engine==trk[t].eng_req);
+ }
+ if(a.kind==HP_PAIR&&a.id==b.id&&a.id>=2u&&t<NTRK&&u<NTRK&&pair_member(&trk[t])&&pair_member(&trk[u]))return 1;
+#endif
  return a.kind==b.kind&&a.track==b.track&&a.id==b.id&&a.aux==b.aux&&a.engine==b.engine;
 }
 static int hp_rm_safe(hp_ref_t r,const param_desc_t*d)
@@ -49,7 +59,11 @@ static int hp_rm_safe(hp_ref_t r,const param_desc_t*d)
  }
  if(r.kind==HP_GLOBAL)return 0; /* global tempo/routing are never randomised */
  if(r.kind==HP_LFO2||r.kind==HP_DX||r.kind==HP_FM6)return 1;
+#if CARAVEL_UX_SHARED_PAGES
+ if(r.kind==HP_PAIR)return r.id==2&&hp_owner(r)<NTRK&&pair_member(&trk[hp_owner(r)]);
+#else
  if(r.kind==HP_PAIR)return r.id==2; /* morph amount only; never pair on/off */
+#endif
  return 0; /* macro/switch/special controls require independent priority rules */
 }
 /* FM6's patch selector (P_E7, aux 1): passes hp_rm_safe, but the engine rewrites it, so a morph or a journey leg can never reach
@@ -100,6 +114,10 @@ static void hp_rm_disengage(hp_ref_t r)
   for(uint32_t i=0;i<n;i++){
    hp_rm_cell_t*c=&hp_eng[u].cell[i];
    /* fields compared in place (hp_rm_same takes its refs by value: two memcpy calls per id match on the target) */
+#if CARAVEL_UX_SHARED_PAGES
+   if(c->ref.kind==r.kind&&(r.kind==HP_TRACK||r.kind==HP_PAIR)&&hp_rm_same(c->ref,r))c->released=1u;
+   else
+#endif
    if(c->ref.id==r.id&&c->ref.kind==r.kind&&c->ref.track==r.track&&c->ref.aux==r.aux&&c->ref.engine==r.engine)c->released=1u;
   }
  }
@@ -108,6 +126,20 @@ static void hp_rm_disengage(hp_ref_t r)
 static uint8_t hp_rm_all;
 static int hp_rm_fan(void){return hp_eng_ovr==255u&&hp_eng[song.sel&3u].scope==HP_RM_ALL;}
 static uint32_t hp_rm_scope_eff(void){return hp_rm.scope==HP_RM_ALL||hp_rm_all?HP_RM_TRACK:hp_rm.scope;}
+#if CARAVEL_UX_SHARED_PAGES
+/* A scope change must not strand origins, including the other engines used
+ * by an ALL gesture. No mutation; callers decide whether the existing
+ * JOURNEY deferred path is applicable. */
+static int hp_rm_scope_busy(uint32_t next)
+{
+ uint32_t t=hp_et();
+ if(next==hp_rm.scope)return 0;
+ if(hp_rm.used||hp_rm.state!=HP_RM_IDLE)return 1;
+ if(next==HP_RM_ALL||hp_rm.scope==HP_RM_ALL)
+  for(uint32_t u=0;u<NTRK;u++)if(u!=t&&(hp_eng[u].used||hp_eng[u].state!=HP_RM_IDLE))return 1;
+ return 0;
+}
+#endif
 static void hp_rm_reset(void)
 {
  uint8_t bars=hp_rm.bars,depth=hp_rm.depth,scope=hp_rm.scope,shape=hp_rm.shape;
@@ -201,7 +233,7 @@ static int hp_rm_capture(int random_only)
  hp_rm.origin_track=(uint8_t)t0;
  hp_rm.origin_row=hp.track[t0].active;
  hp_rm_group_context(hp_rm.context);
- if(!hp_rm.count)ui_message("RANDOM: NO SAFE CONTROLS");
+ if(!hp_rm.count)ui_message("RANDOM: NO SAFE KNOBS");
  return hp_rm.count!=0u;
  full:hp_rm.used=old_used;hp_rm.count=0;
  ui_message(old_used?"RETURN MEMORY FULL":"RANDOM: TOO MANY TARGETS");return 0;
@@ -219,11 +251,21 @@ static int hp_rm_valid(void)
 static void hp_rm_claim(void)
 {
  uint32_t me=hp_et();
+#if CARAVEL_UX_SHARED_PAGES && CARAVEL_ELASTIC_P1
+ for(uint32_t j=0;j<hp_rm.count&&j<HP_RM_MAX;j++){
+  hp_ref_t r=hp_rm.cell[j].ref;
+  if(!hp_rm.cell[j].released&&r.kind==HP_TRACK&&hp_owner(r)<NTRK)hp_elastic_p1_manual(hp_owner(r),hp_tid(r));
+ }
+#endif
  for(uint32_t u=0;u<NTRK;u++){
   if(u==me)continue;
   uint32_t n=hp_eng[u].used;if(n>HP_RM_MAX)n=HP_RM_MAX;
   for(uint32_t i=0;i<n;i++)for(uint32_t j=0;j<hp_rm.count&&j<HP_RM_MAX;j++)
-   if(hp_rm_same(hp_eng[u].cell[i].ref,hp_rm.cell[j].ref)){hp_eng[u].cell[i].released=1u;break;}
+   if(
+#if CARAVEL_UX_SHARED_PAGES
+      !hp_rm.cell[j].released&&
+#endif
+      hp_rm_same(hp_eng[u].cell[i].ref,hp_rm.cell[j].ref)){hp_eng[u].cell[i].released=1u;break;}
  }
 }
 #if CARAVEL_ACTION_BANKS
@@ -498,7 +540,7 @@ static void hp_rm_start(uint32_t now)
  uint32_t n=0;hp_rm_all=1;
  for(uint32_t t=0;t<NTRK;t++){hp_eng_ovr=(uint8_t)t;n+=(uint32_t)hp_rm_start_one(now);}
  hp_eng_ovr=255u;hp_rm_all=0;
- if(n){char m[32];perf_format(m,sizeof m,"RANDOM START: %u TRACKS",n);ui_message(m);}else ui_message("RANDOM: NO SAFE CONTROLS");
+ if(n){char m[32];perf_format(m,sizeof m,"RANDOM START: %u TRACKS",n);ui_message(m);}else ui_message("RANDOM: NO SAFE KNOBS");
  ui.force=1;
 }
 static void hp_rm_return(uint32_t now)
@@ -515,7 +557,7 @@ static void hp_rm_press(uint32_t oct,uint32_t now)
 static void hp_rm_poll_one(uint32_t now)
 {
  if(hp_rm.state!=HP_RM_RANDOM&&hp_rm.state!=HP_RM_RETURN&&hp_rm.state!=HP_RM_RECALL)return;
- if(!hp_rm_valid()){hp_rm_freeze_one();ui_message("RANDOM: PARAM UNAVAILABLE");return;}
+ if(!hp_rm_valid()){hp_rm_freeze_one();ui_message("RANDOM: NOT AVAILABLE");return;}
  uint32_t bars=hp_rm.bars?hp_rm.bars:8u;
  if(hp_rm.beat){   /* the transport's own musical time: the phase is how far it has come since the leg began, so no rounding builds up */
   uint32_t p=(perf_bars_q16-hp_rm.stamp)/bars;
@@ -614,6 +656,22 @@ static int hp_j_next(uint32_t from,uint32_t rev)   /* the next playable slot in 
 static uint32_t hp_j_time(uint32_t now){return hp_j.tp?perf_bars_q16:now;}   /* FREE: milliseconds; CONTINUE / START: bars (Q16) of the transport */
 static uint32_t hp_j_bar(void){return hp_j.tp?65536u:240000u/(uint32_t)clamp(song.g[G_BPM],20,300);}
 static int hp_j_moving(void){return hp_rm.state==HP_RM_RANDOM||hp_rm.state==HP_RM_RETURN||hp_rm.state==HP_RM_RECALL||hp_rm.state==HP_RM_FROZEN;}
+#if CARAVEL_UX_SHARED_PAGES
+/* The existing Journey queue may defer settings during a real recall.
+ * Never use that queue to discard a separate RANDOM/RETURN origin. */
+static int hp_j_scope_defer(uint32_t next)
+{
+ if(!hp_j.on)return 0;
+ if(next==hp_rm.scope)return 1;
+ if(hp_rm.used||hp_rm.state!=HP_RM_IDLE){
+  if(!(hp_rm.context==255u&&(hp_rm.state==HP_RM_RECALL||
+       (hp_rm.state==HP_RM_FROZEN&&hp_rm.frozen_from==HP_RM_RECALL))))return 0;
+ }
+ if(next==HP_RM_ALL||hp_rm.scope==HP_RM_ALL)
+  for(uint32_t u=0;u<NTRK;u++)if(u!=hp_et()&&(hp_eng[u].used||hp_eng[u].state!=HP_RM_IDLE))return 0;
+ return 1;
+}
+#endif
 static void hp_j_apply_settings(void)              /* latched at the start of a leg, never while one moves */
 {
  if(hp_j_moving())return;
@@ -621,8 +679,13 @@ static void hp_j_apply_settings(void)              /* latched at the start of a 
  if(hp_j.set[0]){hp_rm.bars=hp_rm_times[hp_j.set[0]-1u];hp_j.set[0]=0;}
  if(hp_j.set[1]){hp_rm.depth=hp_rm_depths[hp_j.set[1]-1u];hp_j.set[1]=0;}
  if(hp_j.set[2]){
+#if CARAVEL_UX_SHARED_PAGES
+  uint8_t next=(uint8_t)(hp_j.set[2]-1u);
+  if(!hp_rm_scope_busy(next)){hp_j.set[2]=0;if(next!=hp_rm.scope){hp_rm_reset();hp_rm.scope=next;}}
+#else
   uint8_t next=(uint8_t)(hp_j.set[2]-1u);hp_j.set[2]=0;
   if(next!=hp_rm.scope){hp_rm_reset();hp_rm.scope=next;}
+#endif
  }
  if(hp_j.set[3]){hp_rm.shape=(uint8_t)(hp_j.set[3]-1u);hp_j.set[3]=0;}
 }
@@ -748,7 +811,17 @@ static void hp_journey_poll(uint32_t now)
    else if(i==HJ_WAIT)hp_j_set_wait(hp_j_band(val[i],6u));
    else{
     static const uint8_t counts[4]={7u,6u,3u,3u};
-    uint32_t k=i-HJ_BARS;hp_j.set[k]=(uint8_t)(hp_j_band(val[i],counts[k])+1u);
+    uint32_t k=i-HJ_BARS;
+#if CARAVEL_UX_SHARED_PAGES
+    uint32_t next=hp_j_band(val[i],counts[k]);
+    if(k==2u){
+     if(next==hp_rm.scope){hp_j.set[k]=0;continue;}
+     if(hp_rm_scope_busy(next)&&!hp_j_scope_defer(next)){ui_message("RETURN ORIGINS FIRST");continue;}
+    }
+    hp_j.set[k]=(uint8_t)(next+1u);
+#else
+    hp_j.set[k]=(uint8_t)(hp_j_band(val[i],counts[k])+1u);
+#endif
    }
   }
  }

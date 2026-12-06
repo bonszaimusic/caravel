@@ -54,7 +54,7 @@ int main(void){
    CHECK(n==HP_RM_SNAP_MAX);
    for(unsigned sl=0;sl<4;sl++){hp_rm_snap[t][sl].count=n;hp_rm_snap[t][sl].scope=HP_RM_TRACK;}
   }
-  CHECK(hp_snapshots_valid(hp_rm_snap));}
+  CHECK(hp_capture(&hp_io)&&hp_io.version==6u);}   /* hp_capture validates the stored FORMAT 2 engine ids */
  hp_rm_reset();hp_rm.scope=HP_RM_TRACK;hp_rm.shape=HP_RM_SMOOTH;
  /* 1. clean run: 600 legs of 32 targets at 120 BPM, 1 bar each; every arrival reaches its snapshot exactly */
  {hp_rm.bars=1;song.g[G_BPM]=240;hp_j.wait=1;hp_j.rev=0;action_snap_slot=0;

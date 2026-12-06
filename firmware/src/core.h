@@ -50,6 +50,9 @@
 #ifndef FELUCCA_RANDOM_MORPH
 #define FELUCCA_RANDOM_MORPH 0
 #endif
+#ifndef CARAVEL_UX_SHARED_PAGES
+#define CARAVEL_UX_SHARED_PAGES 0
+#endif
 #ifndef CARAVEL_UX_EVOLVE
 #define CARAVEL_UX_EVOLVE 0
 #endif
@@ -66,7 +69,7 @@
 #if !CARAVEL_FORMAT2 || !CARAVEL_SLIM
 #error "Caravel 1.0 requires FORMAT 2 and the six-engine profile"
 #endif
-/* Developer-only ELASTIC P1. Production/release profiles remain unchanged. */
+/* ELASTIC P1 with the spring page: the production profile (tools/build.py) builds it; native tests default to off. */
 #ifndef CARAVEL_ELASTIC_P1
 #define CARAVEL_ELASTIC_P1 0
 #endif
@@ -99,6 +102,35 @@
  * -DCARAVEL_AFTERBURNER=0 removes all buffers, DSP and editing UI. */
 #ifndef CARAVEL_AFTERBURNER
 #define CARAVEL_AFTERBURNER 1
+#endif
+/* Development integration only: keep the validated legacy profiles intact. */
+#ifndef CARAVEL_FX_ARCH_V2
+#define CARAVEL_FX_ARCH_V2 0
+#endif
+#if CARAVEL_FX_ARCH_V2
+#undef CARAVEL_AFTERBURNER
+#define CARAVEL_AFTERBURNER 0
+#ifndef CARAVEL_SHIMMER_PROBE
+#define CARAVEL_SHIMMER_PROBE 1
+#endif
+#ifndef CARAVEL_SHIMMER_DUAL
+#define CARAVEL_SHIMMER_DUAL 1
+#endif
+#if !CARAVEL_SHIMMER_PROBE || !CARAVEL_SHIMMER_DUAL || !CARAVEL_STASIS2
+#error "FX architecture V2 requires dual SHIMMER and STASIS2"
+#endif
+#include "fx_arch_wire.h"
+static int16_t fx_arch_st_strength=90;
+static uint8_t fx_arch_legacy_hall;
+enum { FX_DELAY=2, FX_STASIS=3, FX_SHIMMER=4 };
+/* SHIMMER parked (owner, 2026-12-01): 1 removes it from the choice; a stored
+ * SHIMMER mode reads as DELAY. */
+#ifndef CARAVEL_SHIMMER_OFF
+#define CARAVEL_SHIMMER_OFF 0
+#endif
+#define FX_MODE_LAST (CARAVEL_SHIMMER_OFF?FX_STASIS:FX_SHIMMER)
+static inline unsigned fx_mode_of(int32_t v)
+{ return v==FX_STASIS?FX_STASIS:v==FX_SHIMMER&&!CARAVEL_SHIMMER_OFF?FX_SHIMMER:FX_DELAY; }
 #endif
 #if CARAVEL_AFTERBURNER
 static struct {
@@ -274,6 +306,29 @@ _Static_assert(P_FM4_LEVEL == 80, "DRY is the retired id 80");
  * Legacy FOLLOW values are migrated only by the project wire reader. */
 #define P_SSEND P_FM4_SUS
 _Static_assert(P_FM4_SUS == 78, "the STASIS send is the retired id 78");
+/* WET / DRY (docs/WET_DRY_2026-12-06.md): the track's FX balance model, in the retired operator-3 ids ATK, DEC, REL (all default 0, so a project
+ * that never touched them is byte-identical and its sound unchanged).
+ *   FXM   0 PARALLEL: the historic mix (DRY, CHO, DLY / STASIS, REV independent levels), bit for bit as before; 1 BALANCE: the mix is WET and MIX
+ *         (equal power): dry cos(w), the creative send (DLY, or STASIS in that mode) sin(w) cos(m), REV sin(w) sin(m). CHO stays its own send.
+ *         Any stored value but 1 counts as PARALLEL (params.c param_fit).
+ *   WET   0..127, 0 = dry only, 127 = no direct sound; MIX 0..127, 0 = all of the wet part to the creative send, 127 = all to REV.
+ * In BALANCE the MIDI CC and the modulation destinations that were REV and DLY move MIX and WET (wd_remap); DRY, DLY, REV, STASIS stay stored but inert. */
+#define P_FXM P_FM3_ATK
+#define P_WET P_FM3_DEC
+#define P_WMIX P_FM3_REL
+_Static_assert(P_FM3_ATK == 71 && P_FM3_DEC == 72 && P_FM3_REL == 74, "FXM, WET, MIX are the retired ids 71, 72, 74");
+#define WD_ID(i) ((i) == P_FXM || (i) == P_WET || (i) == P_WMIX)
+#define WD_AUTO(i) ((i) == P_WET || (i) == P_WMIX)        /* the two that automation, MOTION and the controllers may hold (not the model switch) */
+static inline int wd_on(const int16_t *p) { return p[P_FXM] == 1; }
+/* the parameter a REV / DLY control reaches on a track in BALANCE: MIX / WET; anything else, or a PARALLEL track: itself */
+static inline uint32_t wd_remap(const int16_t *p, uint32_t id)
+{
+    return wd_on(p) ? (id == P_REV ? (uint32_t)P_WMIX : id == P_DLY ? (uint32_t)P_WET : id) : id;
+}
+#include "wetdry.h"
+#else
+#define WD_ID(i) 0
+#define WD_AUTO(i) 0
 #endif
 /* EXT's stored order (0 = 7+9, 1 = 7, 2 = 7+9+13) <-> the order the UI shows (0 = 7, 1 = 7+9, 2 = 7+9+13): the swap of
  * 0 and 1. A stored value outside 0..2 reads as the default 7+9 (shown 1); a shown index outside 0..2 stores 7+9 (0) */
@@ -584,7 +639,12 @@ typedef struct {
                                   * 2: NAME (ui_name.c): no key plays; 3: SONG, A..D are its (seq.c song_key) */
     uint8_t rec;                 /* live recording armed: bit per track */
     uint8_t sel;                 /* selected track 0..NTRK-1: keys, pages, editor */
+    /* Keyboard range is runtime UI state, not a project or track parameter. */
+#if CARAVEL_UX_SHARED_PAGES
+    int8_t octave[NTRK];
+#else
     int8_t octave;
+#endif
     uint32_t tick;               /* sub-blocks since play */
     uint32_t cpu_q8;             /* audio ISR load, 1/256 */
     uint32_t master_q12;
@@ -603,6 +663,12 @@ typedef struct {
 
 static track_t trk[NTRK];        /* the instrument: four parts */
 static song_t song;
+/* Keep the legacy global keyboard range when the unified UI flag is OFF. */
+#if CARAVEL_UX_SHARED_PAGES
+#define KB_OCTAVE(t) (song.octave[(t)])
+#else
+#define KB_OCTAVE(t) (song.octave)
+#endif
 #if FELUCCA_PAIR_MORPH
 #include "../../experiments/engine-pair-morph/pair_state.h"
 #endif

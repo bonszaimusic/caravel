@@ -310,8 +310,8 @@ static void head_group(void)
         x = HEAD_GRP_R - (16 + 4 + text_w(&AF_M, b));
         x += cv_icon_mid(x, H_HEAD / 2, 16, ICON_X_SONG, T_MID, T_BG);   /* SONG: the disc */
     } else {
-        str_cpy(b, song.octave > 0 ? "+" : "", sizeof b);
-        fmt_int(b + str_len(b), song.octave);
+        str_cpy(b, KB_OCTAVE(song.sel) > 0 ? "+" : "", sizeof b);
+        fmt_int(b + str_len(b), KB_OCTAVE(song.sel));
         x = HEAD_GRP_R - (text_w(&AF_S, "OCT") + 4 + text_w(&AF_M, b));
         GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
         x = cv_text(x, HEAD_SY, &AF_S, "OCT", T_MID);
@@ -368,7 +368,7 @@ static void draw_head(void)
     uint32_t rec = (song.rec >> song.sel) & 1u ? 2u : song.rec != 0u;   /* 2 the selected track armed, 1 another */
     char sl[3];
     int slot = head_slot(sl);
-    uint32_t sig = (uint32_t)song.playing * 3u + rec * 5u + (uint32_t)(song.octave + 8) * 11u + song.sel * 13131u +
+    uint32_t sig = (uint32_t)song.playing * 3u + rec * 5u + (uint32_t)(KB_OCTAVE(song.sel) + 8) * 11u + song.sel * 13131u +
                    (ui.msg_t ? str_hash(7u, ui.msg) : ui.layer * 7919u + (uint32_t)layer_locked() * 3u) + (uint32_t)song.g[G_BPM] * 101u + (ui.bpm_t != 0) * 31u +
                    (uint32_t)seq_counting() * 7u + (ui_prefs & PREF_BPM_LOCK) * 4099u +
                    (uint32_t)batt_shown() * 7777u + (0u ? (0u + 1u) * 104729u : 0u) +
@@ -457,7 +457,7 @@ static void draw_head(void)
     } else {
         head_msg(-1, HEAD_MSG_W);
     }
-    if (!msg && (0u || song.octave))
+    if (!msg && (0u || KB_OCTAVE(song.sel)))
         head_group();
     if (!(msg && centre))
         draw_battery(HEAD_BAT_X);
@@ -1330,6 +1330,10 @@ static void draw_columns(void)
                 r = v * 1000 / 127;
                 on &= !(st->flags & SF_ACCENT);
             }
+            if (!(c == ui.hot_col && ui.hot_t) && !(k == EVK_CHANCE && v > 100)) {   /* UI rule 5: the bar shows the value; the number only while its knob turns */
+                val[0] = 0;
+                if (k != EVK_VEL || !(st->flags & SF_ACCENT)) u = "";
+            }
             draw_column(c, k == EVK_CHANCE && v > 100 ? "COND" : SD_LABEL[c], val, u, on ? VAL(c) : T_DIM, r, ICON_AUTO);
         }
         return;
@@ -1414,6 +1418,18 @@ static void draw_columns(void)
     for (c = 0; c < 4u; c++) {
         int16_t *vp;
         const param_desc_t *d = page_desc(cur_page(), c, &vp);
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES
+        {
+            unsigned id=255u;
+            const param_desc_t *typed=fx_arch_ui_desc(cur_page(),c,&id);
+            if(typed){
+                int32_t v=fx_arch_get(id,fx_arch_ui_owner(id,song.sel));
+                param_format(typed,v,val,&unit);
+                draw_column(c,typed->label,val,unit,fx_arch_ui_local(id)?T_ACCENT:T_THEME,RATIO(typed,v),ICON_AUTO);
+                continue;
+            }
+        }
+#endif
 #if CARAVEL_REVERB_MINIMAL && !CARAVEL_STASIS2
         if (cur_page()->graph == GR_STLAYER && c == 3u) {
             const char *status = stasis_layer_status();
@@ -1435,10 +1451,17 @@ static void draw_columns(void)
             draw_act_column(c, d->label, T_THEME, ICON_AUTO);
             continue;
         }
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES
+        /* Typed slots are handled before the empty raw-column check. */
+#endif
         if (fx_delay_suspended(cur_page(), c)) {
             /* The old settings are retained but have no audio path under
              * STASIS. Show a distinct disabled state instead of live digits. */
+#if CARAVEL_FX_ARCH_V2
+            draw_column(c,d->label,"OFF",fx_mode_of(song.g[G_RTYPE])==FX_SHIMMER?"SHIMMER":"STASIS",T_DIM,-1,ICON_AUTO);
+#else
             draw_column(c, d->label, "OFF", "STASIS", T_DIM, -1, ICON_AUTO);
+#endif
             continue;
         }
         if (page_over && cur_page()->graph == GR_SCALE && c < 2u && UXL_PLAY && !harm_has_key(TSEL)) {   /* PLAY's SCL layer: the HARMONY key */
@@ -1676,6 +1699,13 @@ static void confirm_text(char *a, char *b)
         break;
     }
 }
+#if CARAVEL_TRACK_RAILS
+#define DLG_RAD 4                                     /* design language C: one corner radius (UXL_DC_R) */
+#define DLG_BRAD 4
+#else
+#define DLG_RAD 8
+#define DLG_BRAD 6
+#endif
 static void draw_confirm(void)
 {
     char a[24], b[24];
@@ -1687,8 +1717,8 @@ static void draw_confirm(void)
     ui.head_sig = ~0u;
     cv_begin(DLG_W, DLG_H, T_BG);                     /* a SURF card: warning, the question, the detail, two buttons */
     if (ux.style)                                     /* LINE: no card, a 1 px rule round it */
-        cv_rrect(0, 0, DLG_W, DLG_H, 8, T_RULE, T_BG);
-    cv_rrect(!!ux.style, !!ux.style, DLG_W - 2 * !!ux.style, DLG_H - 2 * !!ux.style, 8 - !!ux.style, T_SURF,
+        cv_rrect(0, 0, DLG_W, DLG_H, DLG_RAD, T_RULE, T_BG);
+    cv_rrect(!!ux.style, !!ux.style, DLG_W - 2 * !!ux.style, DLG_H - 2 * !!ux.style, DLG_RAD - !!ux.style, T_SURF,
              ux.style ? T_RULE : T_BG);
     GFX_HOOK_ALIGN(0, 0, DLG_W, 0, AL_H, "dialog icon centred");
     cv_icon_in(0, 12, DLG_W, 0, 16, ui.confirm == CF_CLEAR_MOTION ? ICON_X_MOTION_DEL : ICON_X_WARN, T_ACCENT, T_SURF);
@@ -1702,10 +1732,10 @@ static void draw_confirm(void)
         GFX_HOOK_ALIGN(0, 0, DLG_W, 0, AL_H, "dialog detail centred");
         cv_text_flags(ink_in(&AF_M, f, DLG_W), 55, &AF_M, f, T_MID, T_SURF, 8u | (f[str_len(f) - 1u] == ELLIPSIS));
     }
-    cv_rrect(10, 80, 90, 26, 6, T_RAISE, T_SURF);     /* OCT-: NO */
+    cv_rrect(10, 80, 90, 26, DLG_BRAD, T_RAISE, T_SURF);     /* OCT-: NO */
     GFX_HOOK_ALIGN(10, 80, 100, 106, AL_HV | AL_N(2), "dialog button NO");
     cv_key_hint(10 + HALF_UP(90 - kh_ink(KC_OCTDN, no)), 80 + HALF_UP(26 - KC_H), KC_OCTDN, no, 1, T_RAISE);   /* (ink centred) */
-    cv_rrect(108, 80, 90, 26, 6, T_THEME, T_SURF);    /* OCT+: YES (on the THEME fill: an INK keycap, THEME label) */
+    cv_rrect(108, 80, 90, 26, DLG_BRAD, T_THEME, T_SURF);    /* OCT+: YES (on the THEME fill: an INK keycap, THEME label) */
     {
         int32_t x = 108 + HALF_UP(90 - kh_ink(KC_OCTUP, yes));
         GFX_HOOK_ALIGN(108, 80, 198, 106, AL_HV | AL_N(2), "dialog button YES");
@@ -1746,6 +1776,7 @@ static void ui_draw(void)
     ui_draw_page(counting);
 #if CARAVEL_UX_LAYERS
     uxl_build_mark();
+    uxl_tremor_tick();
 #endif
     scr_shown();
 }
@@ -1808,12 +1839,26 @@ static void ui_draw_page(uint32_t counting)
 
 #if CARAVEL_UX_LAYERS
     if (uxl.play) { uxl_draw_play(); return; }
+#if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
+    if(!ui.home&&uxl.inter&&page_visible(ui.page)){
+        draw_head();uxl_inter_draw();
+        if(ui.msg_t)ui.msg_t--;
+        if(ui.hot_t)ui.hot_t--;
+        ui.force=0;return;
+    }
+#endif
     if (ui.home) { uxl_draw_overview(); return; }
 #endif
 #if FELUCCA_HOME_PERF
     if (ui.home) { hp_draw_home(); ui.force=0; if(ui.msg_t)ui.msg_t--; if(ui.hot_t)ui.hot_t--; return; }
 #endif
     if (!ui.home && !page_visible(ui.page)) {          /* a hidden page: SCL's page if it was SCL's, else EDIT 1 */
+#if FXA_SHM_PAGES
+        if(fx_arch_ui_page(cur_page())){
+            ui.page=(uint8_t)page_first(FAM_FX);
+            ui.fam_last[FAM_FX]=ui.page;
+        }else
+#endif
         ui.page = (uint8_t)page_first(cur_page()->fam == FAM_SCL ? FAM_SCL : FAM_EDIT);
         page_entered();
     }

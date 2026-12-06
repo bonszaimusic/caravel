@@ -1,0 +1,51 @@
+# Texts the UI rules lint (tests/uxl_ui_lint_test.c) does not report as PHRASE, NUMBER or DUPLICATE.
+# Format: TEXT|CLASS|reason. CLASS: O orientation, P parameter label or handle number, W loss/safety warning,
+# S real state, G short gesture, dup = the same text may appear twice (list rows, chips). Owner rules: the UI rules,
+# rule 4 (texts) and rule 5 (numbers). Add a line only with a reason a reviewer accepts.
+1|P|numbered handle of a graphic (K1..K4 map to 1..4)
+2|P|numbered handle of a graphic
+3|P|numbered handle of a graphic
+4|P|numbered handle of a graphic
+120|S|tempo in the header
+PAGES IN PLAY|O|title of the page-set screen
+MACRO 1 ON T1|O|scope line: which macro on which track
+ERASES AND RESETS - OCT+ DOES IT|W|loss warning plus gesture (owner decision 2026-12-05)
+FREE|dup|empty slot in a list
+EMPTY|dup|empty slot in a list
+ANLG|dup|engine tag per track
+STASIS|dup|FX mode choice
+DELAY|dup|FX mode choice
+1 BAR|S|capture chip in every PLAY header and in the capture strip (rule 8): the loop length, a discrete choice
+2 BARS|S|capture chip, see 1 BAR
+4 BARS|S|capture chip, see 1 BAR
+8 BARS|S|capture chip, see 1 BAR
+16 BARS|S|capture chip, see 1 BAR
+32 BARS|S|capture chip, see 1 BAR
+1/16|S|discrete quantize rate (a named choice, not a measured value)
+1/4|S|discrete bounce rate (a named choice, not a measured value)
+46ms|S|named choice chip: one of a few discrete grain sizes (the ring shows the rest)
+1.5s|S|named choice chip: one of a few discrete history lengths
+01|P|row number of the PATTERN list
+02|P|row number of the PATTERN list
+03|P|row number of the PATTERN list
+04|P|row number of the PATTERN list
+1/3|O|page position in the foot of a classic BUILD page (position, rule 7)
+2/3|O|page position, see 1/3
+3/3|O|page position, see 1/3
+8/8|O|page position, see 1/3
+0|S|count of stored events or locks (AUTOMATION cards): no graphic shows these counts
+HARM OFF  REVERB DELAY|S|state line of PLAY: harmony and reverb mode (real state)
+ELASTIC OFF: A1 ARMS|G|state plus the one gesture that arms it (kept: decision:owner in #107)
++ ADD LOCK|G|selectable row of the AUTOMATION list (an action, not an explanation)
+FILTER|dup|K1 parameter label equals the name of the page it sits on
+PLAY|dup|header mode tag and the PLAY action word of a HOLD LFO legend (two different things)
+WAIT|dup|action key word and the K3 label of the same bank
+HOLD|dup|the HOLD chip (key) and the HOLD action word
+HARM|dup|area name in the capture header and the page named HARM in the strip
+MACRO|dup|header name and the K1 label of the MACRO page
+LOAD|dup|K label and the OCT+ key hint word
+CLEAR|dup|two guarded rows of TOOLS with the same word
+STEP|dup|header name and the STEP card label
+PAIR|dup|header name and the PAIR card label
+4BAR|S|LFO sync rate, a named discrete choice at the minimum
+1/32|S|LFO sync rate, a named discrete choice at the maximum

@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# ENSEMBLE in Caravel 1.0
+# ENSEMBLE in Caravel 2.0
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** Select ENSEMBLE, start with a pad, and compare ENS and SPRD against the mono sound.
 

@@ -3,7 +3,7 @@
 
 # Notes, sequencer, ARP and CAPTURE
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** BUILD holds the step sequencer. In PLAY, run transport, play keys or MIDI, then REC captures the recent notes.
 

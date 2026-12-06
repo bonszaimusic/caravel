@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# DRONE in Caravel 1.0
+# DRONE in Caravel 2.0
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** Start with a quiet DRONE preset and one held note. Compare one topology change at a time.
 

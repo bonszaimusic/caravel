@@ -88,5 +88,31 @@ int FORMAT2_PERFORMANCE_MAIN(void) {
  uint8_t raw[HP_RAW_META] __attribute__((aligned(4)));
  assert(hp_capture(&saved));seal(&saved);assert(hp_v2_decode(&saved,raw));
  raw[HP_RAW_META-HP_F2_SET_BYTES+5]=16;assert(!hp_meta_valid(raw,6));
- puts("FORMAT 2 complete project: empty/own/different sets, 16 full 32-target snapshots, missing target and running JOURNEY passed");
+ /* The spring settings (the brush: PULL, RETURN, RANGE, BOUNCE, REFLECT, COUPLE, SEED and the scope) of every track go with the project
+  * and come back on LOAD; a spring that was running does not (owner 2026-12-05: the spring values are loaded with the project). */
+ {
+  for(uint32_t t=0;t<NTRK;t++) {
+   hp_el_scope_track[t]=(uint8_t)(t&1u);
+   hp_el_times_track[t].pull=(uint8_t)(40u+t);hp_el_times_track[t].back=55u;hp_el_times_track[t].bounce=(uint16_t)(400u+t);
+   hp_el_times_track[t].reflect=25u;hp_el_times_track[t].couple=(uint8_t)(10u+t);hp_el_times_track[t].seed=(uint8_t)(3u+t);
+   hp_el_cfg_track[t].range=(uint8_t)(30u+10u*t);
+  }
+  static hp_et_cfg_t want_t[NTRK];static hp_elastic_cfg_t want_c[NTRK];static uint8_t want_s[NTRK];
+  memcpy(want_t,hp_el_times_track,sizeof want_t);memcpy(want_c,hp_el_cfg_track,sizeof want_c);memcpy(want_s,hp_el_scope_track,sizeof want_s);
+  assert(!hp_project_save(2,0));
+  for(uint32_t t=0;t<NTRK;t++) {
+   hp_el_times_track[t]=HP_ET_DEFAULT;hp_el_cfg_track[t]=HP_ELASTIC_DEFAULT;hp_el_scope_track[t]=0u;
+   for(uint32_t k=0;k<HP_ER_MAX;k++){hp_el_stimes[t][k].pull=99u;hp_el_scfg[t][k].range=99u;}   /* leftovers of another project */
+  }
+  assert(hp_project_load(2));
+  for(uint32_t t=0;t<NTRK;t++) {
+   assert(hp_el_scope_track[t]==want_s[t]);
+   assert(hp_el_times_track[t].pull==want_t[t].pull && hp_el_times_track[t].back==want_t[t].back && hp_el_times_track[t].bounce==want_t[t].bounce);
+   assert(hp_el_times_track[t].reflect==want_t[t].reflect && hp_el_times_track[t].couple==want_t[t].couple && hp_el_times_track[t].seed==want_t[t].seed);
+   assert(hp_el_cfg_track[t].range==want_c[t].range);
+   for(uint32_t k=0;k<HP_ER_MAX;k++)assert(hp_el_stimes[t][k].pull==want_t[t].pull && hp_el_scfg[t][k].range==want_c[t].range);
+   assert(!hp_el1_track[t].on && !hp_er_count(&hp_er_track[t]));      /* no spring runs after LOAD */
+  }
+ }
+ puts("FORMAT 2 complete project: empty/own/different sets, 16 full 32-target snapshots, missing target and running JOURNEY and the spring settings passed");
 }

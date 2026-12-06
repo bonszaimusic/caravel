@@ -14,7 +14,7 @@ the FM-1 restarts and the installed identity is checked.
   fm1_install.py FM-1.fwsc --target-generation stock  (the pinned official V15)
   fm1_install.py --info [--port NAME]
 
-The 1.x target needs the matching release-build.json beside the package or
+The generation 2 target (Caravel 1.x and 2.x) needs the matching release-build.json beside the package or
 selected with --release-record; its schema, version, product and package SHA
 must agree. This checks artifact identity, not a publisher signature.
 If the FM-1 is already in update mode, also select --recovery-backup with
@@ -94,7 +94,7 @@ def verify_target(raw, product, image, target, record_path=None):
             record = json.loads(Path(record_path).read_text(encoding="utf-8"))
             version = record.get("version", "")
             if (record.get("schema") != 1 or not isinstance(version, str)
-                    or not re.fullmatch(r"1\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?", version)
+                    or not re.fullmatch(r"[12]\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?", version)
                     or record.get("product") != product
                     or record.get("binaries", {}).get(f"caravel-{version}.fwsc") != digest):
                 raise ValueError("release schema/version/product/package hash mismatch")

@@ -151,6 +151,7 @@ static int32_t menu_scroll_max(void)
 static int mn_flat(void) { return uxl_menu_style(); }
 #else
 static int mn_flat(void) { return 0; }
+static void uxl_hazard_rows(void) {} /* no flat-menu overlays without UX layers */
 #endif
 static uint16_t mn_surf(void) { return mn_flat() ? T_BG : T_SURF; }
 static void menu_dots(uint16_t under);
@@ -244,6 +245,9 @@ static int menu_voice_row(void) { return menu_tab() == MTAB_VOICES && ui.menu_se
 static int32_t mr_h(void)
 {
     uint32_t n = mtab_rows(menu_tab());
+#if CARAVEL_PROFILE_MENU
+    if(n>8u)return 16;
+#endif
     return n > 7u ? 18 : n > 6u ? 21 : menu_large() && n <= 5u ? 28 : 24;
 }
 static int32_t mr_gap(void) { return mtab_rows(menu_tab()) <= 5u ? 2 : 1; }
@@ -469,8 +473,118 @@ static uint32_t menu_split(uint32_t n)
         s = mr_y(--k) - 1;
     return (uint32_t)(s < 240 - 124 ? 240 - 124 : s);
 }
+#if CARAVEL_PROFILE_MENU
+/* All edits remain draft-only until the existing menu's OCT+ action on APPLY.
+ * This pilot page list is not final factory membership or a new PLAY gesture. */
+enum { PL_MENU_PROFILE, PL_MENU_FIRST, PL_MENU_APPLY = PL_MENU_FIRST + PL_PILOT_N,
+       PL_MENU_DONE, PL_MENU_ROWS };
+enum { PL_MENU_WINDOW = 7, PL_MENU_BYTES = (PL_PILOT_N + 7u) / 8u };
+_Static_assert(PL_MENU_ROWS - 1u <= UINT8_MAX, "logical menu row index");
+_Static_assert(PL_PILOT_N > 0 && PL_PILOT_N <= PL_SLOT_COUNT, "known layout slots");
+static pl_profile_t pl_draft __attribute__((section(".pool")));   /* as pl_committed: not in .bss */
+static uint32_t pl_menu_epoch __attribute__((section(".pool")));
+static uint8_t pl_menu_row __attribute__((section(".pool")));
+static uint32_t pl_save_state(void);
+static const char *const PL_NAMES[PL_PROFILE_COUNT]={"ESSENTIAL","AMBIENT","FULL","CUSTOM"};
+static const char *const PL_PAGE_NAMES[]={"CHORUS","DELAY","SHIMMER","SHIMMER ROUTE","HALL","LFO DEST","ENV",
+    "LFO SOURCE","LFO SYNC","LFO2","LFO2 SYNC","MOD"
+#if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && CARAVEL_ELASTIC_P1
+    ,"SPRINGS"
+#endif
+};
+_Static_assert(NELEM(PL_PAGE_NAMES) == PL_PILOT_N, "explicit name for each known slot");
+static void pl_menu_open(void)
+{
+    pl_draft=pl_committed;pl_menu_epoch=pl_epoch;pl_menu_row=PL_MENU_PROFILE;
+    ui.menu=4;ui.force=1;
+}
+static void pl_menu_sync(void)
+{
+    /* USB SETTINGS restore invalidates any stale draft without applying it. */
+    if(pl_menu_epoch!=pl_epoch){pl_draft=pl_committed;pl_menu_epoch=pl_epoch;ui.force=1;}
+}
+/* Keep PROFILE/APPLY/DONE fixed around a window of known slots. Derive
+ * the offset from logical selection, not an additional persisted state. */
+static unsigned pl_menu_visible_slots(unsigned slots)
+{
+    return slots < PL_MENU_WINDOW ? slots : PL_MENU_WINDOW;
+}
+static unsigned pl_menu_first_visible(unsigned slots, unsigned selected)
+{
+    const unsigned visible = pl_menu_visible_slots(slots);
+    const unsigned first = selected > visible ? selected - visible : 0u;
+    return first < slots - visible ? first : slots - visible;
+}
+static unsigned pl_menu_logical_row(unsigned slots, unsigned selected, unsigned row)
+{
+    const unsigned visible = pl_menu_visible_slots(slots);
+    if (!row) return PL_MENU_PROFILE;
+    if (row <= visible) return pl_menu_first_visible(slots, selected) + row;
+    return slots + row - visible;
+}
+static void pl_menu_available(uint8_t bits[PL_MENU_BYTES])
+{
+    for(unsigned i=0;i<PL_MENU_BYTES;i++) bits[i]=0;
+    for(unsigned i=0;i<NELEM(UXL_SHARED);i++)
+        if(uxl_shared_available(&UXL_SHARED[i])) uxl_bitmap_set(bits,PL_PILOT_N,UXL_SHARED[i].slot);
+}
+static void pl_draw_menu(void)
+{
+    pl_menu_sync();
+    uint8_t available[PL_MENU_BYTES];
+    pl_menu_available(available);
+    const unsigned saved=pl_save_state();
+    const int dirty=!pl_equal(&pl_draft,&pl_committed);
+    uint32_t sig=0x504c0000u+pl_menu_row+palette_cur()*131u+pl_epoch*17u+saved*257u+available[0]*65537u;
+    for(unsigned i=1;i<PL_MENU_BYTES;i++) sig=(sig^available[i])*16777619u;
+    sig=sig*16777619u+pl_draft.profile;
+    for(unsigned i=0;i<PL_MASK_SIZE;i++)sig=(sig^pl_draft.mask[i])*16777619u;
+    if(!ui.force&&sig==ui.menu_sig)return;
+    ui.menu_sig=sig;
+    cv_begin(240,H_HEAD,T_BG);
+    cv_text(8,4,&AF_M,"PLAY LAYOUT",T_THEME);
+    cv_key_hint(232-kh_w(KC_HOME,"CANCEL"),HALF_UP(H_HEAD-KC_H),KC_HOME,"CANCEL",1,T_BG);
+    cv_blit(0,Y_HEAD);
+    for(unsigned pass=0;pass<2u;pass++){
+        const int32_t top=pass?136:H_HEAD;
+        cv_begin(240,pass?104u:136u-H_HEAD,T_BG);cv_oy=-top;
+        for(unsigned visual=0;visual<pl_menu_visible_slots(PL_PILOT_N)+3u;visual++){
+            const unsigned row=pl_menu_logical_row(PL_PILOT_N,pl_menu_row,visual);
+            const int32_t y=28+(int32_t)visual*18;
+            if(y<top||y>=top+(int32_t)cv_h)continue;
+            const int selected=row==pl_menu_row;
+            const uint16_t bg=selected?T_THEME:T_BG, fg=selected?T_INK:T_TEXT;
+            const char *label,*value;
+            if(row==PL_MENU_PROFILE){label="PROFILE";value=PL_NAMES[pl_draft.profile];}
+            else if(row<PL_MENU_APPLY){
+                const unsigned slot=row-PL_MENU_FIRST;
+                const int member=pl_member(&pl_draft,slot);
+                label=PL_PAGE_NAMES[slot];
+                value=uxl_bitmap_has(available,PL_PILOT_N,slot)?(member?"SHOW":"HIDE"):(member?"SHOW / N/A":"HIDE / N/A");
+            }else if(row==PL_MENU_APPLY){
+                label="APPLY";
+                value=dirty?"OCT+ APPLY":pl_load_status!=PL_VALID?"UNCHANGED":
+                    saved==PL_SAVE_STORED?"SAVED":saved==PL_SAVE_PENDING?"PENDING":saved==PL_SAVE_RETRY?"RETRY":"RAM ONLY";
+            }else{label="DONE";value=dirty?"DISCARD DRAFT":"BACK";}
+            if(selected)cv_rrect(4,y,232,17,4,bg,T_BG);
+            cv_text_on(10,y+3,&AF_S,label,fg,bg);
+            cv_text_r(230,y+3,&AF_S,value,fg,bg);
+        }
+        if(pass){
+            cv_text(8,209,&AF_S,pl_load_status>=PL_INVALID?"OLD DATA: APPLY REPLACES":"EDIT LAYOUT / PILOT PAGES",T_MID);
+            static const khint_t keys[3]={{KC_PRESETS,"ROW"},{KC_K14,"VALUE"},{KC_OCTPM,"VALUE"}};
+            cv_key_row(8,232,MK_Y,keys,3,7u,T_BG);
+        }
+        cv_oy=0;cv_blit(0,(uint32_t)top);
+    }
+}
+#endif
+
 static void draw_menu(void)
 {
+#if CARAVEL_PROFILE_MENU
+    if(ui.menu==4u){pl_draw_menu();return;}
+#endif
 #if FELUCCA_HOME_PERF
     static const khint_t HP_KEYS[3]={{KC_ALGO,"TAB"},{KC_PRESETS,"ROW"},{KC_OCTUP,"APPLY"}};
 #endif
@@ -650,8 +764,36 @@ static void menu_walk(int32_t s)                       /* SELECT (MENU > SELECT 
     ui.menu_row[t] = (uint8_t)k;
     ui.menu_sel = (uint8_t)(f + k);
 }
+#if CARAVEL_PROFILE_MENU
+static void pl_menu_input(uint32_t oct)
+{
+    pl_menu_sync();
+    int32_t move=clamp(panel_enc(EN_PRESET),-32,32), s=panel_enc(EN_SELECT);
+    if(sel_mode()==SEL_PAGE)move+=clamp(s,-32,32);
+    /* A terminal action must target the row selected before this input sample. */
+    const uint8_t prior_row=pl_menu_row;
+    pl_menu_row=(uint8_t)clamp((int32_t)pl_menu_row+move,0,(int32_t)PL_MENU_ROWS-1);
+    int32_t delta=0;
+    for(unsigned k=0;k<4u;k++)delta+=clamp(panel_enc(EN_K1+k),-32,32);
+    const unsigned up=(oct>>1)&1u,dn=oct&1u;
+    delta+=(int32_t)up-(int32_t)dn;
+    if(pl_menu_row==PL_MENU_PROFILE){
+        if(delta)pl_choose(&pl_draft,(unsigned)clamp((int32_t)pl_draft.profile+delta,0,PL_PROFILE_COUNT-1));
+    }else if(pl_menu_row<PL_MENU_APPLY){
+        if(delta)pl_pin(&pl_draft,pl_menu_row-PL_MENU_FIRST,delta>0);
+    }else if(pl_menu_row==PL_MENU_APPLY&&prior_row==PL_MENU_APPLY&&up&&!dn){
+        if(pl_settings_apply(&pl_draft)){pl_menu_epoch=pl_epoch;settings_save();}
+    }else if(pl_menu_row==PL_MENU_DONE&&prior_row==PL_MENU_DONE&&(up!=dn)){
+        pl_draft=pl_committed;ui.menu=1;
+    }
+    enc_drop();if(move||delta||oct)ui.force=1;
+}
+#endif
 static void menu_input(uint32_t oct)                  /* oct: ui_input.c oct_taps */
 {
+#if CARAVEL_PROFILE_MENU
+    if(ui.menu==4u){pl_menu_input(oct);return;}
+#endif
     int32_t s;
     uint32_t k, up = (oct >> 1) & 1u, dn = oct & 1u;
     if (ui.menu >= 2) {                                /* ABOUT: PRESETS scrolls (bounded); INFO, ABOUT: OCT- back to
@@ -698,7 +840,7 @@ static void menu_input(uint32_t oct)                  /* oct: ui_input.c oct_tap
     } else if (up) {
 #if FELUCCA_HOME_PERF
         if(ui.menu_sel==MI_HPAPPLY) {
-            if(!hp_apply_armed){hp_apply_armed=1;ui_message("OCT+ AGAIN: REPLACE HOME");}
+            if(!hp_apply_armed){hp_apply_armed=1;ui_message("OCT+ AGAIN: REPLACE");}
             else {hp_apply_template(song.sel,hp_default);hp_apply_armed=0;ui_message("HOME SET APPLIED");}
             ui.force=1;
         } else if(ui.menu_sel==MI_HPEDIT){settings_save();ui.menu=0; hp_open_editor();}
@@ -711,6 +853,10 @@ static void menu_input(uint32_t oct)                  /* oct: ui_input.c oct_tap
             panel_setup();
             scrn.idle = fm1_ms;                         /* (SCREEN OFF: its own loop had the input) */
             ui.force = 1;
+#if CARAVEL_PROFILE_MENU
+        } else if (ui.menu_sel == MI_PLAY_LAYOUT) {
+            pl_menu_open();
+#endif
         } else if (ui.menu_sel == MI_INFO) {
             ui.menu = 3;
             info.t = fm1_ms - INFO_CPU_MS;              /* (the CPU load read at once) */

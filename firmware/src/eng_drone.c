@@ -380,6 +380,13 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_cell_render(track_
         if (s->ctrl[c] != target[c]) {moving[nmoving++] = (uint8_t)c; moving_mask |= 1u << c;}
     for (uint32_t k = 0; k < 4u; k++)
         hold_goal[k] = drone_held(s, s->owner[k]) ? s->level[k] * 192 : 0;
+    /* SETTLED: a held drone sits on the exact endpoints of its slow cell state (drone_follow / drone_cell_follow stop
+     * on them). When one sample's step of drive -> amp -> activity changes nothing in any cell, and its inputs (the
+     * held keys, TOPO's route, COUPLE, the neighbours' activity) are constant for the block, no later step in the block
+     * changes anything either: the rest of the block leaves the step out (the same samples, a fifth less work). The
+     * next block finds out again with its first sample. */
+    const uint32_t can_settle = fixed_route >= 0 && !(moving_mask & (1u << DR_COUPLE));
+    uint32_t settled = 0;
     uint32_t rate = 1461u + (uint32_t)s->ctrl[DR_RATE] * 11u / 20u;
     int32_t dmt = s->ctrl[DR_DRIFT], swing = mulq15(dmt, 22938), pmdep = mulq15(dmt, 19660);
     int32_t sh = (int32_t)(((uint32_t)s->ctrl[DR_CHAR] * 60791u) >> 16);
@@ -387,14 +394,13 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_cell_render(track_
     int32_t sdrive = sh > 16384 ? 32768 + 4 * (sh - 16384) : 0, scomp = 32768 - (sh >> 2);
     int32_t tone_g = 128 + s->ctrl[DR_TONE] * 30000 / 32512;
     for (uint32_t i = 0; i < n; i++) {
-        int32_t next[4], pmsrc[4], activity[4], sum = 0;
+        int32_t next[4], pmsrc[4], sum = 0;
         for (uint32_t c = 0; c < nmoving; c++) {
             uint32_t j = moving[c];
             s->ctrl[j] = drone_follow(s->ctrl[j], target[j]);
         }
         if (mix_moving) s->cell_mix = drone_follow(s->cell_mix, 32767);
         if (moving_mask & (1u << DR_RATE)) rate = 1461u + (uint32_t)s->ctrl[DR_RATE] * 11u / 20u;
-        for (uint32_t k = 0; k < 4u; k++) activity[k] = drone_div2s(s->activity[k], 8);
         /* Life: DRIFT also lets each cell's PM depth (down to 0.4x COUPLE, never above)
          * and loudness (down to 0.3x, from its neighbor's phase) breathe on the existing
          * deterministic drift triangles. DRIFT 0 leaves both exactly constant. */
@@ -414,18 +420,28 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_cell_render(track_
             sdrive = sh > 16384 ? 32768 + 4 * (sh - 16384) : 0; scomp = 32768 - (sh >> 2);
         }
         if (!(s->slow++ & 7u)) drone_slow_tick(s, rough_goal, dmt);
+        if (!settled) {
+            /* the cells' slow state: drive -> amp -> activity, all four before the sample's cell loop (a cell reads only its own
+             * amp there; the neighbours' activity comes from the snapshot taken here, as ever) */
+            int32_t moved = 0, activity[4];
+            for (uint32_t k = 0; k < 4u; k++) activity[k] = drone_div2s(s->activity[k], 8);
+            for (uint32_t k = 0; k < 4u; k++) {
+                int32_t d0 = s->drive[k], a0 = s->amp[k], c0 = s->activity[k];
+                s->drive[k] = drone_cell_follow(d0, hold_goal[k], 15, 2 + k);
+                /* Snapshot activity -> at most half-scale inhibition. No physical
+                 * energy model: a bounded, contractive competition law, not P3. */
+                int32_t neighbor = clamp(fixed_route >= 0 ? (routes[fixed_route][k] < 4u ? activity[routes[fixed_route][k]] : 0)
+                    : drone_route(activity, k, s->ctrl[DR_TOPO]), 0, 32767);
+                int32_t inhibition = drone_div2s(mulq15(neighbor, s->ctrl[DR_COUPLE]), 1);
+                int32_t goal = mulq15(drone_div2s(s->drive[k], 8), 32767 - inhibition) * 256;
+                s->amp[k] = drone_follow(a0, goal);
+                s->activity[k] = drone_cell_follow(c0, s->amp[k], 13, 2 + k);
+                moved |= (s->drive[k] ^ d0) | (s->amp[k] ^ a0) | (s->activity[k] ^ c0);
+            }
+            settled = can_settle && !moved;
+        }
         for (uint32_t k = 0; k < 4u; k++) {
-            int32_t hold = hold_goal[k];
-            s->drive[k] = drone_cell_follow(s->drive[k], hold, 15, 2 + k);
-            /* Snapshot activity -> at most half-scale inhibition. No physical
-             * energy model: a bounded, contractive competition law, not P3. */
             uint32_t from = fixed_route >= 0 ? routes[fixed_route][k] : 4u;
-            int32_t neighbor = clamp(fixed_route >= 0 ? (from < 4u ? activity[from] : 0)
-                : drone_route(activity, k, s->ctrl[DR_TOPO]), 0, 32767);
-            int32_t inhibition = drone_div2s(mulq15(neighbor, s->ctrl[DR_COUPLE]), 1);
-            int32_t goal = mulq15(drone_div2s(s->drive[k], 8), 32767 - inhibition) * 256;
-            s->amp[k] = drone_follow(s->amp[k], goal);
-            s->activity[k] = drone_cell_follow(s->activity[k], s->amp[k], 13, 2 + k);
             int32_t src = fixed_route >= 0 ? (from < 4u ? s->prev[from] : 0)
                 : drone_route(s->prev, k, s->ctrl[DR_TOPO]);
             int32_t cple = s->ctrl[DR_COUPLE] -

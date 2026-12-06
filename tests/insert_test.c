@@ -253,9 +253,13 @@ static void test_types(void)
                N_ITYPE[ty], pk[0], pk[1], dc[0], dc[1]);
         {
             char w[96];
-            snprintf(w, sizeof w, "%s: no DC (< 0.5 %% of a voice's full scale), bounded (< 1.5 x the input, LEVEL +7.5 dB)",
+            snprintf(w, sizeof w, "%s: no DC (< 0.5 %% of a voice's full scale), bounded (< 1.5 x the input times the make-up, LEVEL +7.5 dB)",
                      N_ITYPE[ty]);
-            ck(w, dc[0] < 164.0 && dc[1] < 164.0 && pk[0] < 120000 && pk[1] < 288000);
+            /* the wet make-up (INS_MK, fx.c: MIX 100 % as loud as the dry sound, fx_insert_level_test) is a plain gain: the bounds
+             * scale with it (they are about feedback that does not run away); 1x or more, a make-up under 1 only lowers the peak */
+            double mk = INS_MK[ty] / 4096.0;
+            if (mk < 1.0) mk = 1.0;
+            ck(w, dc[0] < 164.0 * mk && dc[1] < 164.0 * mk && pk[0] < 120000 * mk && pk[1] < 288000 * mk);
             snprintf(w, sizeof w, "%s: MIX 0 the input bit for bit, MIX 50 %% halfway to MIX 100 %% (the wet), it acts",
                      N_ITYPE[ty]);
             ck(w, same0 && lin && diff);

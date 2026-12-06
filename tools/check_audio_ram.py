@@ -5,9 +5,9 @@ import importlib.util
 import os
 from pathlib import Path
 import re
-import subprocess
 
-from audio_ram_ir import HOT
+from audio_ram_ir import HOT, OPTIONAL
+from build import tc  # runs the Linux-only toolchain natively or in Docker, like the build
 
 ROOT = Path(__file__).resolve().parents[1]
 XIP = 0x02000120
@@ -41,10 +41,9 @@ def boot_copy(ops, start, end, load):
 
 def main():
     out = ROOT / "build"
-    objdump = Path(os.environ["JIELI_TOOLCHAIN"]) / "common/bin/objdump"
-    elf = str(out / "felucca.elf")
-    sections_text = subprocess.check_output([str(objdump), "-h", elf], text=True)
-    symbols_text = subprocess.check_output([str(objdump), "-t", elf], text=True)
+    elf = out / "felucca.elf"
+    sections_text = tc("common/bin/objdump", "-h", elf)
+    symbols_text = tc("common/bin/objdump", "-t", elf)
     sections = {m[1]: (int(m[2], 16), int(m[3], 16)) for m in re.finditer(
         r"^\s*\d+\s+(\.\S+)\s+([0-9a-f]+)\s+([0-9a-f]+)", sections_text, re.M)}
 
@@ -61,7 +60,7 @@ def main():
     enabled = os.environ.get("CARAVEL_AUDIO_RAM", "1") != "0"
     if enabled:
         assert sections.get(".audio_text") == (end - start, start) and end > start
-        assert all(start <= sym(name) < end for name in HOT), "DSP function outside the copied image"
+        assert all(start <= sym(name) < end for name in HOT | {n for n in OPTIONAL if re.search(r"\s" + n + r"$", symbols_text, re.M)}), "DSP function outside the copied image"
         image = (out / "felucca.bin").read_bytes()
         payload = (out / "audiotext.bin").read_bytes()
         assert len(payload) == end - start

@@ -1,4 +1,25 @@
-# Caravel 1.2.1 — 2026-11-26
+# Caravel 2.0.0 — prepared 2026-12-06, not yet published
+
+Caravel 2.0 makes the new screens the standard build and adds a **relative WET / DRY balance per track**. The full list is in [docs/release-200.md](docs/release-200.md) and the [CHANGELOG](CHANGELOG.md).
+
+- **New UI as the standard build:** shared PLAY and BUILD pages, track rails, one page strip at the same height everywhere, the selected sound (engine and preset) in the header, four engine symbols for the four tracks.
+- **PLAY sets are the profiles:** ALL, LEAN, MY 1, MY 2. MY 1 and MY 2 can be edited.
+- **WET / DRY:** BUILD SENDS K3 WET and K4 MIX per track; the old parallel mix stays the default and sounds as before.
+- **Sound changes you will hear:** DIST and INSERT keep their loudness over their whole range; PHYS MODAL and MEMB use 10 modes instead of 12 (a little darker).
+- **Less CPU** in PHYS, DRONE and HADES.
+- **AFTERBURNER is gone** (the AFTER page and its tail): the new FX architecture (a permanent reverb, creative modes exclusive) has no AFTER tail and the AFTER page is gone. Projects of 1.x still load; their AFTERBURNER values are ignored, and saving a project with 2.0 stores AFTERBURNER as OFF, so keep a 1.x backup if you rely on it.
+
+## Project format: read this before saving
+
+The project format is unchanged (FORMAT 2) and projects of 1.x load. Patches that use DIST or INSERT, and PHYS MODAL / MEMB sounds, are not sample-identical to 1.2.x. Keep a backup before saving with 2.0 if you may go back.
+
+## What was and was not checked
+
+Host tests and the local pull-request gate pass. **The owner accepted test build 2.0.0-rc2-test9 on an FM-1** (same firmware sources as this release; display, pages, sound, harmony bar). The release package built from the release commit was not flashed, and its update path was not run. Earlier test builds showed that four busy tracks can still run at 70 to 77 % CPU and shed voices (audible as clicks); 2.0 lowers the PHYS, DRONE and HADES share but does not remove this. The hosted CI is not available.
+
+---
+
+# Caravel 1.2.1 (older) — 2026-11-26
 
 Caravel 1.2.1 builds on 1.2.0: STASIS gets its **own send per track**, and PLAY and BUILD show the STASIS signal paths. The full list is in [docs/release-121.md](docs/release-121.md).
 

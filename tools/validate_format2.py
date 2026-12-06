@@ -13,8 +13,8 @@ SHARDS=['storage_usb','synthesis_midi','ui_storage','effects','cpu_dual','engine
 GROUPS={
  'storage_usb':'storage input midi_uart timer5_midi usb_update',
  'synthesis_midi':'scale track_mute chord chordext chordext_diff chordext_capture chordsource ux_capture ux_play_midi latch midi_control midi_resync midi_drift midi_clock_cc voice_reserve ratchet step15 seq155 detail step_play click swing',
- 'ui_storage':'evolve_save stasis_project_menu_ui ux_elastic_arc harmony_build_display harmony_roles_ui track_role_ui chordset chordext_ui release_boot format2_project format2_settings format2_performance format2_editor format2_backup format2_presets persistence live_pattern live_full duplicate motion ui155 v156 v16 enum_order theme text_ref',
- 'effects':'afterburner_host afterburner_ui speaker audio mod sound14 sound15 insert trackfilter slicer perform delay_ext fx_motion fx_edit fx_feedback lfo2 lfo2_editor stasis stasis_layer stasis_continuity stasis_region_math stasis_region_wire stasis_v5_stage1 stasis_region_release stasis_ui_new stasis_scope_rate stasis_scope_policy stasis_scope_geometry stasis_join stasis_join_lut stasis_join_ring stasis_mix_dry stasis_send stasis_hall_feed stasis_level stasis_grain_wander stasis_join_lut_fx',
+ 'ui_storage':'ui_layout_profile evolve_save uxl_chorus_renderer uxl_chorus_native uxl_env_native uxl_lfo_native uxl_help_native uxl_space_play_b_native uxl_play_cols play_sets uxl_rails_audit uxl_ui_lint uxl_shared_integration stasis_project_menu_ui ux_elastic_arc harmony_build_display harmony_roles_ui harmony_sel_undo track_role_ui chordset chordext_ui release_boot format2_project format2_settings format2_performance format2_editor format2_backup format2_presets persistence live_pattern live_full duplicate motion ui155 v156 v16 enum_order theme  text_ref uxl_macro_map_native sound56_native seq57_native system58_native profile59_native harm55_native engine_imagery_native ui_redraw_cost wetdry_targets ui_env_reset',
+ 'effects':'fx_arch_wire shimmer_pool fx_arch_runtime shimmer_probe shimmer_runtime shimmer_dual shimmer_dual_runtime afterburner_host afterburner_ui speaker audio mod sound14 sound15 insert trackfilter slicer perform delay_ext fx_motion fx_edit fx_feedback fx_dist_level fx_insert_level lfo2 lfo2_editor stasis stasis_layer stasis_continuity stasis_region_math stasis_region_wire stasis_v5_stage1 stasis_region_release stasis_ui_new stasis_scope_rate stasis_scope_policy stasis_scope_geometry stasis_join stasis_join_lut stasis_join_ring stasis_mix_dry fx_wetdry stasis_send stasis_hall_feed stasis_level stasis_grain_wander stasis_join_lut_fx',
  'cpu_dual':'dualcore',
  'engines_samples':'format2_engine_memory phys sem hades hades_dsp drone drone_cells drone_motion',
  'sanitizers':'', 'web_target':''}
@@ -23,8 +23,14 @@ PROFILE=['-DFELUCCA_HOME_PERF=1','-DFELUCCA_PERF_HW=1','-DFELUCCA_PAIR_MORPH=1',
 ELASTIC=['core','overlay','p1_shim','row','visual','trajectory','p13','sync']
 SANITIZED=['afterburner_host','evolve_save','format2_project','format2_settings','format2_performance','format2_editor','format2_backup','format2_presets','persistence','duplicate','fx_edit','live_full','midi_resync','midi_drift','voice_reserve','lfo2','lfo2_editor','stasis_region_math','stasis_region_wire','ratchet','enum_order','fx_feedback','chordext','chordset','chordext_ui','harmony_roles_ui','chordext_capture','release_boot','chordsource','ux_capture','ux_play_midi']
 BASELINES=['tests/golden.txt','tests/cpu_baseline.txt','tests/cpu_format2_idle.txt','tests/target_budget.txt','tests/union_golden.txt','tests/chordext_baseline.txt','tests/chordext_format2_off.txt','tests/chordext_format2_scale.txt','tests/chordext_format2_harm.txt']
-EXTERNAL={'ux_render':'tests/ux_render.sh (visual session)',
+SCRIPTED={'uxl_shared_pages':'tests/uxl_shared_pages_test.py','ui_message_length':'tests/ui_message_length_test.py'}
+EXTERNAL={'uxl_catalog_isolation':'tests/uxl_catalog_isolation_test.py --baseline PATH (requires unmodified baseline source)',
+ 'uxl_lfo_variants':'tests/uxl_lfo_variants_test.c OUT_DIR: the PLAY/BUILD redesign drafts (frame generator, no assertions beyond its fixtures)',
+ 'ux_render':'tests/ux_render.sh (visual session)',
+ 'uxl_play_build_review':'tests/uxl_play_build_review_test.c OUT_DIR: PLAY/BUILD render census and host timings on the SPB fixture (a frame generator, no assertions of its own)',
+ 'uxl_design_c_frames':'tests/uxl_design_c_frames_test.c OUT_DIR|-: design language C on PLAY and SPACE, rest and every knob turned, three palettes (a frame generator, no assertions of its own)',
  'stasis_join_audition':'tools/stasis2_join_audition.sh (a WAV generator with arguments, with tools/stasis2_join_audio_compare.py)',
+ 'uxl_rails_shots':'tests/uxl_rails_shots_test.c OUT_DIR PREFIX [palettes]: a frame generator for before/after images, no assertions (build with -DCARAVEL_TRACK_RAILS=0 or 1)',
  'capture_post_quant':'tests/capture_post_quant.sh: OPEN, does not link yet (hp_project_* from experiments/home-perf/home_store*.c are not in the host fixture)'}
 
 def inventory():
@@ -33,12 +39,13 @@ def inventory():
  registered|={f'tests/{n}_test.c' for n in ['uac','usb_desc','ota','ldr',*SANITIZED]}
  registered|={f'tests/home_elastic_{n}_test.c' for n in ELASTIC}
  registered|={f'tests/{n}_test.c' for n in EXTERNAL}
+ registered|={f'tests/{n}_test.c' for n in SCRIPTED}
  actual={str(p.relative_to(ROOT)) for p in (ROOT/'tests').glob('*_test.c')}
  missing=actual-registered-set(legacy)
  stale=set(legacy)-actual
  overlap=registered&set(legacy)
  if missing or stale or overlap:raise RuntimeError(f'Inventory mismatch: uncovered={sorted(missing)}, stale={sorted(stale)}, overlap={sorted(overlap)}')
- data={'profile':'FORMAT 2, six engines, protocol 18, complete HPM2 v6', 'shards':GROUPS,'elastic':ELASTIC,'sanitizers':SANITIZED,'historical':legacy,'external':EXTERNAL,'uncovered_root_tests':[]}
+ data={'profile':'FORMAT 2, six engines, protocol 18, complete HPM2 v6', 'shards':GROUPS,'elastic':ELASTIC,'sanitizers':SANITIZED,'historical':legacy,'external':EXTERNAL,'scripted':SCRIPTED,'uncovered_root_tests':[]}
  OUT.mkdir(parents=True,exist_ok=True);(OUT/'host-inventory.json').write_text(json.dumps(data,indent=2)+'\n')
  return data
 
@@ -108,11 +115,15 @@ def run(r):
   folder=ROOT/'build/fixtures';folder.mkdir(exist_ok=True);(folder/'speaker-kicks.f32').write_bytes(raw)
  for n in GROUPS[s]:
   flags=[]
+  if n in ['shimmer_probe','shimmer_dual','fx_arch_wire','shimmer_pool']:flags+=['-fsanitize=undefined,float-cast-overflow','-fno-sanitize-recover=all']
+  if n in ['shimmer_runtime','shimmer_dual_runtime','fx_arch_runtime']:flags+=[*PROFILE,'-DCARAVEL_FORMAT2=1','-DCARAVEL_STASIS2=1','-DCARAVEL_UX_CAPTURE=1','-DCARAVEL_STASIS_SCOPE_V6=1','-DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1','-DFELUCCA_CPU2=0','-DCARAVEL_SHIMMER_PROBE=1']
+  if n in ['shimmer_pool','fx_arch_runtime']:flags+=['-DCARAVEL_FX_ARCH_V2=1']
+  if n in ['shimmer_dual_runtime','fx_arch_runtime']:flags+=['-DCARAVEL_SHIMMER_DUAL=1']
   if n in ['chordsource','ux_capture','ux_play_midi','ux_elastic_arc','afterburner_ui']:flags+=PROFILE
   if n in ['dualcore']:flags+=['-pthread']
   if n in ['stasis','stasis_continuity','stasis_v5_stage1']:flags+=['-DCARAVEL_REVERB_MINIMAL=1','-DCARAVEL_STASIS_EXPAND=1']
   if n=='stasis_v5_stage1':flags+=['-DCARAVEL_STASIS2=1']
-  if n in ['stasis_mix_dry','stasis_send','stasis_hall_feed','stasis_level','stasis_grain_wander','stasis_join_lut_fx']:
+  if n in ['stasis_mix_dry','fx_wetdry','stasis_send','stasis_hall_feed','stasis_level','stasis_grain_wander','stasis_join_lut_fx']:
    # STASIS 2.0 host DSP tests: the real fx.c with minimal reverb and the expanded capture
    flags+=['-DCARAVEL_REVERB_MINIMAL=1','-DCARAVEL_STASIS_EXPAND=1','-DFELUCCA_SLICE=0','-DCARAVEL_STASIS2=1']
   if n=='stasis_join_lut_fx':flags+=['-DCARAVEL_STASIS_SOURCE_JOIN_EXPERIMENT=1','-DCARAVEL_STASIS_SOURCE_JOIN_LUT_EXPERIMENT=1']
@@ -126,6 +137,20 @@ def run(r):
    r.command('chordext-diff-scale',[exe,'check'],{'CE_F2_RETRIG':'2'})
    r.command('chordext-diff-negative-control',[sys.executable,'tools/chordext_negative.py',exe])
  if s=='ui_storage':
+  r.command('uxl-shared-pages-isolated',[sys.executable,SCRIPTED['uxl_shared_pages']])
+  r.command('ui-message-length',[sys.executable,SCRIPTED['ui_message_length']])
+  # Combined opt-in profile: both UI and FX V2. Keep legacy test names above.
+  v2=['-DCARAVEL_FX_ARCH_V2=1','-DCARAVEL_SHIMMER_PROBE=1','-DCARAVEL_SHIMMER_DUAL=1','-DCARAVEL_UX_SHARED_PAGES=1']
+  r.c('uxl_chorus_native_v2',v2,source='tests/uxl_chorus_native_test.c')
+  r.c('uxl_env_native_v2',v2,source='tests/uxl_env_native_test.c')
+  r.c('uxl_lfo_native_v2',v2,source='tests/uxl_lfo_native_test.c')
+  r.c('uxl_help_native_v2',v2,source='tests/uxl_help_native_test.c')
+  r.c('uxl_shared_integration_v2',v2+['-DCARAVEL_STASIS2=1'],source='tests/uxl_shared_integration_test.c')
+  r.c('play_sets_shared',['-DCARAVEL_UX_SHARED_PAGES=1'],source='tests/play_sets_test.c')
+  r.c('format2_settings_shared',['-DCARAVEL_UX_SHARED_PAGES=1'],source='tests/format2_settings_test.c')
+  r.c('format2_backup_shared',v2+['-DCARAVEL_STASIS2=1'],source='tests/format2_backup_test.c')
+  r.c('fx_motion_shared',['-DCARAVEL_UX_SHARED_PAGES=1'],source='tests/fx_motion_test.c')
+  r.c('evolve_save_shared_v2',v2,source='tests/evolve_save_test.c')
   # This is the real FORMAT-2 codec with opt-in A6 REGION marker; normal
   # format2_project continues to verify original 0x00/0xA5 wire semantics.
   r.c('format2_project_stasis2',
@@ -188,7 +213,7 @@ def run(r):
   r.command('breaking-installer-guard',['node','web/test_breaking_guard.mjs'])
   r.command('breaking-installer-behavior',['node','web/test_breaking_behavior.mjs'])
   r.command('editor-chordext-preserve',['node','web/test_web.mjs'])
-  r.command('wasm-build',['sh','web/emu/build.sh'],{'EMU_CFLAGS':'-DWEB_LCD_TRACE=1'})
+  r.command('wasm-build',['sh','web/emu/build.sh'],{'EMU_CFLAGS':'-DWEB_LCD_TRACE=1','EMU_UI2':'0'})   # the browser tests below are written for the 1.2 UI; the 2.0 UI has the native uxl tests
   r.command('format2-wasm-old-data-guard',['node','web/emu/format2_test.mjs','build/emu/felucca.wasm'])
   r.command('afterburner-wasm',['node','web/emu/afterburner_test.mjs','build/emu/felucca.wasm'])
   r.command('ux-layers-119',['node','web/emu/ux_layers_test.mjs'])

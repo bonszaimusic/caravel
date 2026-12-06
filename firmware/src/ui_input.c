@@ -94,6 +94,30 @@ static int mom_turn(uint32_t k, int32_t s)
             pg->graph == GR_PATS || (pg->graph == GR_SLICES && k < 2u) || (pg->graph == GR_MOD && k == 0u) ||
             (pg->graph == GR_CHORD && chord_ext_row))   /* (CHORD EXT's knobs are no CHRD / VOIC / LATCH) */
             return 0;
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES
+        {
+            unsigned id=255u;
+            const param_desc_t *typed=fx_arch_ui_desc(pg,k,&id);
+            if(typed){
+#if FXA_SHM_PAGES
+                if(fx_arch_ui_legacy_lock(id,fx_arch_legacy_hall)){
+                    ui_message("AUTO DAMP: NORMAL TURN");return 1;
+                }
+#endif
+                unsigned owner=fx_arch_ui_owner(id,song.sel);
+                for(i=0;i<mom.n;i++)if(!mom.vp[i]&&mom.fx_id[i]==id&&mom.fx_track[i]==owner)break;
+                if(i==mom.n){
+                    if(i>=MOM_N){ui_message("MOMENTARY FULL");return 1;}
+                    mom.vp[i]=0;mom.fx_id[i]=(uint8_t)id;mom.fx_track[i]=(uint8_t)owner;
+                    mom.v[i]=(int16_t)fx_arch_get(id,owner);mom.n++;
+                    if(!i)ui_message("MOMENTARY  [OCT+] KEEP");
+                }
+                fx_arch_ui_turn(id,owner,typed,accel(EN_K1+k,s,typed->fmt==F_ENUM?0:typed->max-typed->min));
+                return 1;
+            }
+            if(fx_arch_ui_page(pg)&&!fx_arch_ui_raw_slot(pg,k))return 1;
+        }
+#endif
         if (fx_delay_suspended(pg, k)) return 1; /* inactive delay cannot be momentarily edited */
         d = page_desc(pg, k, &vp);
     }
@@ -118,6 +142,20 @@ static int mom_turn(uint32_t k, int32_t s)
         if (i == 0u)
             ui_message("MOMENTARY  [OCT+] KEEP");
     }
+#if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
+    if(g>=G_COUNT){
+        uint32_t owner=ui.home?(uint32_t)(t-trk):song.sel;
+        if(owner<NTRK){
+            uint32_t id=(uint32_t)(vp-trk[owner].p);
+            if(id<P_COUNT){
+                hp_rm_disengage(hp_track_ref(owner,id,ui.page));
+#if CARAVEL_ELASTIC_P1
+                hp_elastic_p1_manual(owner,id);
+#endif
+            }
+        }
+    }
+#endif
     *vp = (int16_t)param_turn(d, *vp, accel(EN_K1 + k, s, d->fmt == F_ENUM ? 0 : d->max - d->min));
     return 1;
 }
@@ -151,6 +189,16 @@ static uint32_t oct_leds(void)
         return 1u | OCT_BREATH;
     if (layer_set_open())                               /* a SET layer: OCT- puts back (UNDO), OCT+ nothing */
         return 1u;
+#if CARAVEL_PROFILE_MENU
+    if(ui.menu==4u&&!ui.confirm){
+        if(pl_menu_row==PL_MENU_PROFILE)
+            return (pl_draft.profile?OCT_BREATH_DN:0u)|
+                   (pl_draft.profile+1u<PL_PROFILE_COUNT?OCT_BREATH:0u);
+        if(pl_menu_row<PL_MENU_APPLY)
+            return pl_member(&pl_draft,pl_menu_row-PL_MENU_FIRST)?OCT_BREATH_DN:OCT_BREATH;
+        return pl_menu_row==PL_MENU_APPLY?(pl_equal(&pl_draft,&pl_committed)?0u:OCT_BREATH):1u|OCT_BREATH;
+    }
+#endif
     if (ui.menu && !ui.confirm)
         return ui.menu >= 2u ? 1u :                    /* (INFO, ABOUT: OCT- back, lit) */
                menu_voice_row() ? (menu_get(MI_VMODE) ? OCT_BREATH_DN : OCT_BREATH) :
@@ -161,8 +209,8 @@ static uint32_t oct_leds(void)
     if (ui.confirm || act_cols())
         return 1u | (ui.confirm || act_ready() ? OCT_BREATH : 0u);
     if (mom.n && mom_down())                            /* MOMENTARY: OCT+ keeps the changes */
-        return (song.octave < 0 ? 1u : 0u) | OCT_BREATH;
-    return (song.octave < 0 ? 1u : 0u) | (song.octave > 0 ? 2u : 0u);
+        return (KB_OCTAVE(song.sel) < 0 ? 1u : 0u) | OCT_BREATH;
+    return (KB_OCTAVE(song.sel) < 0 ? 1u : 0u) | (KB_OCTAVE(song.sel) > 0 ? 2u : 0u);
 }
 
 /* the key LEDs on the grid, bit k = key k: the white keys show where the selected lane hits on the page
@@ -1019,6 +1067,30 @@ static int stasis_build_turn(const page_t *pg, uint32_t slot, int32_t steps)
 #endif
 static void edit_param(uint32_t slot, int32_t steps)
 {
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES
+    {
+        unsigned id=255u;
+        const param_desc_t *typed=fx_arch_ui_desc(cur_page(),slot,&id);
+        if(typed||(fx_arch_ui_page(cur_page())&&!fx_arch_ui_raw_slot(cur_page(),slot))){
+#if FELUCCA_HOME_PERF
+            hp_last_valid=0;
+#endif
+            if(typed)fx_arch_ui_turn(id,fx_arch_ui_owner(id,song.sel),typed,
+                         accel(EN_K1+slot,steps,typed->fmt==F_ENUM?0:typed->max-typed->min));
+            return;
+        }
+    }
+#if FXA_SHM_PAGES
+    if(fx_arch_ui_page(cur_page())==4u&&slot==2u&&!FX_MODE_NO_DRY){
+#if FELUCCA_HOME_PERF
+        hp_touch(slot);
+#endif
+        TSEL->p[P_DRY]=(int16_t)param_turn(&TP[P_DRY],TSEL->p[P_DRY],accel(EN_K1+slot,steps,127));
+        motion_capture(TSEL,P_DRY,TSEL->p[P_DRY]);ml_knob(TSEL,P_DRY);
+        ui.force=1;return;
+    }
+#endif
+#endif
 #if CARAVEL_STASIS2 && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
     if (stasis_build_kind(cur_page())) {
 #if FELUCCA_HOME_PERF
@@ -1028,7 +1100,11 @@ static void edit_param(uint32_t slot, int32_t steps)
     }
 #endif
     if (fx_delay_suspended(cur_page(), slot)) {
+#if CARAVEL_FX_ARCH_V2
+        ui_message(fx_mode_of(song.g[G_RTYPE])==FX_SHIMMER?"DELAY OFF: SHIMMER":"DELAY OFF: STASIS");
+#else
         ui_message("DELAY OFF: STASIS");
+#endif
         return; /* keep the preset's DELAY values for HALL */
     }
 #if CARAVEL_STASIS_EXPAND
@@ -1056,6 +1132,10 @@ static void edit_param(uint32_t slot, int32_t steps)
 #if FELUCCA_HOME_PERF
     if(cur_page()->graph==GR_MACRO || cur_page()->graph==GR_MACROMAP || cur_page()->graph==GR_HOMEEDIT) { hp_page_knob(slot,steps); return; }
     hp_touch(slot);
+#endif
+#if CARAVEL_STASIS2 && !FELUCCA_FM4
+    if (cur_page()->graph == GR_FX && cur_page()->id[0] == P_DIST && wd_slot(slot) && steps)
+        wd_convert(TSEL);                               /* the first turn of WET or MIX takes the track to BALANCE (core.h P_FXM) */
 #endif
 
 #if FELUCCA_PAIR_MORPH
@@ -1295,6 +1375,11 @@ static void edit_param(uint32_t slot, int32_t steps)
 
     if (pg->graph == GR_INS && slot == 2u && pg->id[0] == P_ITYPE) {   /* INSERT: KNOB 3 is FX HOLD, a device setting (ui.c load_kept) */
         menu_put(MI_FXHOLD, steps > 0 ? 1u : 0u);
+#if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
+        /* FX HOLD is a real device control, not a page_desc() parameter. */
+        ui.hot_col = (uint8_t)slot;
+        ui.hot_t = 40u;
+#endif
         settings_later();                                /* (saved when the page is left or after a pause) */
         return;
     }
@@ -1305,6 +1390,11 @@ static void edit_param(uint32_t slot, int32_t steps)
     d = page_desc(pg, slot, &vp);
     if (!d || !vp || d->max == d->min)
         return;
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES
+    if (!page_over && uxl_shared_for_page(pg, 0))
+        v = uxl_shared_turn_value(d, *vp, slot, steps);
+    else
+#endif
     v = param_turn(d, *vp, accel(EN_K1 + slot, steps, d->fmt == F_ENUM ? 0 : d->max - d->min));
     *vp = (int16_t)v;
     if (dual_page(pg))
@@ -1431,6 +1521,12 @@ static void act_do(void)
     }
 }
 
+/* BUILD in an editable page set (MY 1, MY 2) on a page that has a set bit: OCT+ puts the page in or out of the set (uxl_pin_key) */
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && UXL_SPACE_PLAY_B
+#define UXL_PIN_HERE (!ui.menu && !ui.layer && !ui.confirm && !name_on() && !ui.ml.on && uxl_pin_bit() != 255u)
+#else
+#define UXL_PIN_HERE 0
+#endif
 /* OCT- / OCT+ where they answer (the dialogs, the menu, action pages): on release, and only a press
  * that began there; both down together (UPDATE MODE, main.c) is no tap. Bit 0 OCT-, bit 1 OCT+ */
 static uint32_t oct_taps(uint32_t pressed, int here)
@@ -1660,8 +1756,11 @@ static void fx_assign(int32_t s);
 static void fx_default(void);
 static int layer_play(void);
 static int layer_set_open(void);
+static uint32_t oct_cancel_set_chord(uint32_t pressed);
+static int oct_chord_arming(uint32_t pressed);
 static uint32_t layer_oct(uint32_t pressed, uint32_t oct);
 static void layer_oct_open(uint32_t pressed);
+static uint32_t layer_oct_deferred(void);
 static int layer_allowed(void);
 static uint32_t ly_bit(uint32_t l);
 static void layer_lock_input(uint32_t pressed);
@@ -1829,6 +1928,17 @@ static void ui_input(void)
     uint32_t oct;
     uint32_t lay, combo = 0, lytap, lkeys, glo, kq = 0;
     int32_t s, sel = 0, ks[4] = {0, 0, 0, 0};
+    if (kb_oct_mask || kb_oct_edges) {
+        /* Also cover a UI pass before the audio ISR has consumed the key.
+         * Edges that ended between UI passes still must not reach a command. */
+        fm1_irq_off();
+        uint32_t raw = notes;
+        notes &= ~kb_oct_edges;
+        kb_oct_edges &= ~raw;
+        if (!(fm1_in.buttons & kb_mask) && !kb_lock && (fm1_in.buttons & kb_oct_mask))
+            notes = 0;
+        fm1_irq_on();
+    }
 #if CARAVEL_ACTION_BANKS
     action_refresh();
 #if FELUCCA_RANDOM_MORPH
@@ -1857,6 +1967,9 @@ static void ui_input(void)
             sync_reload = 1;             /* FULL may have replaced engines/patches; refresh the editor too */
             if (LAUNCH_STATE.live_full) {
                 mom.n = 0;              /* releasing a temporary edit must not restore the previous sound */
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES
+                uxl.mom = 0;            /* FULL has already applied; never restore pre-launch values */
+#endif
                 memset(drum_mute, 0, sizeof drum_mute);
             }
         }
@@ -1887,18 +2000,24 @@ static void ui_input(void)
         return;                                         /* (before the buttons' timers: no tap or hold after it) */
     if (f2_input(pressed))                              /* FORMAT 2: the notice about an older version's data takes everything */
         return;
+    pressed = oct_cancel_set_chord(pressed);
+    const int set_chord = oct_chord_arming(pressed);    /* (before KEEP: the layer is not open yet) */
     if (mom.n && !mom_down()) {                         /* MOMENTARY: LFO let go (or the menu, a layer ..): back */
         mom_restore();
         ui_message("BACK");
     }
 #if CARAVEL_UX_LAYERS
-    if (uxl.mom && ((pressed >> panel.btn[B_OCTUP]) & 1u)) {   /* PLAY: the same for the arcs */
+#if CARAVEL_UX_SHARED_PAGES
+    /* Release/context loss wins over a simultaneous KEEP edge. */
+    uxl_mom_poll();
+#endif
+    if (uxl.mom && !set_chord && ((pressed >> panel.btn[B_OCTUP]) & 1u)) {   /* PLAY: the same for the arcs */
         uxl.mom = 0;
         pressed &= ~(1u << panel.btn[B_OCTUP]);
         ui_message("KEPT");
     }
 #endif
-    if (mom.n && ((pressed >> panel.btn[B_OCTUP]) & 1u)) {   /* .. OCT+ with LFO held: kept (no octave) */
+    if (mom.n && !set_chord && ((pressed >> panel.btn[B_OCTUP]) & 1u)) {   /* .. OCT+ with LFO held: kept (no octave) */
         mom.n = 0;
         pressed &= ~(1u << panel.btn[B_OCTUP]);
         ui_message("KEPT");
@@ -1920,6 +2039,7 @@ static void ui_input(void)
     }
 #if CARAVEL_UX_LAYERS
     if(uxl.play && (pressed || notes))uxl.hint_until=0;
+    uxl_lvl_reset_key(&pressed);                        /* LEVELS: OCT+ resets an edited MY set (no octave) */
     uxl_lvl_poll(pressed, notes);
 #endif
     uxl_panic_poll();
@@ -1927,6 +2047,13 @@ static void ui_input(void)
     rec = btn_hold(&ui.rec_t0, B_REC, now, 0);          /* (a tap; held, the REC layer: ui_layer.c) */
     save = btn_hold(&ui.save_t0, B_SAVE, now, !ui.menu && !ui.confirm);   /* held: UNDO (ui.c undo_swap) */
     layer_lock_input(pressed);                          /* (#83: a button closes a locked layer) */
+    {   /* Competing SET layer presses wait for a fresh gesture after the old
+         * OCT command. In particular they cannot roll back step entry or tap REC. */
+        uint32_t deferred = layer_held() ? 0u : layer_oct_deferred();
+        if ((fm1_in.buttons & deferred & (1u << panel.btn[B_REC])) && ui.rec_t0)
+            ui.rec_t0 |= 2u;
+        pressed &= ~deferred;
+    }
     layer_arm(pressed, now);
     if (ent_prev.valid && ui.ly && (pressed & layer_bits()) && (ent_prev.keys & fm1_in.notes) && fm1_ms - ent_prev.ms <= ENT_RACE_MS)
         entry_rollback();                               /* (a key just before the button: the button's combo, not a note) */
@@ -1938,6 +2065,7 @@ static void ui_input(void)
 #if FELUCCA_HOME_PERF
         || hp_oct_button(B_OCTDN) || hp_oct_button(B_OCTUP)
 #endif
+        || UXL_PIN_HERE
     );
     oct = layer_oct(pressed, oct);
 #if CARAVEL_UX_LAYERS
@@ -1945,6 +2073,10 @@ static void ui_input(void)
         uxl_pv_resolve((oct & 2u) != 0u);
         oct = 0;
     }
+#endif
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && UXL_SPACE_PLAY_B
+    if (oct && !ui.menu && !ui.layer && !ui.confirm && !name_on() && !ui.ml.on && uxl_pin_key(oct))   /* BUILD, MY set: OCT+ puts the page in or out */
+        oct = 0;
 #endif
 #if FELUCCA_HOME_PERF
     if(!ui.home && !ui.menu && !ui.layer && !ui.confirm && !name_on() && !ui.ml.on && oct) {
@@ -1964,11 +2096,11 @@ static void ui_input(void)
         perf_latched = 0;                               /* (FX LATCH: the latched ones and the macros off) */
         perf_k[1] = perf_k[2] = perf_k[3] = 0;
     }
-    else if (!kb_layer)
+    else if (!(kb_layer & ~kb_oct_silent))
         perf_kill = 0;
     {   /* a key pressed with the button: a combo (its edge, or the ISR already took it); then not the grid's or a step's */
         static uint32_t kb_seen;
-        lkeys = kb_layer & ~kb_seen;
+        lkeys = kb_layer & ~kb_seen & ~kb_oct_silent;
         combo = lay && (notes || lkeys);
         kb_seen = kb_layer;
     }
@@ -2111,6 +2243,11 @@ static void ui_input(void)
     if (uxl.play && save == BT_HOLD) {
         ui_message("UNDO: BUILD ONLY"); /* preserve existing hold meaning */
     } else if (uxl.play && save == BT_TAP && !ui.confirm) {
+#if UXL_BUILD_PAGE_SETS
+        play_project_save_only = 0;
+        uxl_area_tap(UXL_SAVE);
+        uxl.lvl = uxl.pv = uxl.inter = 0;
+#else
         /* PROJECT-only quick-save entry. The normal SAVE family remains
          * available from BUILD; no hidden preset/pattern actions in PLAY. */
         play_project_old_page = ui.page;
@@ -2122,6 +2259,7 @@ static void ui_input(void)
         uxl.pv = 0;
         uxl.hot_t = 0;
         open_family(FAM_SAVE);
+#endif
     } else
 #endif
     if (save == BT_HOLD && 0)
@@ -2259,16 +2397,17 @@ static void ui_input(void)
 #if FELUCCA_HOME_PERF
                 || hp_oct_button(b)
 #endif
+                || (b == B_OCTUP && UXL_PIN_HERE)
                )   /* action pages: enter / back (below); SET layers: OCT-; */
                 break;                                  /* MIDI LEARN: clear / done (below) */
             if ((fm1_in.buttons & both) == both) {
-                song.octave = 0;
+                KB_OCTAVE(song.sel) = 0;
                 if (TSEL->p[P_LATCH] || TSEL->p[P_AHOLD]) {   /* LATCH / ARP HOLD: let go of what they keep */
                     latch_req |= (uint8_t)(1u << trk_index(TSEL));
                     ui_message("LATCH RELEASED");
                 }
             } else
-                song.octave += b == B_OCTDN ? (song.octave > -3 ? -1 : 0) : (song.octave < 3 ? 1 : 0);
+                KB_OCTAVE(song.sel) += b == B_OCTDN ? (KB_OCTAVE(song.sel) > -3 ? -1 : 0) : (KB_OCTAVE(song.sel) < 3 ? 1 : 0);
             break;
         }
         default:                                        /* page buttons (GLO SCL ENV LFO EDIT ARP): when let go */
@@ -2331,7 +2470,11 @@ static void ui_input(void)
     if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT knob = global tempo; */
 #if CARAVEL_UX_LAYERS
         if (uxl.play && !glo && !lay) {                 /* PLAY: the group of the area */
-            uxl_select(s);
+#if CARAVEL_UX_SHARED_PAGES
+            /* Consume blocked PAGE gestures here; never fall through to a performance edit. */
+            if (!kq && !mom_down() && !lock_held() && !uxl_pv_on() && !ui.ml.on)
+#endif
+                uxl_select(s);
         } else if (ui.home && !glo && !lay) {           /* BUILD's overview: no row to turn */
         } else
 #endif
@@ -2376,10 +2519,45 @@ static void ui_input(void)
         uint64_t held;
         if ((s = panel_enc(EN_K1 + k)) == 0)
             continue;
+#if FXA_SHM_PAGES
+        /* No raw lock, edit or momentary side effect from ROUTE K4. */
+        if(!UXL_PLAY&&!ui.home){
+            unsigned id=255u;
+            const param_desc_t *typed=fx_arch_ui_desc(pg,k,&id);
+            if(fx_arch_ui_page(pg)&&!typed&&!fx_arch_ui_raw_slot(pg,k))continue;
+            if(typed){
+                if(lock_held()){ui_message("NO LOCK FOR THIS KNOB");continue;}
+                ui.hot_col=(uint8_t)k;ui.hot_t=40u;
+            }
+        }
+        if(UXL_PLAY&&uxl.area==UXL_SPACE&&uxl_group_now()==4u){
+            if(!fx_mode_slot(fx_mode_of(song.g[G_RTYPE]),k))continue;
+            if(k==1u&&lock_held()){ui_message("NO LOCK FOR THIS KNOB");continue;}
+        }
+        if(UXL_PLAY&&uxl.area==UXL_SPACE&&
+           (uxl_effective_shared_id()==UXL_SHARED_SHIMMER||uxl_effective_shared_id()==UXL_SHARED_SHM_ROUTE||uxl_effective_shared_id()==UXL_SHARED_HALL)){
+            if(uxl_effective_shared_id()!=UXL_SHARED_SHIMMER&&k==3u)continue;
+            if(lock_held()){ui_message("NO LOCK FOR THIS KNOB");continue;}
+        }
+#endif
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES
+        /* PLAY can retain a BUILD STEP page. New MOVE adapters do not
+         * inherit its lock target, especially a selector or blank slot. */
+        if(UXL_PLAY&&(uxl_move_shared_body(uxl_effective_shared_id())
+#if CARAVEL_UX_EVOLVE
+            ||uxl_ev_group()>=0
+#endif
+            )&&lock_held()){
+            ui_message("NO LOCK FOR THIS KNOB");continue;
+        }
+#endif
         if (!UXL_PLAY && (fm1_in.buttons & (1u << panel.btn[B_ENV])))
             ui.pg_down &= (uint16_t)~(1u << panel.btn[B_ENV]); /* ENV + turn: release keeps this page */
         if (mom_down() || (UXL_PLAY && (fm1_in.buttons & (1u << panel.btn[B_LFO]))))   /* (LFO + a knob, MOMENTARY or not: LFO's release opens no page) */
             ui.pg_down &= (uint16_t)~(1u << panel.btn[B_LFO]);
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
+        if(!uxl.play&&uxl.inter){uxl_inter_knob(k,s);continue;}
+#endif
         if ((held = lock_held()) != 0u) {               /* a step held on STEP: KNOB k locks (parameter locks) */
             lock_turn(k, s, held);
             ui.hot_col = (uint8_t)k;
@@ -2402,12 +2580,21 @@ static void ui_input(void)
             uxl_knob(k, s);
             continue;
         }
+        if (!ui.home && uxl_env_reset_held()) {         /* BUILD: ENV held + knob resets the parameter */
+            hp_ref_t rr;
+            if (uxl_inter_ref(k, &rr)) uxl_env_reset(k, rr);
+            else if (!(uxl_rst_done & (1u << k))) { uxl_rst_done |= (uint8_t)(1u << k); ui.pg_down &= (uint16_t)~(1u << panel.btn[B_ENV]); ui_message("NO RESET HERE"); }
+            continue;
+        }
         if (ui.home) {                                  /* BUILD's overview: K1..K4 are the levels of T1..T4 */
             uxl_overview_knob(k, s);
             continue;
         }
 #endif
         if (ui.home || pg->scope == SC_STEP || pg->scope == SC_TRK || page_desc(pg, k, &hv) ||
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
+            (lfo2_page(pg->graph) && lfo2_desc(lfo2_page_target(pg->graph, k))) ||
+#endif
             ((pg->graph == GR_USER || pg->graph == GR_MOD || pg->graph == GR_PATS) && k == 0u)
             || pg->graph == GR_SONG || (pg->graph == GR_SLICES && k < 2u)) {   /* (not an empty
                                                                                                           * column) */

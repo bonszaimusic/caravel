@@ -1043,12 +1043,12 @@ static int test_actions(void)
     track_t *t = &trk[0];
     ui_power_on();
     press(B_OCTUP);
-    bad += check("HOME: OCT+ shifts the octave (lit)", song.octave == 1 && oct_leds() == 2u);
+    bad += check("HOME: OCT+ shifts the octave (lit)", KB_OCTAVE(song.sel) == 1 && oct_leds() == 2u);
     go_page(GR_PATS);
     bad += check("PATTERNS: OCT+ breathes (a pattern to load), OCT- lit", oct_leds_seen(0) == (1u | OCT_BREATH) &&
                  oct_leds_seen(1) == (1u | OCT_BREATH));
     press(B_OCTUP);
-    bad += check("..OCT+ loads it, the octave stays", steps_are(t, 0) && song.octave == 1 && !ui.home);
+    bad += check("..OCT+ loads it, the octave stays", steps_are(t, 0) && KB_OCTAVE(song.sel) == 1 && !ui.home);
     bad += check("..the same pattern again would change nothing: OCT+ dark", oct_leds_seen(0) == 1u);
     turn(EN_K1, 1);
     bad += check("..another one picked: OCT+ breathes again", oct_leds_seen(0) == (1u | OCT_BREATH));
@@ -1067,7 +1067,7 @@ static int test_actions(void)
     frame();
     fm1_in.buttons &= ~(1u << panel.btn[B_OCTDN]);
     frame();
-    bad += check("OCT- + OCT+ together: no load, no HOME, no octave change", steps_are(t, 0) && !ui.home && song.octave == 1);
+    bad += check("OCT- + OCT+ together: no load, no HOME, no octave change", steps_are(t, 0) && !ui.home && KB_OCTAVE(song.sel) == 1);
     go_home();
     fm1_in.buttons |= 1u << panel.btn[B_OCTUP];   /* pressed on HOME, let go on PATTERNS: no load */
     host_pressed |= 1u << panel.btn[B_OCTUP];
@@ -1075,9 +1075,9 @@ static int test_actions(void)
     go_page(GR_PATS);
     fm1_in.buttons &= ~(1u << panel.btn[B_OCTUP]);
     frame();
-    bad += check("a press that began elsewhere does not load", steps_are(t, 0) && song.octave == 2);
+    bad += check("a press that began elsewhere does not load", steps_are(t, 0) && KB_OCTAVE(song.sel) == 2);
     press(B_OCTDN);
-    bad += check("PATTERNS: OCT- goes HOME (the octave stays)", ui.home && song.octave == 2);
+    bad += check("PATTERNS: OCT- goes HOME (the octave stays)", ui.home && KB_OCTAVE(song.sel) == 2);
     /* TOOLS: CLRSQ and INIT are picked, not done, by their knobs */
     my_steps(t);
     go_title("TOOLS");
@@ -1623,7 +1623,7 @@ static int test_display_preferences(void)
     settings.palette = 5; palette_set(5);
     press(B_OCTUP);
     bad += check("COLOR OCT+ previews the next palette (PAPER, light) without closing the menu",
-                 settings.palette == 6 && T_BG == UI_PALETTES[6].bg && ux.light && ui.menu == 1 && !song.octave &&
+                 settings.palette == 6 && T_BG == UI_PALETTES[6].bg && ux.light && ui.menu == 1 && !KB_OCTAVE(song.sel) &&
                  memcmp(before, host_screen, sizeof before) && !memcmp(sounds, trk, sizeof sounds));
     turn(EN_K1, 1);
     bad += check("COLOR KNOB 1 steps on to HI-CON, NIGHT (#50: true black), MONO (1.0.2: black and white), then wraps to GREY",
@@ -1679,7 +1679,7 @@ static int test_menu_tabs(void)
         ui_prefs = PREF_LARGE;
         ok &= mr_y(n) - mr_gap() + MP_PAD <= MK_Y - 6;
     }
-    ok &= MP_Y + MP_PAD + (int32_t)MTAB_ROWS * 19 - 1 + MP_PAD <= MK_Y - 6;   /* (room for MTAB_ROWS: 18 px rows 1 px apart) */
+    ok &= MP_Y + MP_PAD + (int32_t)MTAB_ROWS * (MTAB_ROWS>8u?17:19) - 1 + MP_PAD <= MK_Y - 6;   /* (room for MTAB_ROWS: 18 px rows 1 px apart) */
     for (i = 0; i < MI_COUNT; i++) ok &= MI_TAB[i] < MTAB_COUNT;
     {   /* the tab bar: MT_GAP between every two tabs at every place of the slide, inside MT_X0..MT_X1 (S and LARGE) */
         int32_t a[MTAB_COUNT], x[MTAB_COUNT], w[MTAB_COUNT], p;
@@ -1697,7 +1697,7 @@ static int test_menu_tabs(void)
                  "constant (S, LARGE)",
                  ok && MTAB_COUNT == 6u && mtab_rows(MTAB_VOICES) == 6u && str_eq(MTAB_NAME[0], "DISPLAY") && str_eq(MTAB_NAME[MTAB_MIDI], "MIDI") &&
                  mtab_rows(MTAB_DISPLAY) == 8u && MI_TAB[MI_HOME] == MTAB_DISPLAY && mtab_rows(MTAB_CONTROL) == 8u && MI_TAB[MI_SELECT] == MTAB_CONTROL && mtab_rows(MTAB_AUDIO) == 8u &&
-                 mtab_rows(MTAB_MIDI) == 8u && MI_TAB[MI_MFOLLOW] == MTAB_MIDI && MI_TAB[MI_SCRWAKE] == MTAB_MIDI && MI_SCRWAKE + 1u == MI_LCLEAR && MI_TAB[MI_LCLEAR] == MTAB_MIDI && MI_TAB[MI_TCH4] == MTAB_MIDI && mtab_rows(MTAB_SYSTEM) == 7u + FELUCCA_CPU2 && MI_TAB[MI_TUNE] == MTAB_AUDIO &&   /* (1.5: LEARN CLEAR, HELP) */
+                 mtab_rows(MTAB_MIDI) == 8u && MI_TAB[MI_MFOLLOW] == MTAB_MIDI && MI_TAB[MI_SCRWAKE] == MTAB_MIDI && MI_SCRWAKE + 1u == MI_LCLEAR && MI_TAB[MI_LCLEAR] == MTAB_MIDI && MI_TAB[MI_TCH4] == MTAB_MIDI && mtab_rows(MTAB_SYSTEM) == 7u + FELUCCA_CPU2 + PL_MENU_ENABLED && MI_TAB[MI_TUNE] == MTAB_AUDIO &&   /* (1.5: LEARN CLEAR, HELP) */
                  MI_TAB[MI_MIDIIN] == MTAB_MIDI && MI_TAB[MI_INFO] == MTAB_SYSTEM && MI_INFO >= MI_VALUES);
 
     ui_power_on();
@@ -1980,7 +1980,7 @@ static int test_information(void)
     uint16_t position = ui.menu_scroll;
     press(B_OCTUP);
     bad += check("OCT+ does not switch pages or alter the octave in the document",
-                 ui.menu == 2 && ui.menu_scroll == position && song.octave == 0);
+                 ui.menu == 2 && ui.menu_scroll == position && KB_OCTAVE(song.sel) == 0);
     turn(EN_PRESET, 10000);
     turn(EN_PRESET, 10000);
     ui_draw();
@@ -4027,9 +4027,9 @@ static int test_quick_layers(void)
         turn(EN_K3, -10);
         ok = trk[2].p[P_LEVEL] == l2 - 10 && TSEL->p[P_ATK] == atk && ui.layer == LAYER_GLO;
         key_down(black(0)); frame(); key_up(black(0)); frame();
-        ok &= trk[0].p[P_MUTE] == 1 && song.octave == 0;
+        ok &= trk[0].p[P_MUTE] == 1 && KB_OCTAVE(song.sel) == 0;
         oct_back();
-        ok &= trk[2].p[P_LEVEL] == l2 && !trk[0].p[P_MUTE] && song.octave == 0 && ui.layer == LAYER_GLO;
+        ok &= trk[2].p[P_LEVEL] == l2 && !trk[0].p[P_MUTE] && KB_OCTAVE(song.sel) == 0 && ui.layer == LAYER_GLO;
         btn_up(B_GLO); frame();
         bad += check("GLO KNOB 3: T3 LEVEL from any page; OCT-: mutes and levels as it opened, no octave", ok &&
                      str_eq(cur_page()->title, "ENV"));
@@ -4368,7 +4368,7 @@ static int test_bughunt_ui(void)
         uint32_t i;
         for (i = 0; i < 3u; i++) {
             ui_power_on();
-            song.octave = 1;                            /* (outside: OCT+ lit) */
+            KB_OCTAVE(song.sel) = 1;                            /* (outside: OCT+ lit) */
             btn_down(LB[i]); frames(500);
             ok &= layer_set_open() && oct_leds_seen(1) == 1u && oct_leds_seen(0) == 1u;
             btn_up(LB[i]); frame();
@@ -5238,11 +5238,11 @@ static int test_play_leds(void)
     fm1_in.notes = 1u << 0;
     bad += check("a key held still lights with them", key_leds(0) == (1u << 0 | 1u << 7 | 1u << 11));
     fm1_in.notes = 0;
-    song.octave = -1;
+    KB_OCTAVE(song.sel) = -1;
     ok = play_leds() == (1u << 19 | 1u << 23);
-    song.octave = 1;
+    KB_OCTAVE(song.sel) = 1;
     ok &= play_leds() == 0u;                           /* (C4 and E4 below the keys an octave up) */
-    song.octave = 0;
+    KB_OCTAVE(song.sel) = 0;
     t->p[P_TRANS] = 2;
     ok &= play_leds() == (1u << 5 | 1u << 9);
     t->p[P_TRANS] = 0;
@@ -5303,11 +5303,11 @@ static int test_cursor_step_leds(void)
     frame();
     bad += check("#89 STEP, stopped: the cursor step's C4 and E4 light keys 8 and 12",
                  ui.cursor == 0u && key_leds(0) == (1u << 7 | 1u << 11));
-    song.octave = -1;
+    KB_OCTAVE(song.sel) = -1;
     ok = key_leds(0) == (1u << 19 | 1u << 23);
-    song.octave = 1;
+    KB_OCTAVE(song.sel) = 1;
     ok &= key_leds(0) == 0u;                            /* (below the keys an octave up) */
-    song.octave = 0;
+    KB_OCTAVE(song.sel) = 0;
     bad += check("#89 the step's keys follow the octave; notes off the keyboard are not shown", ok);
     fm1_in.notes = 1u << 0;
     bad += check("#89 a key held lights with them", key_leds(0) == (1u << 0 | 1u << 7 | 1u << 11));
@@ -5390,11 +5390,11 @@ static int test_midi_leds(void)
     song.sel = 0;
     bad += check("  ROUT SEL: channel 10 into the selected track lights its key", ok && key_leds(0) == 0u);
     usb_note(0, 60, 100);
-    song.octave = -1;
+    KB_OCTAVE(song.sel) = -1;
     ok = key_leds(0) == 1u << 19;
-    song.octave = 1;
+    KB_OCTAVE(song.sel) = 1;
     ok &= key_leds(0) == 0u;                            /* (C4 below the keys an octave up) */
-    song.octave = 0;
+    KB_OCTAVE(song.sel) = 0;
     usb_note(0, 60, 0);
     usb_note(0, 100, 100);                             /* G#7: above the keyboard */
     usb_note(0, 40, 100);                              /* E2: below it */
@@ -5876,9 +5876,9 @@ static int test_momentary(void)
     v0 = TSEL->p[id0];
     btn_down(B_LFO); frame();
     turn(EN_K1, 5);
-    k = (uint32_t)song.octave;
+    k = (uint32_t)KB_OCTAVE(song.sel);
     press(B_OCTUP);
-    ok = !mom.n && msg_is("KEPT") && song.octave == (int8_t)k;
+    ok = !mom.n && msg_is("KEPT") && KB_OCTAVE(song.sel) == (int8_t)k;
     btn_up(B_LFO); frame();
     bad += check("  OCT+ with LFO held keeps them (no octave shift), LFO let go then changes nothing",
                  ok && TSEL->p[id0] != v0 && ui.home);
@@ -6531,14 +6531,14 @@ static int test_coupling(void)
     chrd1 = trk[1].p[P_CHRD];
     int16_t r0[4], s0[4], q0[4];
     for (i = 0; i < NTRK; i++) { r0[i] = trk[i].p[P_ROOT]; s0[i] = trk[i].p[P_SCALE]; q0[i] = trk[i].p[P_QUANT]; }
-    song.octave = 0;
+    KB_OCTAVE(song.sel) = 0;
     btn_down(B_SCL);
     frame();
     press(B_OCTUP);                                  /* the combo opens the layer and acts */
     ok = trk[0].p[P_ROOT] == 7 && trk[1].p[P_ROOT] == 7 && trk[2].p[P_ROOT] == 7 && trk[3].p[P_ROOT] == 7 &&
          trk[0].p[P_SCALE] == 2 && trk[1].p[P_SCALE] == 2 && trk[2].p[P_SCALE] == 2 && trk[3].p[P_SCALE] == 2 &&
          trk[0].p[P_QUANT] == 3 && trk[1].p[P_QUANT] == 3 && trk[2].p[P_QUANT] == 3 && trk[3].p[P_QUANT] == 3 &&
-         trk[1].p[P_TRANS] == trn1 && trk[1].p[P_CHRD] == chrd1 && song.octave == 0 && msg_is("SCALE TO ALL");
+         trk[1].p[P_TRANS] == trn1 && trk[1].p[P_CHRD] == chrd1 && KB_OCTAVE(song.sel) == 0 && msg_is("SCALE TO ALL");
     {   /* round 7: OCT- (UNDO) puts every track's key, scale and quantize back, not only the selected track's */
         int okp = 1;
         trk[0].p[P_SCALE] = 1;                       /* a second ALL in the same hold: the undo is still the state when the layer opened */
@@ -6658,12 +6658,12 @@ static int test_harmony_page(void)
     press(B_SCL);                                  /* the next SCL is a page step */
     ok &= harmony_edit_dur == 0u;
     go_title("HARMONY"); frames(4);
-    song.octave = 0;
+    KB_OCTAVE(song.sel) = 0;
     press(B_OCTDN);                                /* OCT- is the ordinary octave-down key again */
-    ok &= song.octave == -1 && harmony_edit_dur == 0u;
-    song.octave = 0;
+    ok &= KB_OCTAVE(song.sel) == -1 && harmony_edit_dur == 0u;
+    KB_OCTAVE(song.sel) = 0;
     press(B_OCTUP);                                /* and OCT+ the ordinary octave-up key */
-    ok &= song.octave == 1 && harmony_on != 0u;
+    ok &= KB_OCTAVE(song.sel) == 1 && harmony_on != 0u;
     hroot_set(0, 0);
     harmony_bar = 0;
     mask = harmony_mask_bar(0);
@@ -6739,7 +6739,7 @@ static void harmony_owner_reset(void)
     usb.config = 1;
     song.g[G_CLOCK] = 0;
     song.g[G_ROUTE] = 0;
-    song.octave = 0;
+    KB_OCTAVE(song.sel) = 0;
     for (i = 0; i < NTRK; i++) {
         track_defaults_steps(&trk[i]);
         latch_forget(i);
@@ -6840,8 +6840,8 @@ static int test_harmony_owner_lifecycle(void)
             harmony_owner_midi(0x90, 72, 110);
             harmony_owner_midi(0x80, 72, 0);
         } else {
-            song.octave = -1; harmony_owner_key(7, 1);   /* C3, note 48 */
-            song.octave = 1; harmony_owner_key(19, 1);   /* C6, note 84 */
+            KB_OCTAVE(song.sel) = -1; harmony_owner_key(7, 1);   /* C3, note 48 */
+            KB_OCTAVE(song.sel) = 1; harmony_owner_key(19, 1);   /* C6, note 84 */
             harmony_owner_key(19, 0);
         }
         harmony_owner_boundary();
@@ -6882,7 +6882,7 @@ static int test_harmony_owner_overlap(void)
             int ok;
             harmony_owner_reset();
             trk[0].p[P_VOIC] = VC_BASS;
-            song.octave = -1;
+            KB_OCTAVE(song.sel) = -1;
             if (low_midi) harmony_owner_midi(0x90, 48, 90);
             else harmony_owner_key(7, 1);
             if (high_midi) harmony_owner_midi(0x90, 60, 110);
@@ -6956,7 +6956,7 @@ static int test_harmony_latch_overlap(void)
         for (uint32_t release = 0; release < 3u; release++) {
             int ok;
             harmony_owner_reset();
-            trk[0].p[P_VOIC] = VC_BASS; trk[0].p[P_LATCH] = LT_STACK; song.octave = -1;
+            trk[0].p[P_VOIC] = VC_BASS; trk[0].p[P_LATCH] = LT_STACK; KB_OCTAVE(song.sel) = -1;
             if (low_midi) harmony_owner_midi(0x90,48,90); else harmony_owner_key(7,1);
             if (release != 1u) {
                 if (low_midi) harmony_owner_midi(0x80,48,0); else harmony_owner_key(7,0);
@@ -6989,7 +6989,7 @@ static int test_harmony_latch_overlap(void)
     for (uint32_t finish = 0; finish < 4u; finish++) {
         int ok;
         harmony_owner_reset();
-        trk[0].p[P_VOIC] = VC_BASS; trk[0].p[P_LATCH] = LT_STACK; song.octave = -1;
+        trk[0].p[P_VOIC] = VC_BASS; trk[0].p[P_LATCH] = LT_STACK; KB_OCTAVE(song.sel) = -1;
         harmony_owner_key(7,1);                  /* keep the older panel owner down */
         harmony_owner_midi(0x90,60,110); harmony_owner_midi(0x80,60,0);
         harmony_owner_boundary();
@@ -7034,7 +7034,7 @@ static int test_harmony_latch_toggle(void)
                     const uint8_t *moved = target_first ? (first_low ? high_f : low_f) : 0;   /* the newest one follows C->F, the older one stays */
                     uint32_t an = 4, bn = 4, rep_key = target_first ? (first_low ? 7u : 19u) : (first_low ? 19u : 7u), rep_note = rep_key == 7u ? 48u : 60u;
                     harmony_owner_reset();
-                    trk[0].p[P_VOIC] = VC_BASS; trk[0].p[P_LATCH] = LT_STACK; song.octave = -1;
+                    trk[0].p[P_VOIC] = VC_BASS; trk[0].p[P_LATCH] = LT_STACK; KB_OCTAVE(song.sel) = -1;
                     latch_toggle_press(first_low ? low_midi : high_midi, first_low ? 7u : 19u, first_low ? 48u : 60u, 1);
                     latch_toggle_press(first_low ? low_midi : high_midi, first_low ? 7u : 19u, first_low ? 48u : 60u, 0);
                     latch_toggle_press(first_low ? high_midi : low_midi, first_low ? 19u : 7u, first_low ? 60u : 48u, 1);
@@ -7077,7 +7077,7 @@ static int test_harmony_latch_toggle_held(void)
                 for (uint32_t high_first = 0; high_first < 2u; high_first++) {
                     int ok, st[7], hold_midi = hold != 0u;
                     harmony_owner_reset();
-                    trk[0].p[P_VOIC] = VC_BASS; trk[0].p[P_LATCH] = LT_STACK; song.octave = -1;
+                    trk[0].p[P_VOIC] = VC_BASS; trk[0].p[P_LATCH] = LT_STACK; KB_OCTAVE(song.sel) = -1;
                     latch_toggle_press(low_midi, 7u, 48u, 1);
                     latch_toggle_press(low_midi, 7u, 48u, 0);                           /* the low chord, latched */
                     if (hold == 2u) harmony_owner_midi(0xB0, 64, 127);                  /* sustain pedal down: the high chord is held by it after its note-off */
@@ -7124,7 +7124,7 @@ static int test_harmony_latch_toggle_relatch(void)
                 uint8_t want[8];
                 uint32_t n = 0;
                 harmony_owner_reset();
-                trk[0].p[P_VOIC] = VC_BASS; trk[0].p[P_LATCH] = LT_STACK; song.octave = -1;
+                trk[0].p[P_VOIC] = VC_BASS; trk[0].p[P_LATCH] = LT_STACK; KB_OCTAVE(song.sel) = -1;
                 latch_toggle_press(first_low ? low_midi : high_midi, first_low ? 7u : 19u, first_low ? 48u : 60u, 1);
                 latch_toggle_press(first_low ? low_midi : high_midi, first_low ? 7u : 19u, first_low ? 48u : 60u, 0);
                 latch_toggle_press(first_low ? high_midi : low_midi, first_low ? 19u : 7u, first_low ? 60u : 48u, 1);
@@ -8321,7 +8321,7 @@ static int test_seq_tools(void)
     bad += check("  F3 CLEAR: steps 1..LEN empty (no dialog), past LEN kept, the locks of the steps cleared go", ok);
     oct_back();
     ok = !memcmp(TSEL->step, ref, sizeof ref) && tl_lock_at(3) && TSEL->p[P_SLEN] == 8 && msg_is("SEQUENCE PUT BACK") &&
-         ui.layer == LAYER_SEQ && song.octave == 0;
+         ui.layer == LAYER_SEQ && KB_OCTAVE(song.sel) == 0;
     turn(EN_K1, -2);
     ok &= TSEL->p[P_SLEN] == 6;                         /* KNOB 1: LEN (the PATTERN page's four) */
     oct_back();
@@ -8834,7 +8834,7 @@ static int test_rec_layer(void)
     ok = seq_is_empty(&trk[1]) && click_mode == 1u;
     press(B_OCTDN);
     ok &= !memcmp(trk[1].step, before, sizeof before) && ui_rec_prefs == 0u && click_mode == 0u &&
-          msg_is("REC PUT BACK") && song.octave == 0 && ui.layer == LAYER_REC;
+          msg_is("REC PUT BACK") && KB_OCTAVE(song.sel) == 0 && ui.layer == LAYER_REC;
     rec_up();
     bad += check("  OCT- puts back CLICK and the cleared track; no octave shift", ok);
 
@@ -9029,9 +9029,9 @@ static int test_fx_latch(void)
     btn_up(B_FX); frame();
     bad += check("  the FX LED lit while something is on; a mute key latches; C4 again: LPF off", ok);
     btn_down(B_FX); frame(); turn(EN_K1, -40);
-    ok = song.octave == 0 && oct_leds() == 1u;
+    ok = KB_OCTAVE(song.sel) == 0 && oct_leds() == 1u;
     btn_down(B_OCTDN); frame(); btn_up(B_OCTDN); frame();
-    ok &= !perf_latched && !perf_k[0] && !perf_k[1] && song.octave == 0 && msg_is("FX ALL OFF");
+    ok &= !perf_latched && !perf_k[0] && !perf_k[1] && KB_OCTAVE(song.sel) == 0 && msg_is("FX ALL OFF");
     btn_up(B_FX); frame();
     bad += check("  FX + OCT-: every latched effect and macro off (no octave)", ok);
     /* the quick combo: FX down and OCT- before HOLD, nothing else touched (it was nobody's: no ALL OFF, no octave) */
@@ -9039,9 +9039,9 @@ static int test_fx_latch(void)
     frames(400);
     ok = perf_latched == PF_BIT(PF_LPF) && perf_k[1] == 20 && !ui.layer;
     btn_down(B_FX); frame(); btn_down(B_OCTDN); frame();
-    ok &= ui.layer == LAYER_FX && song.octave == 0;               /* (a combo: the map at once) */
+    ok &= ui.layer == LAYER_FX && KB_OCTAVE(song.sel) == 0;               /* (a combo: the map at once) */
     btn_up(B_OCTDN); frame();
-    ok &= !perf_latched && !perf_k[1] && song.octave == 0 && msg_is("FX ALL OFF");
+    ok &= !perf_latched && !perf_k[1] && KB_OCTAVE(song.sel) == 0 && msg_is("FX ALL OFF");
     {   uint32_t h = ui.home, pg = ui.page;
         btn_up(B_FX); frame();
         ok &= !ui.layer && ui.home == h && ui.page == pg && !ui.lock;   /* (no tap: no page) */
@@ -9050,28 +9050,28 @@ static int test_fx_latch(void)
     btn_down(B_FX); key_down(lpf); frame(); key_up(lpf); frame(); btn_up(B_FX); frame();
     frames(400);
     btn_down(B_FX); btn_down(B_OCTDN); frame(); btn_up(B_OCTDN); frame();   /* (both in one frame) */
-    ok = !perf_latched && song.octave == 0 && msg_is("FX ALL OFF");
+    ok = !perf_latched && KB_OCTAVE(song.sel) == 0 && msg_is("FX ALL OFF");
     btn_up(B_FX); frame();
     btn_down(B_FX); frame(); frames(800);                         /* held past HOLD, then OCT- */
     ok &= ui.layer == LAYER_FX;
     press(B_OCTDN);
-    ok &= song.octave == 0;
+    ok &= KB_OCTAVE(song.sel) == 0;
     btn_up(B_FX); frame();
     press(B_OCTDN);                                               /* no FX: the octave as always */
-    ok &= song.octave == -1 && !ui.layer;
+    ok &= KB_OCTAVE(song.sel) == -1 && !ui.layer;
     press(B_OCTUP);
-    ok &= song.octave == 0;
+    ok &= KB_OCTAVE(song.sel) == 0;
     bad += check("  FX LATCH: FX + OCT- in one frame / held: no octave; OCT- alone: the octave", ok);
     fx_latch = 0;
     frame();
     btn_down(B_FX); frame(); btn_down(B_OCTDN); frame(); btn_up(B_OCTDN); frame();
-    ok = song.octave == -1 && ui.layer == LAYER_FX;               /* LATCH OFF: FX's HOLD layer, OCT- is the octave */
+    ok = KB_OCTAVE(song.sel) == -1 && ui.layer == LAYER_FX;               /* LATCH OFF: FX's HOLD layer, OCT- is the octave */
     {   uint32_t h = ui.home, pg = ui.page;
         btn_up(B_FX); frame();
         ok &= !ui.layer && ui.home == h && ui.page == pg;
     }
     btn_down(B_FX); frame(); frames(800); press(B_OCTUP); btn_up(B_FX); frame();
-    ok &= song.octave == 0;
+    ok &= KB_OCTAVE(song.sel) == 0;
     btn_down(B_FX); frame(); btn_up(B_FX); frame();               /* FX tap: its page still */
     ok &= !ui.home && cur_page()->fam == FAM_FX;
     go_home();
@@ -9079,7 +9079,7 @@ static int test_fx_latch(void)
     btn_down(B_GLO); frame(); btn_down(B_OCTDN); frame();          /* a SET layer the same: GLO + OCT- quick */
     ok &= ui.layer == LAYER_GLO;
     btn_up(B_OCTDN); frame();
-    ok &= song.octave == 0 && msg_is("MIX PUT BACK");
+    ok &= KB_OCTAVE(song.sel) == 0 && msg_is("MIX PUT BACK");
     btn_up(B_GLO); frame();
     ok &= ui.home && !ui.layer;
     bad += check("  FX LATCH OFF: FX + OCT- quick / held shifts the octave (no page); FX tap: the FX page; "
@@ -9991,7 +9991,7 @@ static void head_state(uint32_t s)
     if (s == HS_SONG) { chain.running = 1; chain.row = 2; }
     if (s == HS_MSG) ui_message("SAVED 03 BASS");
     if (s == HS_MSG2) ui_say("LOADED ", "07 A VERY LONG PATTERN NAME");
-    if (s == HS_OCT) song.octave = 2;
+    if (s == HS_OCT) KB_OCTAVE(song.sel) = 2;
     usb.config = s == HS_USB; usb.suspended = 0;
     song.batt_raw = s == HS_BATT1 ? 540 : s == HS_BATT0 ? 500 : 600;
     if (s == HS_KEYCAP) ui_message("[OCT+] SAVE");
@@ -10007,7 +10007,7 @@ static void head_state(uint32_t s)
 }
 static void head_clear(void)
 {
-    chain.running = 0; ui.msg_t = 0; song.octave = 0; usb.config = 0; song.playing = 0; song.rec = 0; ui.bpm_t = 0;
+    chain.running = 0; ui.msg_t = 0; KB_OCTAVE(song.sel) = 0; usb.config = 0; song.playing = 0; song.rec = 0; ui.bpm_t = 0;
     ui_prefs &= ~PREF_BPM_LOCK; ui.layer = ui.lock = 0; cin_total = cin_left = 0; song.batt_raw = 600;
 }
 static int test_head_centres(void)

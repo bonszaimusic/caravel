@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# SEM in Caravel 1.0
+# SEM in Caravel 2.0
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** Choose SEM in BUILD. Start with a soft pad and move CUT and STATE separately; balance the dry level first.
 

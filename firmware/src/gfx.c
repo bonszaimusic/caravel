@@ -203,18 +203,36 @@ static void cv_begin(uint32_t w, uint32_t h, uint16_t bg)
         cv_px[i] = s;
 }
 
+/* blits that reached the rows from 199 (the page strip and what lies under it): a painter that draws a body over them lets the
+ * caller know (ui_uxl.c uxl_extra_draw: it puts the strip back when this counter moved) */
+static uint32_t cv_lower_blits;
+/* screen rows that blits may reach (cv_clip_y0 .. cv_clip_y1-1): a BUILD body drawn inside a PLAY page keeps PLAY's head and strip
+ * rows untouched, so they never flash empty between the body and their repaint (ui_uxl.c uxl_extra_draw). Default: the whole screen. */
+static uint32_t cv_clip_y0 = 0u, cv_clip_y1 = 240u;
+static void cv_blit_rows(uint32_t x, uint32_t y, uint32_t r0)
+{
+    uint32_t h = cv_h, a, b;
+    if (y + r0 < cv_clip_y0) r0 = cv_clip_y0 - y;       /* r0 > cv_h is caught below */
+    a = r0;
+    b = (y + h > cv_clip_y1) ? (cv_clip_y1 > y ? cv_clip_y1 - y : 0u) : h;
+    if (b > h) b = h;
+    cv_h = b;                                           /* the hook and the sizes see only what is sent */
+    GFX_HOOK_BLIT(x, y, a);
+    if (a < b) {
+        if (y + b > 198u) cv_lower_blits++;
+        lcd_blit(x, y + a, cv_w, b - a, cv_px + a * cv_w);
+    }
+    cv_h = h;
+}
 static void cv_blit(uint32_t x, uint32_t y)
 {
-    GFX_HOOK_BLIT(x, y, 0u);
-    lcd_blit(x, y, cv_w, cv_h, cv_px);
+    cv_blit_rows(x, y, 0u);
 }
 
 /* canvas rows r0 .. cv_h-1 only, to screen row y + r0 */
 static void cv_blit_from(uint32_t x, uint32_t y, uint32_t r0)
 {
-    GFX_HOOK_BLIT(x, y, r0);
-    if (r0 < cv_h)
-        lcd_blit(x, y + r0, cv_w, cv_h - r0, cv_px + r0 * cv_w);
+    cv_blit_rows(x, y, r0);
 }
 
 static inline void cv_pset(int32_t x, int32_t y, uint16_t c)

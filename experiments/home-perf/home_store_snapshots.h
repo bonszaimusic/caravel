@@ -144,6 +144,10 @@ static void hp_el_persist_apply(const uint8_t*src)
   /* Start quiet even when a saved project had nonzero COUPLE.
    * Fresh performance arms and gestures use saved settings. */
   hp_el_couple_live[t]=0u;hp_el_couple_clock[t]=fm1_ms;
+#if CARAVEL_UX_EVOLVE
+  /* the springs are gone after a load; the per-spring values of the project before must not linger: a new spring starts with these */
+  for(uint32_t k=0;k<HP_ER_MAX;k++){hp_el_stimes[t][k]=hp_el_times_track[t];hp_el_scfg[t][k]=hp_el_cfg_track[t];}
+#endif
  }
  hp_el_setup_page=0u;
 }

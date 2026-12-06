@@ -33,16 +33,26 @@ static const struct { const char *title, *hint; } HELP_PAGE[] = {
     {"SLICER", "[K1]ON[K2]PATTERN[FX]FX"},
     {"INSERT", "[K1]TYPE[K2]MIX[K3]FX HOLD"},
     {"INSERT 2", "[K1-4]A B C FILTER[FX]SLICER"},
+#if CARAVEL_UX_SHARED_PAGES   /* (no [FX] destination: the FX order differs by build and reverb type) */
+    {"DLY", "[K1-4]ALL TRACKS"},
+    {"REVERB", "[K1]TYPE"},
+    {"CHORUS", "[K1]RATE[K2]DEPTH"},   /* (K3 / K4 are empty) */
+#else
     {"DLY", "[K1-4]ALL TRACKS[FX]REVERB"},
     {"REVERB", "[K1]ROOM SPRING HALL[FX]CHORUS"},
     {"CHORUS", "[K1-4]ALL TRACKS[FX]INSERT"},
+#endif
     {"SCL", "[K2]SCALE[K3]QUANTIZE[SCL]CHORDS"},
     {"CHORD", "[K1]CHORD[K3]LATCH[SCL]SCL"},
     {"LINK", "[SCL]ROW[K1]HARM[K2]RETRIG"},
     {"HARMONY", "[SCL]ROW[SELECT]NEXT"},
     {"EDIT 1", H_EDIT},
     {"EDIT 2", H_EDIT},
+#if CARAVEL_UX_SHARED_PAGES
+    {"FILTER", "[K1]LP BP HP[K2]CUTOFF"},
+#else
     {"FILTER", "[K1]LP BP HP[K2]CUTOFF[EDIT]VOICE"},
+#endif
     {"SEM MODE", "[K1]STATE BP HP[K2]PWM[K3]SPREAD"},
     {"LANES", H_LANES},
     {"LANES 2", H_LANES},
@@ -52,7 +62,11 @@ static const struct { const char *title, *hint; } HELP_PAGE[] = {
     {"OPERATOR 2", H_FMOP},
     {"VOICE", "[K1]POLY, MONO[K2]GLIDE"},
     {"VOICE 2", "[K2]DETUNE[K3]PAN[K4]MUTE"},
+#if CARAVEL_UX_SHARED_PAGES
+    {"MORE", "[K1]SPREAD"},
+#else
     {"MORE", "[K1]SPREAD[K2]MORPH[K3]PHS FB"},
+#endif
     {"SONG", "[K1]SECTION[KEYS]A-D[PLAY]SONG"},
     {"X KIT", "[K1]BP[K2]FEEDBACK[K3]IMAGE"},
     {"X-MOD", "[K1]RATE[K2]DEPTH[K4]RANDOM"},
@@ -95,7 +109,11 @@ static const char *help_page(void)
     if(ui.home)return "[K1-4]ROW[SELECT]ROW[ALGO]TRACK";
 #endif
     if(str_eq(cur_page()->title,"MIXER"))return "[K4]MUTE[SELECT]PAGE";
+#if CARAVEL_UX_SHARED_PAGES
+    if(str_eq(cur_page()->title,"ENV DEST"))return "[K1-4]ENV AMOUNTS";
+#else
     if(str_eq(cur_page()->title,"ENV DEST"))return "[K1-4]ENV AMOUNTS[ENV]PAIR";
+#endif
 #endif
     if (ui.home)
         return home_levels() ? H_LEVELS : H_HOME;

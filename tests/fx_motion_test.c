@@ -343,7 +343,11 @@ static int project_controls(void)
     bad += check("PROJECT: cancel INIT leaves working project and FX track", motion_fx_track() == 2 && motion.count == 1);
     song.rec = 15; step_record_mask = 4; seq_start();
     trk[0].step[7].n = 1; trk[0].step[7].note[0] = 64;
-    song.g[G_TUNE] = 35; song.octave = 2;
+    song.g[G_TUNE] = 35; KB_OCTAVE(song.sel) = 2;
+#if CARAVEL_UX_SHARED_PAGES
+    /* INIT must clear every runtime range, not just the selected track. */
+    for (uint32_t t = 0; t < NTRK; t++) KB_OCTAVE(t) = (int8_t)(t < 2u ? (int32_t)t - 2 : (int32_t)t - 1);
+#endif
     perf_latched = PF_BIT(PF_FRZ); perf_motion[2] = PF_BIT(PF_LPF);
     uint32_t key = white(4);
     usb.config = 1; mo_r = mo_w;
@@ -357,7 +361,11 @@ static int project_controls(void)
     ok = !memcmp(boot.g, reset.g, sizeof boot.g) && !memcmp(boot.t, reset.t, sizeof boot.t) &&
         !memcmp(boot.lfo2, reset.lfo2, sizeof boot.lfo2);
     bad += check("PROJECT: INIT matches boot sounds, steps, LFO2 and globals", ok && !motion_fx_track() &&
-        !song.sel && !song.octave && !proj_name[0] && proj_cur == PROJ_NO_SLOT && !undo.trk);
+        !song.sel && !KB_OCTAVE(0) && !proj_name[0] && proj_cur == PROJ_NO_SLOT && !undo.trk);
+#if CARAVEL_UX_SHARED_PAGES
+    for (uint32_t t = 0; t < NTRK; t++)
+        bad += check("PROJECT: INIT clears each track's keyboard octave", !KB_OCTAVE(t));
+#endif
     bad += check("PROJECT: INIT keeps saved A-D, pending saves, USER, bank and settings", !memcmp(&saved, &proj_slot[0], sizeof saved) &&
         project_ram_mask() == 5 && ((uint8_t *)&up_bank[0])[0] == 57 &&
         prefs == ui_prefs && prefs2 == ui_prefs2 && recprefs == ui_rec_prefs && ml_get(0) == learn);

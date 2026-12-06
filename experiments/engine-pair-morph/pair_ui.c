@@ -54,7 +54,7 @@ static void pair_ui_cards(void)
     static int32_t drawn_base = -1;
     char val[12] = "T1";
     val[1] += pair_ui_other();
-    draw_column(0, "PARTNER", val, "", VAL(0), -1, ICON_NONE);
+    draw_column(0, "WITH", val, "", VAL(0), -1, ICON_NONE);
     draw_column(1, "PAIR", pair_member(TSEL) ? "ON" : "OFF", "", VAL(1), -1, ICON_NONE);
     fmt_int(val, (ep.base * 100 + 16383) / 32767);
     /* Keep the rapidly changing control readable without a rolling-number trail. */
@@ -99,8 +99,7 @@ static void pair_ui_graph(void)
         cv_text(10, 107, &AF_S, line, T_MID);
     } else {
         const char *why = pair_enable_reason(song.sel,pair_ui_other());
-        cv_text(10, 96, &AF_S, why ? why : "READY / K2 RIGHT: PAIR", T_ACCENT);
-        cv_text(10, 107, &AF_S, "ALGO TRACK / K1 PARTNER / K2 ON", T_MID);
+        if (why) cv_text(10, 96, &AF_S, why, T_ACCENT);   /* only the reason a pair cannot start (UI rule 4: no "READY / K2 RIGHT: PAIR" hints) */
     }
     cv_blit(0, Y_GRAPH);
 }

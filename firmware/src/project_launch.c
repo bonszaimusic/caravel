@@ -12,6 +12,9 @@ static struct {
     int16_t p[NTRK][P_COUNT], g[G_COUNT];
     uint8_t preset[NTRK];
     lfo2_config_t lfo2[NTRK];
+#if CARAVEL_FX_ARCH_V2
+    fx_arch_saved_t fx_arch;
+#endif
 } live_sound __attribute__((section(".pool")));
 
 static struct {

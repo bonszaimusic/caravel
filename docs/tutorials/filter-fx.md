@@ -3,13 +3,13 @@
 
 # Filter, FX and momentary changes
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** Dim FILTER means the stored track filter; bright means the macro. An unlatched FX hold returns it on release.
 
 ## 1. Shape the selected track
 
-In BUILD, EDIT exposes the sound engine's filter; the separate track filter is a stored parameter. Negative values apply low-pass, positive values high-pass and zero is off. FX opens sends, inserts and the shared delay/reverb settings. Start with moderate sends and levels.
+In BUILD, EDIT exposes the sound engine's filter; the separate track filter is a stored parameter. Negative values apply low-pass, positive values high-pass and zero is off. FX opens sends, inserts and the shared delay/reverb settings. Start with moderate sends and levels. On the SENDS page, **WET** (K3) crossfades the direct sound against the effect and **MIX** (K4) divides the effect between the delay (or STASIS) and the reverb; a track keeps the old parallel mix until you turn one of them. See [Screens, page strip and sets](../screens-and-sets.md).
 
 ## 2. Read the FILTER value
 

@@ -469,6 +469,15 @@ static void mono_remove(track_t *t, uint32_t note)
     t->nmono = (uint8_t)k;
 }
 
+#if CARAVEL_TRACK_RAILS
+/* Track activity rails (#90, variant A): one mailbox byte per track holding
+ * 0x80|pitch of the latest note this track actually accepted (0 = none). The
+ * UI consumes it; nothing here reads back, allocates or touches audio state. */
+static volatile uint8_t trk_act_mark[NTRK];
+#define TRK_ACT(t,n) (trk_act_mark[(t)-trk]=(uint8_t)(0x80u|((n)&0x7Fu)))
+#else
+#define TRK_ACT(t,n) ((void)0)
+#endif
 static void trk_note_on(track_t *t, uint32_t note, uint32_t vel)
 {
     uint32_t any = 0, i, mode = trk_vmode(t);
@@ -504,6 +513,7 @@ static void trk_note_on(track_t *t, uint32_t note, uint32_t vel)
         t->mono_note = 0;
         v->fine = 0;
         voice_start(t, v, note, vel, t->p[P_GLIDE] != 0 && !ENGINES[t->engine]->oneshot);
+        TRK_ACT(t, note);
         return;
     }
     {
@@ -523,6 +533,7 @@ static void trk_note_on(track_t *t, uint32_t note, uint32_t vel)
             mono_play(t, want, vel, 1, t->p[P_GLIDE] != 0 || t->slide_glide);
         else                                            /* LEGATO / UNISON: glide only between held notes */
             mono_play(t, want, vel, !sounding, sounding && (t->p[P_GLIDE] != 0 || t->slide_glide));
+        TRK_ACT(t, want);
     }
 }
 

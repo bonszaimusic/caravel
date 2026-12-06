@@ -1285,7 +1285,7 @@ static int test_throw(void)
             memset(sd, 0, sizeof sd);
             memset(sr, 0, sizeof sr);
             if (pf.thr)
-                perf_throw(tk, b1, sd, sr, CTL);
+                perf_throw(tk, b1, sd, sr, CTL, tk->p[P_REV] * 258, tk->p[P_DLY] * 258);
             for (i = 0; i < CTL; i++) {
                 int32_t s = abs(sr[i] - prev);
                 maxstep = s > maxstep ? s : maxstep;
@@ -1328,7 +1328,7 @@ static int test_throw(void)
                 memset(sd, 0, sizeof sd);
                 memset(sr, 0, sizeof sr);
                 if (pf.thr)
-                    perf_throw(tk, b1, sd, sr, CTL);
+                    perf_throw(tk, b1, sd, sr, CTL, tk->p[P_REV] * 258, tk->p[P_DLY] * 258);
                 fx_buses(z, sd, sr, wb, CTL);
                 perf_block(z, z, CTL);
                 for (i = 0; i < CTL; i++) {

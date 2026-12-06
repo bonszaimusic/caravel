@@ -135,6 +135,7 @@ static void fm1_irq_on(void) {}
 /* ----------------------------------------------------------- the screen --- */
 static uint16_t web_fb[240 * 240];       /* RGB565 as the panel gets it (high byte first) */
 static uint32_t web_draws;
+static uint32_t web_pixels;            /* pixels sent to the panel (tests: the SPI time of a frame, 16 bit each) */
 #ifdef WEB_LCD_TRACE
 /* (tests, -DWEB_LCD_TRACE=1: every lcd_fill / lcd_blit as x y w h colour kind, and after it the panel's pixels at four probes on the
  * outer frame: what a real panel shows between two draw calls of one frame) */
@@ -156,6 +157,7 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
             web_fb[(y + j) * 240u + x + i] = sw;
     web_tr_after();
     web_draws++;
+    web_pixels += w * h;
 }
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p)
 {
@@ -166,6 +168,7 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
             web_fb[(y + j) * 240u + x + i] = p[j * w + i];
     web_tr_after();
     web_draws++;
+    web_pixels += w * h;
 }
 static void lcd_sync(void) {}
 #if CARAVEL_STASIS2 && defined(CARAVEL_STASIS_SCOPE_V6) && CARAVEL_STASIS_SCOPE_V6
@@ -457,6 +460,95 @@ EXPORT void web_enc(uint32_t role, int32_t n)
         web_enc_steps[panel.enc[role] % 7u] += n * panel.dir[role];
 }
 EXPORT void web_master(uint32_t v) { web_master_adc = v > 1023u ? 1023u : v; }
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+EXPORT void web_shimmer_set(uint32_t field,uint32_t value)
+{
+    switch(field){
+    case 0:
+#if CARAVEL_FX_ARCH_V2
+        if(value)fx_arch_set(FXA_MODE,0,FX_SHIMMER);
+        else if(shimmer_allowed())fx_arch_set(FXA_MODE,0,FX_DELAY);
+#else
+        shm_ctl.on=value?1:0;
+#endif
+        break;
+#if CARAVEL_FX_ARCH_V2
+    case 15:fx_arch_set(FXA_MODE,0,value);break;
+    case 16:fx_arch_set(FXA_HALL_SIZE,0,value);break;
+    case 17:fx_arch_set(FXA_HALL_DAMP,0,value);break;
+    case 18:fx_arch_set(FXA_REV_RETURN,0,value);break;
+    case 19:fx_arch_set(FXA_STR,0,value);break;
+    case 20:fx_arch_set(FXA_ST_FEED,0,value);break;
+#endif
+    case 1:shm_ctl.shift=value<3?value:0;break;
+    case 2:shm_ctl.bloom=value>100?100:value;break;
+    case 3:shm_ctl.tone=value>127?127:value;break;
+    case 4:shm_ctl.feed=value>127?127:value;break;
+    case 9:shm_ctl.intensity_db=value>SHM_INTENSITY_MAX_DB?SHM_INTENSITY_MAX_DB:value;break;
+#if CARAVEL_SHIMMER_DUAL
+    case 10:shm_shift_b=value<3?value:2;break;
+#endif
+    default:
+        if(field>=5&&field<5+NTRK)shm_ctl.send[field-5]=value>127?127:value;
+#if CARAVEL_SHIMMER_DUAL
+        else if(field>=11&&field<11+NTRK)shm_route_b[field-11]=value?1:0;
+#endif
+        break;
+    }
+}
+#if CARAVEL_FX_ARCH_V2
+EXPORT uint32_t web_fx_arch_get(uint32_t field){
+    switch(field){
+    case 0:return shimmer_allowed();
+    case 1:return fx_arch_get(FXA_SHIFT_A,0);
+    case 2:return fx_arch_get(FXA_BLOOM,0);
+    case 3:return fx_arch_get(FXA_TONE,0);
+    case 4:return fx_arch_get(FXA_FEED,0);
+    case 9:return fx_arch_get(FXA_INTENSITY,0);
+    case 10:return fx_arch_get(FXA_SHIFT_B,0);
+    case 15:return fx_arch_get(FXA_MODE,0);
+    case 16:return fx_arch_get(FXA_HALL_SIZE,0);
+    case 17:return fx_arch_get(FXA_HALL_DAMP,0);
+    case 18:return fx_arch_get(FXA_REV_RETURN,0);
+    case 19:return fx_arch_get(FXA_STR,0);
+    case 20:return fx_arch_get(FXA_ST_FEED,0);
+    default:if(field>=5&&field<=8)return fx_arch_get(FXA_SEND,field-5);
+        if(field>=11&&field<=14)return fx_arch_get(FXA_BUS,field-11);
+        return 0;
+    }
+}
+#endif
+/* Mode state, never an audio meter. Show fade separately from active. */
+EXPORT uint32_t web_shimmer_state(void)
+{
+#if CARAVEL_FX_ARCH_V2
+    if(fx_mode_of(song.g[G_RTYPE])!=FX_SHIMMER)return 0;
+    if(fx.rtype!=FX_SHIMMER)return 3;
+#else
+    if(shm_ctl.on&&!shimmer_allowed())return 2;
+#endif
+    if (shimmer_routed()) {
+#if CARAVEL_SHIMMER_DUAL
+        if(shm_dual_has_tail(&shm_live_b)&&(shm_live_b.w<1||shm_live_b.bank.shift!=shm_shift_b))return 3;
+        for(unsigned t=0;t<NTRK;t++)if(shm_weight_b[t]!=(shm_route_b[t]?32768u:0u))return 3;
+        if(!shm_dual_has_tail(&shm_live))return shm_delay_w>0?3:1;
+#endif
+        if (shm_delay_w > 0 || (shm_live.configured &&
+            (shm_live.w < 1 || shm_live.bank.shift != shm_ctl.shift))) return 3;
+        return 1;
+    }
+#if CARAVEL_SHIMMER_DUAL
+    if(shm_live_b.configured)return 3;
+#endif
+#if CARAVEL_FX_ARCH_V2
+    if(shm_live.configured)return 3;
+    return 4;
+#else
+    if (shm_live.configured || shm_delay_w < 32768) return 3;
+    return shm_ctl.on ? 4 : 0;
+#endif
+}
+#endif
 /* a channel message from Web MIDI, as a USB-MIDI packet arrives (usb.c midi_enqueue): 0 = the ring was full */
 EXPORT uint32_t web_midi(uint32_t status, uint32_t d1, uint32_t d2)
 {
@@ -821,6 +913,7 @@ EXPORT uint32_t web_test_fx_edge(uint32_t on)
 
 EXPORT uint16_t *web_screen(void) { return web_fb; }
 EXPORT uint32_t web_screen_draws(void) { return web_draws; }
+EXPORT uint32_t web_screen_pixels(void) { return web_pixels; }
 #ifdef WEB_LCD_TRACE
 EXPORT uint32_t web_trace_count(void) { return web_trace_n; }
 EXPORT void web_trace_reset(void) { web_trace_n = 0; }
@@ -1096,7 +1189,8 @@ EXPORT uint32_t web_tour_state(void)
 
 /* Explicit opt-in start palette for a deep-linked browser lesson. In-memory ONLY:
  * user must first confirm overwriting unsaved track sounds in the web UI.
- * The source starter uses factory presets only; the browser requests user consent. Does not rewrite a PROJECT, create a SEQ/HARMONY fixture,
+ * 1-based factory names: ENSEMBLE 6 STRING MACHINE, DRONE 6 CELL AIR,
+ * HADES 1 DEEP SUB. Does not rewrite a PROJECT, create a SEQ/HARMONY fixture,
  * persist flash, replace firmware or restore prerequisites invisibly. */
 /* Read-only source starter inspection. Changes ONLY missing source presets and
  * exact factory-default T1 values after separately confirmed browser action.

@@ -249,19 +249,19 @@ static int gesture(void)
     reset();
     t->p[P_LATCH] = LT_NEW;
     key_down(K_C4); key_up(K_C4);
-    song.octave = 2;
+    KB_OCTAVE(song.sel) = 2;
     btn_down(B_OCTDN); frame();
     btn_down(B_OCTUP); frame();                                     /* both down: the octave resets, the latch is released */
     btn_up(B_OCTDN); btn_up(B_OCTUP); frame();
-    bad += check("OCT- + OCT+ together: the octave is 0 as before", song.octave == 0);
+    bad += check("OCT- + OCT+ together: the octave is 0 as before", KB_OCTAVE(song.sel) == 0);
     blk();
     bad += check("  and the latched notes end", !ngated(t) && !lat_any(lat_stay[0]));
     key_down(K_E4); key_up(K_E4);
-    song.octave = 1;
+    KB_OCTAVE(song.sel) = 1;
     btn_down(B_OCTUP); frame(); btn_up(B_OCTUP); frame();
     blk();
-    bad += check("  OCT+ alone shifts the octave and releases nothing", song.octave == 2 && gate_note(t, 64));
-    song.octave = 0;
+    bad += check("  OCT+ alone shifts the octave and releases nothing", KB_OCTAVE(song.sel) == 2 && gate_note(t, 64));
+    KB_OCTAVE(song.sel) = 0;
     t->p[P_LATCH] = LT_OFF;
     blk();
     return bad;

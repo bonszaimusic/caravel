@@ -179,6 +179,9 @@ static void project_capture(project_t *p)
     };
     p->st_region_present = 1u;
 #endif
+#if CARAVEL_FX_ARCH_V2
+    p->fx_arch=fx_arch_capture();p->fx_arch_present=1;
+#endif
     p->sel = song.sel;
     p->parts = NPART;
     p->phys = PROJ_PHYS;
@@ -390,6 +393,9 @@ static int project_rename(uint32_t slot, const char *name)
 static void project_init_runtime(void)
 {
     project_compat_state.trial = project_compat_state.hold_autosave = 0;
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES
+    uxl_mom_back(); /* before resetting macro/pair state */
+#endif
 #if FELUCCA_HOME_PERF
     hp_init();
 #endif
@@ -399,6 +405,9 @@ static void project_init_runtime(void)
 #endif
     mom_back(0);
     fm1_irq_off();
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+    shm_reset_pending=1;
+#endif
     chordext_reset_runtime();
     seq_stop();
     transport_req = 0;
@@ -446,7 +455,16 @@ static void project_init_runtime(void)
     st_expand.grain=(int16_t)ST_GRAIN_DEFAULT;st_expand.quality=0;st_expand.reverse=0;
     st_hall_feed=st_hall_ret=64u;        /* FEED and HALL are runtime only: 64 = 100 % */
 #endif
+#if CARAVEL_FX_ARCH_V2
+    fx_arch_apply(fx_arch_defaults());
+#endif
     song.sel = 0;
+#if CARAVEL_UX_SHARED_PAGES
+    /* New project: reset every keyboard range while the audio ISR is excluded.
+     * Loading a saved project in this session retains the runtime ranges, as
+     * the legacy global range did. No project or settings bytes are added. */
+    memset(song.octave, 0, sizeof song.octave);
+#endif
     memset(song.mch, 0, sizeof song.mch);
     fm1_irq_on();
     ml_off();
@@ -470,7 +488,9 @@ static void project_init_runtime(void)
     memset(&undo, 0, sizeof undo);
     memset(ui.mpc, 0, sizeof ui.mpc);
     ui.entry_open = ui.cursor = ui.bank = ui.song_row = ui.hot_t = ui.ev_keep = 0;
+#if !CARAVEL_UX_SHARED_PAGES
     song.octave = 0;
+#endif
     song.seq_mode = 0;
     proj_name[0] = 0;
     proj_cur = PROJ_NO_SLOT;
@@ -534,6 +554,9 @@ static int project_restore_runtime(const project_t *input)
         ui_message("LOAD FROM SLOT FIRST");
         return 1; /* USB/current-session restores cannot bypass the dialog. */
     }
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES
+    uxl_mom_back(); /* before resetting performance/pair state */
+#endif
 #if CARAVEL_ELASTIC_P1 && FELUCCA_HOME_PERF
     hp_elastic_p1_clear();
 #endif
@@ -553,6 +576,9 @@ static int project_restore_runtime(const project_t *input)
     transport_req = 2;
     panic_req = (1u << NTRK) - 1u;
     fm1_irq_off();                                      /* the audio ISR must not see half a project */
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+    shm_reset_pending=1;
+#endif
     chordext_reset_runtime();
     seq_stop();
     transport_req = 0;
@@ -587,6 +613,9 @@ static int project_restore_runtime(const project_t *input)
     st_expand.quality=p->st_region.quality;
     st_expand.reverse=p->st_region.reverse;
     st_hall_feed=st_hall_ret=64u;        /* FEED and HALL are runtime only: a load starts at 100 % (64) */
+#endif
+#if CARAVEL_FX_ARCH_V2
+    fx_arch_apply(p->fx_arch_present?p->fx_arch:fx_arch_defaults());
 #endif
     for (k = 0; k < NTRK; k++)                          /* MIDI IN TRACK's channels (1.5.5; 0, channels 1..4, before) */
         song.mch[k] = (uint8_t)(p->mch[k] < MCH_N ? p->mch[k] : 0u);
@@ -706,6 +735,9 @@ static int project_used(uint32_t slot)
  * Latest valid request replaces the earlier one. Stop cancels pending requests. */
 static void project_sound_prepare(const project_t *p)
 {
+#if CARAVEL_FX_ARCH_V2
+    live_sound.fx_arch=p->fx_arch_present?p->fx_arch:fx_arch_defaults();
+#endif
     for (uint32_t i = 0; i < G_COUNT; i++)
         live_sound.g[i] = (int16_t)clamp(p->g[i], GP[i].min, GP[i].max);
     for (uint32_t k = 0; k < NTRK; k++) {
@@ -733,7 +765,14 @@ static uint32_t project_pattern_queue(uint32_t slot)
     fm1_irq_off();
     LAUNCH_STATE.live_pending = 0;
     fm1_irq_on();
-    if (full) project_sound_prepare(p);
+    if (full) {
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES
+        /* No journal can outlive this request. No new temporary target is
+         * admitted while the FULL slot is pending or its notice unread. */
+        uxl_mom_back();
+#endif
+        project_sound_prepare(p);
+    }
     LAUNCH_PATTERN.motion = p->motion;
     motion_fx_compact_off(&LAUNCH_PATTERN.motion, (1u << NTRK) - 1u);
     for (k = 0; k < NTRK; k++) {
@@ -786,6 +825,19 @@ static void settings_save(void)
 #endif
     settings_poll();
 }
+
+#if CARAVEL_PROFILE_MENU
+static uint32_t pl_save_state(void)
+{
+#if FELUCCA_FLASH
+    if (!flash_ok) return PL_SAVE_RAM;
+    if (!memcmp(persist_saved.favorites.factory[14], PL_RAW, PL_WIRE_SIZE)) return PL_SAVE_STORED;
+    return persist_pending == 2u ? PL_SAVE_RETRY : persist_pending ? PL_SAVE_PENDING : PL_SAVE_RAM;
+#else
+    return PL_SAVE_RAM;
+#endif
+}
+#endif
 
 /* The autosave (1.2, Discussion #130): the music as it is (what a project holds: every track's sound, steps, LEN DIV
  * SWING GATE, mix, the song, the automation and locks, the FM6 patches, the name) kept in its own storage object
@@ -846,6 +898,11 @@ static uint32_t autosave_sig(void)
 #endif
 #if CARAVEL_STASIS_EXPAND
     h = as_mix(h, &stasis_tone, sizeof stasis_tone);
+#endif
+#if CARAVEL_FX_ARCH_V2
+    /* A7 fields outside song.g / track.p must also trigger RESTORE LAST. */
+    fx_arch_saved_t arch=fx_arch_capture();
+    h=as_mix(h,&arch,sizeof arch);
 #endif
     h = as_mix(h, song.mch, sizeof song.mch);           /* (1.5.5: MIDI IN TRACK's channels, the project's) */
     h = as_mix(h, &motion, sizeof motion);

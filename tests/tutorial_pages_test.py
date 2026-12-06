@@ -153,7 +153,7 @@ class TutorialPagesTest(unittest.TestCase):
             for name in tp.used_audio(self.data, ROOT):
                 self.assertTrue((site / "tutorials/audio" / name).is_file(), name)
             sem = (site / "tutorials/sem/index.html").read_text()
-            self.assertIn("SEM in Caravel 1.0", sem)
+            self.assertIn("SEM in Caravel 2.0", sem)
             self.assertIn("CUT", sem)
             self.assertNotIn('<audio controls preload=', sem)  # this 1.x lesson links no audio
             for slug in ("analog", "phys", "capture"):
@@ -176,7 +176,7 @@ class TutorialPagesTest(unittest.TestCase):
         # The 1.x release links its own source guide index and runtime;
         # the frozen Classic banner is not its tutorial entry point.
         self.assertIn("[Tutorials](docs/tutorials/README.md)", top)
-        self.assertIn("releases/tag/v1.2.2", top)
+        self.assertIn("releases/tag/v2.0.0", top)
         self.assertIn("/caravel/v1/emulator/", top)
         self.assertIn("/caravel/classic/", top)
         self.assertIn("docs/tutorials/start-here.md", readme)

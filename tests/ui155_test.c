@@ -238,22 +238,22 @@ static int oct_press(void)
     ui_power_on();
     t = TSEL;
     go_title("ENV"); frame();
-    song.octave = 0;
+    KB_OCTAVE(song.sel) = 0;
     btn_down(B_OCTDN); frame();
-    ok = song.octave == -1;                             /* (on the press) */
+    ok = KB_OCTAVE(song.sel) == -1;                             /* (on the press) */
     btn_up(B_OCTDN); frame();
-    ok &= song.octave == -1;                            /* (nothing more when let go) */
+    ok &= KB_OCTAVE(song.sel) == -1;                            /* (nothing more when let go) */
     press(B_OCTDN);
-    ok &= song.octave == -2;
+    ok &= KB_OCTAVE(song.sel) == -2;
     press(B_OCTUP);
-    ok &= song.octave == -1;
+    ok &= KB_OCTAVE(song.sel) == -1;
     btn_down(B_OCTDN); frame();
-    ok &= song.octave == -2;
+    ok &= KB_OCTAVE(song.sel) == -2;
     btn_down(B_OCTUP); frame(); btn_up(B_OCTUP); btn_up(B_OCTDN); frame(); frame();
-    ok &= song.octave == 0;                             /* (both: 0) */
+    ok &= KB_OCTAVE(song.sel) == 0;                             /* (both: 0) */
     for (v = 0; v < 5; v++) press(B_OCTDN);
-    ok &= song.octave == -3;                            /* (stops at -3) */
-    song.octave = 0;
+    ok &= KB_OCTAVE(song.sel) == -3;                            /* (stops at -3) */
+    KB_OCTAVE(song.sel) = 0;
     bad += check("OCT- (1.5.6, #205 taken out): the octave down on the press as in 1.5.1, OCT+ up, both 0, -3 the floor", ok);
 
     t->p[P_ATK] = 50;
@@ -261,8 +261,8 @@ static int oct_press(void)
     turn(EN_K1, 2);
     ok = t->p[P_ATK] == 52 && !str_eq(ui.msg, "ATK DEFAULT");
     btn_up(B_OCTDN); frame();
-    ok &= song.octave == -1;
-    song.octave = 0;
+    ok &= KB_OCTAVE(song.sel) == -1;
+    KB_OCTAVE(song.sel) = 0;
     go_title("EDIT 2");
     ok &= str_eq(help_page(), "[K1-4]SOUND[EDIT]HOLD: ENGINES");
     bad += check("  OCT- held + KNOB: an ordinary turn (no default), the octave as pressed; EDIT 2's hint as EDIT 1's", ok);
@@ -271,7 +271,7 @@ static int oct_press(void)
     ok = ui.menu != 0;
     mv = menu_get(ui.menu_sel);
     press(B_OCTDN);
-    ok &= ui.menu != 0 && song.octave == 0;             /* MENU: OCT- steps the setting back (as before), no octave */
+    ok &= ui.menu != 0 && KB_OCTAVE(song.sel) == 0;             /* MENU: OCT- steps the setting back (as before), no octave */
     menu_put(ui.menu_sel, mv);                          /* (the setting as it was) */
     press(B_HOME);
     ok &= ui.menu == 0;
@@ -468,7 +468,7 @@ static int oct_layers(void)
     uint32_t h;
     ui_power_on();
     go_page(GR_ROLL); frame();
-    song.octave = 0;
+    KB_OCTAVE(song.sel) = 0;
     eu.steps = 0;
     btn_down(B_SEQ); frame();
     key_down(white(7)); frame(); key_up(white(7)); frame();   /* F4: EUCLID */
@@ -478,11 +478,11 @@ static int oct_layers(void)
     turn(EN_K1, 1);                                    /* (OCT- held: still EUCLID's HITS) */
     ok &= eu.hits == h + 1u;
     btn_up(B_OCTDN); frame();
-    ok &= !eu.on && str_eq(ui.msg, "EUCLID CANCELLED") && song.octave == 0;
+    ok &= !eu.on && str_eq(ui.msg, "EUCLID CANCELLED") && KB_OCTAVE(song.sel) == 0;
     key_down(white(7)); frame(); key_up(white(7)); frame();
     ok &= eu.on;
     btn_down(B_OCTUP); frame(); btn_up(B_OCTUP); frame();
-    ok &= !eu.on && str_eq(ui.msg, "EUCLID APPLIED") && song.octave == 0;
+    ok &= !eu.on && str_eq(ui.msg, "EUCLID APPLIED") && KB_OCTAVE(song.sel) == 0;
     btn_up(B_SEQ); frames(400);
     bad += check("OCT- and EUCLID (#186): OCT- cancels, OCT+ applies, OCT- + KNOB 1 is HITS; no octave", ok);
 
@@ -492,10 +492,10 @@ static int oct_layers(void)
     key_up(key_at(0, 6)); frames(50);
     ok &= !seq_fill;
     btn_up(B_GLO); frames(400);
-    ok &= song.octave == 0;
+    ok &= KB_OCTAVE(song.sel) == 0;
     press(B_OCTDN);
-    ok &= song.octave == -1;
-    song.octave = 0;
+    ok &= KB_OCTAVE(song.sel) == -1;
+    KB_OCTAVE(song.sel) = 0;
     bad += check("  FILL (GLO + E4) as before, the octave untouched; a plain OCT- after it the octave down", ok);
     return bad;
 }

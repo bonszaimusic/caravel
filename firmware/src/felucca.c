@@ -95,7 +95,9 @@
 #include "mod.c"               /* the modulation matrix, used by voice.c and fx.c */
 #include "voice.c"
 #include "slicer.c"              /* per-track SLICER insert, used by fx.c */
+#define SHM_FIRMWARE_LIBC 1
 #include "fx.c"
+#undef SHM_FIRMWARE_LIBC
 
 /* ------------------------------------------------- MIDI, sequencer --- */
 #include "usb.c"

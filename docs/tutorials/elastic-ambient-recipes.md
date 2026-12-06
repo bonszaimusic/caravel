@@ -3,7 +3,7 @@
 
 # ELASTIC: ambient starting points
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** Use a quiet dry patch, one moving target and a small RANGE. Add texture after balancing levels.
 

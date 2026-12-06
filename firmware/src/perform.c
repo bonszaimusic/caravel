@@ -432,14 +432,14 @@ static __attribute__((noinline)) void perf_pre(const int32_t *ml, const int32_t 
 
 /* REV THROW / ECHO THROW (1.5.1): track t's reverb / delay send towards full (127) while held, b its signal as its sends
  * take it (fx.c mix_part, after the mute key; t's values as the matrix has them this block). What the full send adds to
- * the track's own (REV / DLY) goes in at the share rw / ew, which glides from the block's start to its end a sample at
+ * the track's own (REV / DLY; rown, down: their gains) goes in at the share rw / ew, which glides from the block's start to its end a sample at
  * a time (THR_SLOPE: no click; every track the same glide). The track's REV / DLY are never changed: nothing is saved
  * or recorded, and when the key is let go the share glides back to 0 and the buses ring out as they are */
-static __attribute__((noinline)) void perf_throw(const track_t *t, const int32_t *b, int32_t *sd, int32_t *sr, uint32_t n)
+static __attribute__((noinline)) void perf_throw(const track_t *t, const int32_t *b, int32_t *sd, int32_t *sr, uint32_t n, int32_t rown, int32_t down)
 {
     uint32_t i;
     int32_t lvl = LEVEL_Q12[t->p[P_LEVEL] & 127];
-    int32_t rg = 32766 - t->p[P_REV] * 258, dg = 32766 - t->p[P_DLY] * 258;   /* full (127 * 258) less its own */
+    int32_t rg = 32766 - rown, dg = 32766 - down;   /* full (127 * 258) less its own: the track's REV and DLY sends as this block mixes them (WET / DRY: BALANCE's) */
     int32_t rw = pf.rw, ew = pf.ew, r1 = pf.rw1, e1 = pf.ew1;
     for (i = 0; i < n; i++) {
         int32_t x = clamp(((b[i] >> 2) * lvl) >> 10, -65536, 65536);   /* (mix_part's xs at a full send) */

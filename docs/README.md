@@ -23,6 +23,7 @@ for everything here unless a guide says otherwise; host tests are not hardware m
   native firmware DSP renders with cue times, not recordings of an FM-1.
 - [Troubleshooting & FAQ](faq.md): USB detection, firmware changes, stock-return error -5, UBOOT and recovery tools.
 - [Installing Caravel](installing.md): web installer, command line, a specific release, going back to the official firmware.
+- [Screens, page strip and sets (2.0)](screens-and-sets.md): the header, the strip, the sets ALL / LEAN / MY 1 / MY 2, WET / MIX.
 - [Pages, groups and the settings menu](menus-and-pages.md): two parameter groups per screen, numbered footer, SELECT, MORE, EDIT and CLEAR STEP.
 - [Per-track voice reservations](voice-reservations.md)
 - [LATCH: notes that keep sounding](latch.md): NEW and STACK per track, with chord keys, ARP and MIDI IN.

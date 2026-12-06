@@ -46,6 +46,7 @@ static const char *const N_LATCH[] = {"OFF", "NEW", "STACK"};
  * order (core.h chordext_disp) */
 static const char *const N_CSRC[] = {"OFF", "HARM", "T1", "T2", "T3", "T4"};
 static const char *const N_CEXT[] = {"7+9", "7", "ALL"};
+static const char *const N_FXM[] = {"PARALLEL", "BALANCE"};
 #endif
 static const char *const N_CHRD[] = {"OFF", "DIA3", "DIA7", "MAJ", "MIN", "DOM7", "MAJ7", "MIN7", "SUS4", "POW", "BUS"};
 static const char *const N_VOIC[] = {"CLOSE", "OPEN", "INV1", "INV2", "+OCT"};   /* VC_CLOSE .. VC_BASS */
@@ -63,7 +64,11 @@ static const char *const N_NOTE[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", 
 static const char *const N_DASH[] = {"--"};
 #if CARAVEL_REVERB_MINIMAL
 /* Old stored 0/1 remain HALL aliases. Slot 3 is STASIS, not ABYSS. */
+#if CARAVEL_FX_ARCH_V2
+static const char *const N_RTYPE[] = {"DELAY", "DELAY", "DELAY", "STASIS", "SHIMMER"};
+#else
 static const char *const N_RTYPE[] = {"HALL", "HALL", "HALL", "STASIS"};
+#endif
 static const char *const N_STCAP[] = {"LIVE", "HOLD"};  /* CAPT captures already-playing sound */
 #if !CARAVEL_STASIS2
 static const char *const N_STLAYER[] = {"ADD", "BLEND"};
@@ -188,7 +193,13 @@ static const param_desc_t TP[P_COUNT] = {
 #else
 #define FMOP_SL4 FMOP_SL(4)
 #endif
-    FMOP_ADR(1), FMOP_SL(1), FMOP_ADR(2), FMOP_SL(2), FMOP_ADR(3), FMOP_SL(3), FMOP_SL4,
+#if CARAVEL_STASIS2 && !FELUCCA_FM4
+/* operator 3's ATK, DEC, REL are the track's FX balance (core.h P_FXM, P_WET, P_WMIX): default 0 = PARALLEL, as the operator values were */
+#define FMOP_ADR3 [P_FXM] = PE("FXM", N_FXM, 0), [P_WET] = PD("WET", F_PCT, 0, 127, 0), [P_WMIX] = PD("MIX", F_PCT, 0, 127, 0)
+#else
+#define FMOP_ADR3 FMOP_ADR(3)
+#endif
+    FMOP_ADR(1), FMOP_SL(1), FMOP_ADR(2), FMOP_SL(2), FMOP_ADR3, FMOP_SL(3), FMOP_SL4,
 #if FELUCCA_FM4
     FMOP_ADR(4),
 #else
@@ -197,6 +208,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_COCT] = {"COCT", F_INT, -2, 2, 0, 0, "oct"},
 #endif
 #undef FMOP_ADR
+#undef FMOP_ADR3
 #undef FMOP_SL
     [P_CHRD] = PE("CHRD", N_CHRD, 0),
     [P_VOIC] = PE("VOIC", N_VOIC, 0),
@@ -371,9 +383,33 @@ static int32_t param_fit(const param_desc_t *d, int32_t v)
     if (d->names == N_CSRC && (v < d->min || v > d->max))   /* CHORD SOURCE: a value outside its range (an old operator value) is OFF, not the last source */
         return 0;
 #endif
+#if CARAVEL_STASIS2 && !FELUCCA_FM4
+    if (d->names == N_FXM && (v < d->min || v > d->max))    /* FX balance model: an old operator value is PARALLEL (the historic mix), not BALANCE */
+        return 0;
+#endif
     v = clamp(v, d->min, d->max);
     return v;
 }
+
+#if CARAVEL_STASIS2 && !FELUCCA_FM4
+/* WET / DRY on the SENDS page (core.h P_FXM): the page always shows WET and MIX. A PARALLEL track shows the ones that stand for its DRY, DLY (STASIS) and REV
+ * (wetdry.h wd_derive: nothing sounds different); the first turn of either converts it (wd_convert), and from then on they are the track's own. */
+static void wd_view(const track_t *t, int32_t *w, int32_t *m)
+{
+    if (wd_on(t->p)) { *w = t->p[P_WET]; *m = t->p[P_WMIX]; return; }
+    wd_derive(t->p[P_DRY], song.g[G_RTYPE] == 3 ? t->p[P_SSEND] : t->p[P_DLY], t->p[P_REV], w, m);
+}
+static void wd_convert(track_t *t)
+{
+    int32_t w, m;
+    if (wd_on(t->p)) return;
+    wd_view(t, &w, &m);
+    t->p[P_WET] = (int16_t)w; t->p[P_WMIX] = (int16_t)m;
+    t->p[P_FXM] = 1;                                   /* last: the mix never sees BALANCE with the old WET and MIX */
+}
+/* the SENDS page's K3 and K4 (a page of the FX family with GR_FX, or the arch's FX page 0) */
+static int wd_slot(uint32_t slot) { return slot == 2u || slot == 3u; }
+#endif
 
 /* v is a value a knob passes over: an alias, or one of FM6's bank slots without a voice */
 static int enum_skip(const param_desc_t *d, int32_t v)
@@ -441,7 +477,11 @@ static int32_t param_turn(const param_desc_t *d, int32_t v, int32_t steps)
 {
 #if CARAVEL_REVERB_MINIMAL
     if (d->names == N_RTYPE)
+#if CARAVEL_FX_ARCH_V2
+        return clamp((int32_t)fx_mode_of(v) + steps, FX_DELAY, FX_MODE_LAST);
+#else
         return clamp((v < 2 ? 2 : v) + steps, 2, 3);
+#endif
 #endif
     const uint8_t *o = enum_order(d);
     if (o)
@@ -458,6 +498,15 @@ static uint8_t fmt_named;        /* the last param_format was a name (F_ENUM, ev
 #if CARAVEL_STASIS2 && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
 static const param_desc_t ST_FEED_DESC, ST_HALL_DESC;   /* (defined with BUILD's STASIS pages below; param_format shows them as gains) */
 #endif
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_LAYERS && CARAVEL_UX_EVOLVE && CARAVEL_STASIS2 && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
+#define FXA_SHM_PAGES 1
+#else
+#define FXA_SHM_PAGES 0
+#endif
+#if FXA_SHM_PAGES
+#include "ui_fx_mode.h"
+static const param_desc_t FXA_RETURN_DESC=PD("RETURN",F_PCT,0,127,64);
+#endif
 /* value string (<= 5 chars) and unit for a parameter value */
 static void param_format(const param_desc_t *d, int32_t v, char *val, const char **unit)
 {
@@ -466,7 +515,11 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
     switch (d->fmt) {
     case F_PCT:                                     /* a 0..100 range (SWG) is its value, others a share of 127 */
 #if CARAVEL_STASIS2 && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
-        if (d == &ST_FEED_DESC || d == &ST_HALL_DESC) {  /* the hall's gains as the law gives them (fx.c ST_GAIN_Q12): 0 / 100 / 300 % */
+        if (d == &ST_FEED_DESC || d == &ST_HALL_DESC
+#if FXA_SHM_PAGES
+            || d == &FXA_RETURN_DESC
+#endif
+            ) {  /* the hall's gains as the law gives them (fx.c ST_GAIN_Q12): 0 / 100 / 300 % */
             uint32_t g = (uint32_t)v;
             g = g <= 64u ? g * 64u : 4096u + (g - 64u) * 8192u / 63u;
             fmt_int(val, (int32_t)((g * 100u + 2048u) >> 12u));
@@ -609,104 +662,111 @@ enum { GR_NONE, GR_ADSR, GR_LFO, GR_STEPS, GR_ARP, GR_SCALE, GR_FX, GR_ROLL, GR_
 #endif
 };
 
+#include "ui_page_id.h"
 typedef struct {
     const char *title;
     uint8_t fam, scope, graph;
     uint8_t id[4];               /* param ids; 0xFF = empty slot */
+#if CARAVEL_UX_SHARED_PAGES
+    uint8_t shared_key;          /* explicit backend identity, not a stored page index */
+#endif
 } page_t;
 
 static const page_t PAGES[] = {
-    {"ENV", FAM_ENV, SC_TRACK, GR_ADSR, {P_ATK, P_DEC, P_SUS, P_REL}},
-    {"ENV DEST", FAM_ENV, SC_TRACK, GR_NONE, {P_ED_FLT, P_ED_PIT, P_ED_SHP, P_ESYNC}},   /* (P_ED_FX: no longer a sound parameter, LATCH is on the CHORD page);
+    {"ENV", FAM_ENV, SC_TRACK, GR_ADSR, {P_ATK, P_DEC, P_SUS, P_REL} UXL_PAGE_TAG(UXL_PAGE_ENV)},
+    {"ENV DEST", FAM_ENV, SC_TRACK, GR_NONE, {P_ED_FLT, P_ED_PIT, P_ED_SHP, P_ESYNC} UXL_PAGE_TAG(UXL_PAGE_NONE)},   /* (P_ED_FX: no longer a sound parameter, LATCH is on the CHORD page);
                                                                              * 1.5: ESYNC, ENV's times as note values */
 #if FELUCCA_HOME_PERF
 #if !CARAVEL_UX_EVOLVE                                 /* (E69: PAIR is MOVE's, in the LFO block: at the end of the table) */
-    {"PAIR", FAM_ENV, SC_TRACK, GR_PAIR, {0xFF,0xFF,0xFF,0xFF}},
+    {"PAIR", FAM_ENV, SC_TRACK, GR_PAIR, {0xFF,0xFF,0xFF,0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #endif
-    {"MACRO", FAM_ENV, SC_TRACK, GR_MACRO, {0xFF,0xFF,0xFF,0xFF}},
-    {"MACRO MAP", FAM_ENV, SC_TRACK, GR_MACROMAP, {0xFF,0xFF,0xFF,0xFF}},
+    {"MACRO", FAM_ENV, SC_TRACK, GR_MACRO, {0xFF,0xFF,0xFF,0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"MACRO MAP", FAM_ENV, SC_TRACK, GR_MACROMAP, {0xFF,0xFF,0xFF,0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #endif
-    {"LFO", FAM_LFO, SC_TRACK, GR_LFO, {P_LRATE, P_LWAVE, P_LPHASE, P_LFADE}},
-    {"LFO SYNC", FAM_LFO, SC_TRACK, GR_LFOSYNC, {P_LSYNC, P_LTRIG, P_LPOL, 0xFF}},   /* 1.2: SYNC TRIG POL */
-    {"LFO2", FAM_LFO, SC_TRACK, GR_LFO2, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"LFO2 SYNC", FAM_LFO, SC_TRACK, GR_LFO2SYNC, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"LFO DEST", FAM_LFO, SC_TRACK, GR_NONE, {P_LD_PIT, P_LD_FLT, P_LD_SHP, P_LD_AMP}},
-    {"MOD", FAM_LFO, SC_TRACK, GR_MOD, {0xFF, P_M1SRC, P_M1DST, P_M1AMT}},   /* KNOB 1: the slot (mod_ui_slot) */
-    {"FX", FAM_FX, SC_TRACK, GR_FX, {P_DIST, P_CHOR, P_DLY, P_REV}},
-    {"DLY", FAM_FX, SC_GLOBAL, GR_NONE, {G_DTIME, G_DFDBK, G_DCOLOR, G_DMIX}},
-#if CARAVEL_REVERB_MINIMAL
+    {"LFO", FAM_LFO, SC_TRACK, GR_LFO, {P_LRATE, P_LWAVE, P_LPHASE, P_LFADE} UXL_PAGE_TAG(UXL_PAGE_LFO_SOURCE)},
+    {"LFO SYNC", FAM_LFO, SC_TRACK, GR_LFOSYNC, {P_LSYNC, P_LTRIG, P_LPOL, 0xFF} UXL_PAGE_TAG(UXL_PAGE_LFO_SYNC)},   /* 1.2: SYNC TRIG POL */
+    {"LFO2", FAM_LFO, SC_TRACK, GR_LFO2, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_LFO2_SOURCE)},
+    {"LFO2 SYNC", FAM_LFO, SC_TRACK, GR_LFO2SYNC, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_LFO2_SYNC)},
+    {"LFO DEST", FAM_LFO, SC_TRACK, GR_NONE, {P_LD_PIT, P_LD_FLT, P_LD_SHP, P_LD_AMP} UXL_PAGE_TAG(UXL_PAGE_LFO_DEST)},
+    {"MOD", FAM_LFO, SC_TRACK, GR_MOD, {0xFF, P_M1SRC, P_M1DST, P_M1AMT} UXL_PAGE_TAG(UXL_PAGE_MOD)},   /* KNOB 1: the slot (mod_ui_slot) */
+    {"FX", FAM_FX, SC_TRACK, GR_FX, {P_DIST, P_CHOR, P_DLY, P_REV} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"DLY", FAM_FX, SC_GLOBAL, GR_NONE, {G_DTIME, G_DFDBK, G_DCOLOR, G_DMIX} UXL_PAGE_TAG(UXL_PAGE_DELAY)},
+#if FXA_SHM_PAGES
+    /* Same legacy registry index, new view-only mixed scope mapping. */
+    {"FX MODE", FAM_FX, SC_GLOBAL, GR_NONE, {G_RTYPE, G_RSIZE, G_RDAMP, G_DRREV} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+#elif CARAVEL_REVERB_MINIMAL
     /* One conditional page: HALL = TYPE SIZE DAMP; STASIS = TYPE CAPT STR MOTN.
      * page_desc switches IDs per knob without changing stored parameter IDs. */
-    {"REVERB", FAM_FX, SC_GLOBAL, GR_NONE, {G_RTYPE, G_RSIZE, G_RDAMP, G_DRREV}},
+    {"REVERB", FAM_FX, SC_GLOBAL, GR_NONE, {G_RTYPE, G_RSIZE, G_RDAMP, G_DRREV} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #else
-    {"REVERB", FAM_FX, SC_GLOBAL, GR_NONE, {G_RTYPE, G_RSIZE, G_RDAMP, 0xFF}},
+    {"REVERB", FAM_FX, SC_GLOBAL, GR_NONE, {G_RTYPE, G_RSIZE, G_RDAMP, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #endif
-    {"CHORUS", FAM_FX, SC_GLOBAL, GR_NONE, {G_CRATE, G_CDEPTH, 0xFF, 0xFF}},
+    {"CHORUS", FAM_FX, SC_GLOBAL, GR_NONE, {G_CRATE, G_CDEPTH, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_CHORUS)},
 #if CARAVEL_REVERB_MINIMAL
 #if CARAVEL_STASIS2
     /* Keep the historical page index stable for saved HOME references; it held no live edit/action controls and was never visible. With the
      * source pages it is BUILD's SETUP: what PLAY keeps on the FX keys or does not show (TYPE, CAPT, HISTORY). The page count is limited by the
      * packed page field of the HOME store (home_store_hw.c), so no new page is appended for it */
 #if CARAVEL_STASIS_EXPAND
-    {"SETUP", FAM_FX, SC_GLOBAL, GR_STGRAIN, {0xFF, 0xFF, 0xFF, 0xFF}},
+    {"SETUP", FAM_FX, SC_GLOBAL, GR_STGRAIN, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #else
-    {"", FAM_FX, SC_GLOBAL, GR_STLAYER, {0xFF, 0xFF, 0xFF, 0xFF}},
+    {"", FAM_FX, SC_GLOBAL, GR_STLAYER, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #endif
 #else
-    {"LAYER", FAM_FX, SC_GLOBAL, GR_STLAYER, {G_STMODE, G_STAMT, G_STTIME, 0xFF}},
+    {"LAYER", FAM_FX, SC_GLOBAL, GR_STLAYER, {G_STMODE, G_STAMT, G_STTIME, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #endif
 #if CARAVEL_STASIS_EXPAND
     /* Native FX page exposes the very SAME int16_t fields as ACTION SETUP. */
-    {CARAVEL_STASIS2 ? "TEXTURE" : "GRAIN", FAM_FX, SC_GLOBAL, GR_STGRAIN, {0xFF,0xFF,0xFF,0xFF}},
+    {CARAVEL_STASIS2 ? "TEXTURE" : "GRAIN", FAM_FX, SC_GLOBAL, GR_STGRAIN, {0xFF,0xFF,0xFF,0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #endif
 #endif
-    {"INSERT", FAM_FX, SC_TRACK, GR_INS, {P_ITYPE, P_IMIX, 0xFF, 0xFF}},   /* 1.5: the track's INSERT (fx.c): TYPE and dry / wet; 0.3.0: FX HOLD is KNOB 3 (no parameter), the type's curve the fourth card */
-    {"INSERT 2", FAM_FX, SC_TRACK, GR_INS, {P_IA, P_IB, P_IC, P_FILT}},    /* .. the type's A B C (its own labels) and the track's FILTER (0.3.0) */
-    {"SLICER", FAM_FX, SC_TRACK, GR_SLCR, {P_SLCR, P_SLPAT, P_SLRATE, P_SLDEPTH}},   /* (the FX family's order is the two-group layout's: FX|DLY, REVERB|CHORUS, INSERT|INSERT 2, SLICER with its graph) */
-    {"KEY", FAM_SCL, SC_TRACK, GR_SCALE, {0xFF, P_ROOT, P_SCALE, P_QUANT}}, /* HARM-first: key from / root / scale / quant */
-    {"CHORD", FAM_SCL, SC_TRACK, GR_CHORD, {P_CHRD, P_VOIC, P_LATCH, 0xFF}},   /* SCL again: the chord keys (chord.c) */
-    {"HARM", FAM_SCL, SC_TRACK, GR_LINK, {0xFF, 0xFF, 0xFF, 0xFF}},            /* single role + conditional source and details */
-    {"HARMONY", FAM_SCL, SC_GLOBAL, GR_HARMONY, {0xFF, 0xFF, 0xFF, 0xFF}},       /* global independent progression */
-    {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E0, P_E1, P_E2, P_E3}},
-    {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E4, P_E5, P_E6, P_E7}},
-    {"SEM MODE", FAM_EDIT, SC_TRACK, GR_NONE, {P_FTYPE, P_LD_SHP, P_SPRD, 0xFF}},
-    {"X KIT", FAM_EDIT, SC_TRACK, GR_DXKIT, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"X-MOD", FAM_EDIT, SC_TRACK, GR_DXMOT, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"X SOUND", FAM_EDIT, SC_TRACK, GR_DXSOUND, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"X SOUND 2", FAM_EDIT, SC_TRACK, GR_DXSOUND2, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"X MODE", FAM_EDIT, SC_TRACK, GR_DXMODE, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"X LAYER", FAM_EDIT, SC_TRACK, GR_DXLAYER, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"LANES", FAM_EDIT, SC_TRACK, GR_NONE, {P_LN0, P_LN1, P_LN2, P_LN3}},   /* DRUM only: the lane levels */
-    {"LANES 2", FAM_EDIT, SC_TRACK, GR_NONE, {P_LN4, P_LN5, P_LN6, P_LN7}},
-    {"SLICES", FAM_EDIT, SC_TRACK, GR_SLICES, {0xFF, 0xFF, 0xFF, 0xFF}},   /* SLICE only: the slices by hand (ui_slice.c) */
-    {"OPERATOR", FAM_EDIT, SC_TRACK, GR_FMOP, {0xFF, 0xFF, 0xFF, 0xFF}},    /* FM6 only: KNOB 1 the operator, then its */
-    {"OP ENV", FAM_EDIT, SC_TRACK, GR_FMENV, {0xFF, 0xFF, 0xFF, 0xFF}},     /* bytes of the track's patch (ui_fm6op.c): */
-    {"OPERATOR 2", FAM_EDIT, SC_TRACK, GR_FMOP2, {0xFF, 0xFF, 0xFF, 0xFF}}, /* CRS FINE LEVEL / STG RATE LEVEL / MODE DTUN VEL */
-    {"OP1 ENV", FAM_EDIT, SC_TRACK, GR_ADSR, {P_FM1_ATK, P_FM1_DEC, P_FM1_SUS, P_FM1_REL}},
-    {"OP2 ENV", FAM_EDIT, SC_TRACK, GR_ADSR, {P_FM2_ATK, P_FM2_DEC, P_FM2_SUS, P_FM2_REL}},
-    {"OP3 ENV", FAM_EDIT, SC_TRACK, GR_ADSR, {P_FM3_ATK, P_FM3_DEC, P_FM3_SUS, P_FM3_REL}},
-    {"OP4 ENV", FAM_EDIT, SC_TRACK, GR_ADSR, {P_FM4_ATK, P_FM4_DEC, P_FM4_SUS, P_FM4_REL}},
-    {"OP LEVEL", FAM_EDIT, SC_TRACK, GR_NONE, {P_FM1_LEVEL, P_FM2_LEVEL, P_FM3_LEVEL, P_FM4_LEVEL}},
-    {"VOICE", FAM_EDIT, SC_TRACK, GR_NONE, {P_VOICE, P_GLIDE, P_GLMODE, P_PRIO}},
-    {"VOICE 2", FAM_EDIT, SC_TRACK, GR_NONE, {P_ALLOC, P_DETUNE, P_PAN, P_MUTE}},
-    {"FILTER", FAM_EDIT, SC_TRACK, GR_NONE, {P_FTYPE, P_E4, P_E5, P_E7}},   /* ANALOG only (1.5, #104): TYPE CUT RES KTR; beside MORE (the two-group layout) */
+    {"INSERT", FAM_FX, SC_TRACK, GR_INS, {P_ITYPE, P_IMIX, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},   /* 1.5: the track's INSERT (fx.c): TYPE and dry / wet; 0.3.0: FX HOLD is KNOB 3 (no parameter), the type's curve the fourth card */
+    {"INSERT 2", FAM_FX, SC_TRACK, GR_INS, {P_IA, P_IB, P_IC, P_FILT} UXL_PAGE_TAG(UXL_PAGE_NONE)},    /* .. the type's A B C (its own labels) and the track's FILTER (0.3.0) */
+    {"SLICER", FAM_FX, SC_TRACK, GR_SLCR, {P_SLCR, P_SLPAT, P_SLRATE, P_SLDEPTH} UXL_PAGE_TAG(UXL_PAGE_NONE)},   /* (the FX family's order is the two-group layout's: FX|DLY, REVERB|CHORUS, INSERT|INSERT 2, SLICER with its graph) */
+    {"KEY", FAM_SCL, SC_TRACK, GR_SCALE, {0xFF, P_ROOT, P_SCALE, P_QUANT} UXL_PAGE_TAG(UXL_PAGE_NONE)}, /* HARM-first: key from / root / scale / quant */
+    {"CHORD", FAM_SCL, SC_TRACK, GR_CHORD, {P_CHRD, P_VOIC, P_LATCH, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},   /* SCL again: the chord keys (chord.c) */
+    {"HARM", FAM_SCL, SC_TRACK, GR_LINK, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},            /* single role + conditional source and details */
+    {"HARMONY", FAM_SCL, SC_GLOBAL, GR_HARMONY, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},       /* global independent progression */
+    {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E0, P_E1, P_E2, P_E3} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E4, P_E5, P_E6, P_E7} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"SEM MODE", FAM_EDIT, SC_TRACK, GR_NONE, {P_FTYPE, P_LD_SHP, P_SPRD, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"X KIT", FAM_EDIT, SC_TRACK, GR_DXKIT, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"X-MOD", FAM_EDIT, SC_TRACK, GR_DXMOT, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"X SOUND", FAM_EDIT, SC_TRACK, GR_DXSOUND, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"X SOUND 2", FAM_EDIT, SC_TRACK, GR_DXSOUND2, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"X MODE", FAM_EDIT, SC_TRACK, GR_DXMODE, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"X LAYER", FAM_EDIT, SC_TRACK, GR_DXLAYER, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"LANES", FAM_EDIT, SC_TRACK, GR_NONE, {P_LN0, P_LN1, P_LN2, P_LN3} UXL_PAGE_TAG(UXL_PAGE_NONE)},   /* DRUM only: the lane levels */
+    {"LANES 2", FAM_EDIT, SC_TRACK, GR_NONE, {P_LN4, P_LN5, P_LN6, P_LN7} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"SLICES", FAM_EDIT, SC_TRACK, GR_SLICES, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},   /* SLICE only: the slices by hand (ui_slice.c) */
+    {"OPERATOR", FAM_EDIT, SC_TRACK, GR_FMOP, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},    /* FM6 only: KNOB 1 the operator, then its */
+    {"OP ENV", FAM_EDIT, SC_TRACK, GR_FMENV, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},     /* bytes of the track's patch (ui_fm6op.c): */
+    {"OPERATOR 2", FAM_EDIT, SC_TRACK, GR_FMOP2, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)}, /* CRS FINE LEVEL / STG RATE LEVEL / MODE DTUN VEL */
+    {"OP1 ENV", FAM_EDIT, SC_TRACK, GR_ADSR, {P_FM1_ATK, P_FM1_DEC, P_FM1_SUS, P_FM1_REL} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"OP2 ENV", FAM_EDIT, SC_TRACK, GR_ADSR, {P_FM2_ATK, P_FM2_DEC, P_FM2_SUS, P_FM2_REL} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"OP3 ENV", FAM_EDIT, SC_TRACK, GR_ADSR, {P_FM3_ATK, P_FM3_DEC, P_FM3_SUS, P_FM3_REL} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"OP4 ENV", FAM_EDIT, SC_TRACK, GR_ADSR, {P_FM4_ATK, P_FM4_DEC, P_FM4_SUS, P_FM4_REL} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"OP LEVEL", FAM_EDIT, SC_TRACK, GR_NONE, {P_FM1_LEVEL, P_FM2_LEVEL, P_FM3_LEVEL, P_FM4_LEVEL} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"VOICE", FAM_EDIT, SC_TRACK, GR_NONE, {P_VOICE, P_GLIDE, P_GLMODE, P_PRIO} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"VOICE 2", FAM_EDIT, SC_TRACK, GR_NONE, {P_ALLOC, P_DETUNE, P_PAN, P_MUTE} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"FILTER", FAM_EDIT, SC_TRACK, GR_NONE, {P_FTYPE, P_E4, P_E5, P_E7} UXL_PAGE_TAG(UXL_PAGE_NONE)},   /* ANALOG only (1.5, #104): TYPE CUT RES KTR; beside MORE (the two-group layout) */
     /* Custom: MORE gathers the single parameters that had a page each (VOICE 3's SPREAD #148, MORPH, FEEDBACK); a slot the
      * track's engine does not have is empty (more_slot_ok), so KNOB 1 is always SPREAD */
-    {"MORE", FAM_EDIT, SC_TRACK, GR_NONE, {P_SPRD, P_MORPH, P_PD_FB, 0xFF}},
+    {"MORE", FAM_EDIT, SC_TRACK, GR_NONE, {P_SPRD, P_MORPH, P_PD_FB, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
     /* 1.2 (Discussion #153): a family's pages go round in this order, a tap of its button each (ui.c open_family) */
     /* SAVE's pages go round PROJECT (the whole music: what is saved first), USER, PRESETS, PHRASES, TOOLS. SAVE from another page
      * enters PROJECT too (ui.c open_family; up to 1.0 USER, the quick save of 1.5, #173), whatever the order here */
-    {"PROJECT", FAM_SAVE, SC_GLOBAL, GR_SLOTS, {G_SLOT, 0xFF, G_LOAD, G_SAVE}},
-    {"USER", FAM_SAVE, SC_GLOBAL, GR_USER, {0xFF, 0xFF, 0xFF, 0xFF}},       /* user presets: SLOT LOAD ERASE SAVE */
-    {"PRESETS", FAM_SAVE, SC_GLOBAL, GR_BROWSE, {0xFF, 0xFF, 0xFF, 0xFF}},   /* browser: PRESETS knob / KNOB 1 */
-    {"PHRASES", FAM_SAVE, SC_GLOBAL, GR_PATS, {0xFF, 0xFF, 0xFF, 0xFF}},    /* pattern loader: PAT LOAD (ui.c pat_load) */
-    {"TOOLS", FAM_SAVE, SC_GLOBAL, GR_TOOLS, {G_CLRSEQ, G_INITSND, 0xFF, 0xFF}},
-    {"ARP", FAM_ARP, SC_TRACK, GR_ARP, {P_AMODE, P_ARATE, P_AOCT, P_AGATE}},
-    {"ARP 2", FAM_ARP, SC_TRACK, GR_NONE, {P_ASWING, P_APROB, P_AHOLD, P_AORDER}},
-    {"STEP", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3}},
-    {"DETAIL", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3}},   /* 1.5.1 (#199): the cursor step's CHANCE RATCH NUDGE VEL
+    {"PROJECT", FAM_SAVE, SC_GLOBAL, GR_SLOTS, {G_SLOT, 0xFF, G_LOAD, G_SAVE} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"USER", FAM_SAVE, SC_GLOBAL, GR_USER, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},       /* user presets: SLOT LOAD ERASE SAVE */
+    {"PRESETS", FAM_SAVE, SC_GLOBAL, GR_BROWSE, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},   /* browser: PRESETS knob / KNOB 1 */
+    {"PHRASES", FAM_SAVE, SC_GLOBAL, GR_PATS, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},    /* pattern loader: PAT LOAD (ui.c pat_load) */
+    {"TOOLS", FAM_SAVE, SC_GLOBAL, GR_TOOLS, {G_CLRSEQ, G_INITSND, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"ARP", FAM_ARP, SC_TRACK, GR_ARP, {P_AMODE, P_ARATE, P_AOCT, P_AGATE} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"ARP 2", FAM_ARP, SC_TRACK, GR_NONE, {P_ASWING, P_APROB, P_AHOLD, P_AORDER} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"STEP", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"DETAIL", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3} UXL_PAGE_TAG(UXL_PAGE_NONE)},   /* 1.5.1 (#199): the cursor step's CHANCE RATCH NUDGE VEL
                                                              * (ui.c detail_on, ui_input.c sd_turn) */
-    {"AUTOMATION", FAM_SEQ, SC_TRACK, GR_EVENTS, {0xFF, 0xFF, 0xFF, 0xFF}},  /* the locks, events, CHANCE and RATCH as a
+    {"AUTOMATION", FAM_SEQ, SC_TRACK, GR_EVENTS, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},  /* the locks, events, CHANCE and RATCH as a
                                                                              * list, PLAY and CLEAR (ui_events.c) */
     /* HOME's pages (1.2): HOME tapped on HOME the MIXER (up to 1.1.5 GLO's; LEVEL PAN REV MUTE), again CLOCK (up to 1.1.5
      * GLO > GLOBAL; its TUNE is MENU > AUDIO's now), again HOME (ui.c home_tap) */
@@ -716,48 +776,72 @@ static const page_t PAGES[] = {
 #else
     FAM_TRK,
 #endif
-    SC_TRK, GR_TRK, {0, 1, 2, 3}},
+    SC_TRK, GR_TRK, {0, 1, 2, 3} UXL_PAGE_TAG(UXL_PAGE_NONE)},
     {"CLOCK",
 #if FELUCCA_HOME_PERF
     FAM_GLO,
 #else
     FAM_TRK,
 #endif
-    SC_GLOBAL, GR_NONE, {G_BPM, G_SWING, G_CLOCK, 0xFF}},
+    SC_GLOBAL, GR_NONE, {G_BPM, G_SWING, G_CLOCK, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #if FELUCCA_PAIR_MORPH
 #if !FELUCCA_HOME_PERF
-    {"PAIR", FAM_TRK, SC_TRACK, GR_PAIR, {0xFF, 0xFF, 0xFF, 0xFF}},
+    {"PAIR", FAM_TRK, SC_TRACK, GR_PAIR, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #endif
 #endif
 #if FELUCCA_HOME_PERF && !CARAVEL_UX_EVOLVE             /* (E69: HOME is dissolved, no page to edit it) */
-    {"HOME EDIT", FAM_TRK, SC_TRACK, GR_HOMEEDIT, {0xFF,0xFF,0xFF,0xFF}},
+    {"HOME EDIT", FAM_TRK, SC_TRACK, GR_HOMEEDIT, {0xFF,0xFF,0xFF,0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #endif
 #if CARAVEL_UX_EVOLVE
     /* the setup of the EVOLVE verbs (E58): what is chosen once, the live part is in PLAY (ui_uxl.c) */
-    {"RANDOM", FAM_LFO, SC_TRACK, GR_EVOLVE, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"JOURNEY", FAM_LFO, SC_TRACK, GR_EVOLVE, {0xFF, 0xFF, 0xFF, 0xFF}},
+    {"RANDOM", FAM_LFO, SC_TRACK, GR_EVOLVE, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"JOURNEY", FAM_LFO, SC_TRACK, GR_EVOLVE, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #if CARAVEL_ELASTIC_P1
-    {"SPRING", FAM_LFO, SC_TRACK, GR_EVOLVE, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"SPRINGS", FAM_LFO, SC_TRACK, GR_EVOLVE, {0xFF, 0xFF, 0xFF, 0xFF}},
+    {"SPRING", FAM_LFO, SC_TRACK, GR_EVOLVE, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"SPRINGS", FAM_LFO, SC_TRACK, GR_EVOLVE, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_SPRINGS)},
 #endif
 #if FELUCCA_PAIR_MORPH && FELUCCA_HOME_PERF
-    {"PAIR", FAM_LFO, SC_TRACK, GR_PAIR, {0xFF, 0xFF, 0xFF, 0xFF}},
+    {"PAIR", FAM_LFO, SC_TRACK, GR_PAIR, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #endif
 #endif
 #if CARAVEL_AFTERBURNER
     /* Append-only: keep every existing PAGES[] index stable for HOME
      * references and project/performance snapshots. FX navigation uses
      * stasis_fx_pages() and explicitly locates this page by title. */
-    {"AFTER", FAM_FX, SC_GLOBAL, GR_NONE, {0xFF, 0xFF, 0xFF, 0xFF}},
+    {"AFTER", FAM_FX, SC_GLOBAL, GR_NONE, {0xFF, 0xFF, 0xFF, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
 #endif
 #if CARAVEL_STASIS2
     /* A new page appended after all legacy indices: no old HOME page ref
      * changes its meaning. These fields stay volatile until FORMAT2 V5
      * serialization is separately budgeted and versioned. */
-    {"REGION", FAM_FX, SC_GLOBAL, GR_STGRAIN, {0xFF,0xFF,0xFF,0xFF}},
+    {"REGION", FAM_FX, SC_GLOBAL, GR_STGRAIN, {0xFF,0xFF,0xFF,0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+#endif
+#if FXA_SHM_PAGES
+    /* Append only: virtual typed controls have no persisted raw parameter IDs. */
+    {"SHIMMER", FAM_FX, SC_GLOBAL, GR_NONE, {0xFF,0xFF,0xFF,0xFF} UXL_PAGE_TAG(UXL_PAGE_SHIMMER)},
+    {"SHIMMER ROUTE", FAM_FX, SC_GLOBAL, GR_NONE, {0xFF,0xFF,0xFF,0xFF} UXL_PAGE_TAG(UXL_PAGE_SHM_ROUTE)},
+    {"HALL", FAM_FX, SC_GLOBAL, GR_NONE, {0xFF,0xFF,0xFF,0xFF} UXL_PAGE_TAG(UXL_PAGE_HALL)},
 #endif
 };
 #define NPAGES (sizeof(PAGES) / sizeof(PAGES[0]))
+#if CARAVEL_UX_SHARED_PAGES
+/* Shared BUILD and PLAY lookup: a backend key must resolve uniquely in its
+ * declared family. Display names and page ordinals are not identities. */
+static uint32_t page_shared_index(uint32_t key, uint32_t fam)
+{
+    if (key == UXL_PAGE_NONE) return NPAGES;
+    uint32_t found = NPAGES;
+    for (uint32_t i = 0; i < NPAGES; i++)
+        if (PAGES[i].shared_key == key) {
+            if (found != NPAGES || PAGES[i].fam != fam) return NPAGES;
+            found = i;
+        }
+    return found;
+}
+#endif
+/* The final three FX V2 pages carry session-only typed targets, not HOME
+ * source-page hints. Keep them outside the packed-page capacity check. */
+#define NPAGES_FX_SESSION_ONLY (FXA_SHM_PAGES ? 3u : 0u)
 static uint8_t mod_ui_slot;      /* the MOD page: the matrix slot (0..3) KNOB 2..4 edit */
 
 static int more_slot_ok(uint32_t id);              /* (ui.c: MORPH / PHS FB only on the engines that have them) */
@@ -826,6 +910,9 @@ static uint8_t stasis_build_state(void);            /* ui_uxl.c: LIVE .. LIMIT *
 static uint32_t stasis_build_kind(const page_t *pg)
 {
     if (!pg || pg->scope != SC_GLOBAL) return SB_NONE;
+#if FXA_SHM_PAGES
+    if(str_eq(pg->title,"FX MODE"))return SB_NONE;
+#endif
     if (pg->graph == GR_STGRAIN)
         return str_eq(pg->title, "TEXTURE") ? SB_TEXTURE : str_eq(pg->title, "REGION") ? SB_REGION : str_eq(pg->title, "SETUP") ? SB_SETUP : SB_NONE;
     return pg->id[0] == G_RTYPE && song.g[G_RTYPE] == 3 ? SB_TANK : SB_NONE;
@@ -839,8 +926,15 @@ static inline int stasis_build_hp_target(uint32_t kind,uint32_t slot,uint32_t *t
     *track=0u;
     if(song.g[G_RTYPE]!=3u) return 0;
     if(kind==SB_TANK && slot==2u){*track=1u;*id=P_DRY;return 1;}
-    if((kind==SB_TANK || kind==SB_SETUP) && slot==0u){*id=G_RTYPE;return 1;}
+    if((kind==SB_TANK || kind==SB_SETUP) && slot==0u){
+#if FXA_SHM_PAGES
+        if(kind==SB_SETUP)return 0;
+#endif
+        *id=G_RTYPE;return 1;
+    }
+#if !CARAVEL_FX_ARCH_V2
     if(kind==SB_TEXTURE && slot==1u){*id=G_RSIZE;return 1;}
+#endif
     /* Runtime-only and source controls have no existing eligible HP ID. */
     return 0;
 }
@@ -850,7 +944,14 @@ static const param_desc_t *stasis_build_desc(uint32_t kind, uint32_t slot, int16
     slot &= 3u;
     if (kind == SB_TEXTURE) {
         if (slot == 0u) { *valp = &st_expand.grain; return &ST_GRAIN_DESC[0]; }
-        if (slot == 1u) { *valp = &song.g[G_RSIZE]; return &ST_STR_DESC; }
+        if (slot == 1u) {
+#if CARAVEL_FX_ARCH_V2
+            *valp=&fx_arch_st_strength;
+#else
+            *valp=&song.g[G_RSIZE];
+#endif
+            return &ST_STR_DESC;
+        }
         if (slot == 2u) { *valp = &song.g[G_DRREV]; return &ST_MOTION_DESC; }
         *valp = &stasis_tone; return &ST_TONE_DESC;
     }
@@ -866,7 +967,11 @@ static const param_desc_t *stasis_build_desc(uint32_t kind, uint32_t slot, int16
         if (slot == 2u) { *valp = &TSEL->p[P_DRY]; return &TP[P_DRY]; }
         sb_hall = st_hall_ret; *valp = &sb_hall; return &ST_HALL_DESC;
     }
-    if (slot == 0u) { *valp = &song.g[G_RTYPE]; return &GP[G_RTYPE]; }                       /* SETUP */
+    /* SETUP retains CAPT and HISTORY, MODE now has its own view. */
+#if FXA_SHM_PAGES
+    if(!fx_mode_setup_slot(slot))return 0;
+#endif
+    if (slot == 0u) { *valp = &song.g[G_RTYPE]; return &GP[G_RTYPE]; }
     if (slot == 1u) { *valp = &song.g[G_DRLVL]; return &GP[G_DRLVL]; }
     if (slot == 2u) { *valp = &st_expand.quality; return &ST_REGION_DESC[3]; }
     return 0;
@@ -878,6 +983,35 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
     int16_t *unused;
     if (!valp) valp = &unused;
     uint32_t id = pg->id[slot];
+#if CARAVEL_STASIS2 && !FELUCCA_FM4
+    if (pg->graph == GR_FX && wd_slot(slot) && pg->id[0] == P_DIST) {   /* BUILD's SENDS page: K3 WET, K4 MIX (core.h P_FXM) */
+        uint32_t wid = slot == 2u ? P_WET : P_WMIX;
+        if (!wd_on(TSEL->p)) {                          /* PARALLEL: the values its mix stands for, in a copy (drawing never writes the track; the first turn converts it first, ui_input.c) */
+            static int16_t shown[2];
+            int32_t w, m;
+            wd_view(TSEL, &w, &m);
+            shown[0] = (int16_t)w; shown[1] = (int16_t)m;
+            *valp = &shown[slot - 2u];
+            return &TP[wid];
+        }
+        *valp = &TSEL->p[wid];
+        return &TP[wid];
+    }
+#endif
+#if FXA_SHM_PAGES
+    if(pg->fam==FAM_FX&&str_eq(pg->title,"FX MODE")){
+        *valp=0;
+        switch(fx_mode_slot(fx_mode_of(song.g[G_RTYPE]),slot)){
+        case 1u:*valp=&song.g[G_RTYPE];return &GP[G_RTYPE];
+        case 3u:
+#if CARAVEL_STASIS2 && !FELUCCA_FM4
+            if(wd_on(TSEL->p))return 0; /* BALANCE: DRY is inert (WET on SENDS) */
+#endif
+            *valp=&TSEL->p[P_DRY];return &TP[P_DRY];
+        default:return 0; /* typed FEED handled separately */
+        }
+    }
+#endif
 #if CARAVEL_STASIS2 && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
     {
         uint32_t kind = stasis_build_kind(pg);

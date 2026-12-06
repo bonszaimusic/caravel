@@ -5,11 +5,11 @@
  * parameter of a track it edits) picks its parameter on the selected track, as it edits it; the next CC that comes
  * (midi_control.c midi_learned: any channel ROUT hears) is set to it, and stays until something else is learned on it.
  * Then turn the next knob. OCT- clears the picked parameter's CC, OCT+ (or GLO + D4 again) is done. The footer's first
- * row says what is picked and its CC (ml_line). The map: midi_control.c (ML_N entries in favorites.factory[14], kept
+ * row says what is picked and its CC (ml_line). The map: midi_control.c (ML_N entries in separate Learn storage, kept
  * with the settings, saved as each one changes); one CC sets one parameter, a parameter has one CC: learning one again
  * replaces both. The editor reads and edits it (editor_learn.c). Its state: ui.ml (ui.c) */
 _Static_assert(ENGI_SEM == ENGINE_FAV_FIRST && NENGINES <= ENGINE_FAV_FIRST + ENGINE_FAV_N,
-               "new engine favorites must use their dedicated storage, never the Learn row");
+               "new engine favorites must use their dedicated storage, never reserved rows");
 static uint8_t *const ml_tab = ml_base;
 static volatile uint8_t *const ml_io = ui.ml.io;         /* (midi_control.c ml_arm, ml_heard) */
 

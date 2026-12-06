@@ -117,7 +117,7 @@ static int motion_param_stored(uint32_t id)
  * the track's setting, not a sound: no step automates them; HOME's snapshots, morph and macros ask here too) */
 static int motion_param(uint32_t id)
 {
-    return motion_param_stored(id) && !CHORDSET_ID(id);
+    return motion_param_stored(id) && !CHORDSET_ID(id) && (WD_AUTO(id) || !WD_ID(id));   /* (FXM, the model switch, is no automation) */
 }
 /* an older store's records on the CHORD settings' ids (they were an inert DIGITAL operator envelope) are dropped: the
  * kept records keep their order. */
@@ -520,7 +520,7 @@ static int motion_move(track_t *t, uint32_t i, uint32_t step, uint32_t id, int16
 /* Engine-specific ids: EDIT E1..E8, MORPH/PHASE feedback, DIGITAL operators, DRUM lane levels. */
 static int motion_engine_id(uint32_t id)
 {
-    return id < P_COUNT && (id == P_MORPH || id == P_PD_FB || (id >= P_E0 && id <= P_E7) || (id >= P_FM1_ATK && id <= P_FM4_LEVEL && !CHORDSET_ID(id)) || (id >= P_LN0 && id <= P_LN7));   /* (not the CHORD settings: engine-independent) */
+    return id < P_COUNT && (id == P_MORPH || id == P_PD_FB || (id >= P_E0 && id <= P_E7) || (id >= P_FM1_ATK && id <= P_FM4_LEVEL && !CHORDSET_ID(id) && !WD_AUTO(id)) || (id >= P_LN0 && id <= P_LN7));   /* (not the CHORD settings: engine-independent) */
 }
 /* a sound load put engine `to` where `from` was: when they differ, track t's records on the engine's own ids go (their
  * meaning changed); the ones on the common parameters (LEVEL, ENV, LFO, FILTER ENV, the sends, GLIDE, PAN, DETUNE)

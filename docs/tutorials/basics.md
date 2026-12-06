@@ -3,7 +3,7 @@
 
 # BUILD and PLAY
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** Hold HOME one second for BUILD/PLAY. Tap it for the LEVELS explanation or the BUILD track overview. K1–K4 edit what the screen shows.
 
@@ -11,7 +11,9 @@ Caravel **1.0.0 candidate** · BUILD / PLAY controls.
 
 Hold HOME for one second to switch between BUILD and PLAY. Release HOME before playing the next gesture. PLAY exposes a few performance controls; BUILD exposes the full parameter pages. The sound and project are shared.
 
-In PLAY, EDIT selects SOUND, ENV selects SHAPE, LFO selects MOVE, SCL selects HARM, FX selects SPACE, GLO selects MIX and ARP selects ARP. Repeated taps browse that area's groups. K1–K4 edit the four arcs. HOME tapped opens the LEVELS explanation; EDIT returns to SOUND.
+In PLAY, EDIT selects SOUND, ENV selects SHAPE, LFO selects MOVE, SCL selects HARM, FX selects SPACE, GLO selects MIX and ARP selects ARP. Repeated taps browse that area's groups. K1–K4 edit the four arcs. EDIT returns to SOUND.
+
+The PLAY header names the selected sound and marks the track; the strip at the bottom shows the area's pages and the active **set**. HOME tapped opens the LEVELS screen, where K1–K4 pick the set (ALL, LEAN, MY 1, MY 2). In BUILD, OCT+ puts the page in or out of MY 1 / MY 2 (the chip IN PLAY / NOT IN). See [Screens, page strip and sets](../screens-and-sets.md).
 
 ![PLAY](img/one-sound.png)
 

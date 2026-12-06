@@ -13,6 +13,8 @@ from pathlib import Path
 
 HOT = frozenset({"drone_legacy_render", "drone_cell_render", "drone_slow_tick",
                  "sem_render", "hades_render", "ens_render", "ens_post", "stasis_block", "rev_hall"})
+# Placed too when the build has them (FX V2 only).
+OPTIONAL = frozenset({"shm_corr", "shm_down", "shm_filter"})
 NAME = r"[-\w.$]+"
 HEADER = re.compile(r"^define\s+(.+?)@(" + NAME + r")\((.*)\)([^\n]*)\{", re.M)
 DECL = re.compile(r"^declare\s+(.+?)@(" + NAME + r")\((.*)\)([^\n]*)$", re.M)
@@ -30,6 +32,7 @@ def signature(match):
 
 def transform(ir):
     headers = list(HEADER.finditer(ir))
+    hot = HOT | (OPTIONAL & {m[2] for m in headers})
     missing = HOT - {m[2] for m in headers}
     if missing:
         raise ValueError("missing noinline DSP functions: " + ", ".join(sorted(missing)))
@@ -43,7 +46,7 @@ def transform(ir):
         lines, rewritten, calls = body.splitlines(), [], 0
         for line in lines:
             call = CALL.search(line)
-            if call and not call[1].startswith("llvm.") and ((m[2] in HOT) != (call[1] in HOT)):
+            if call and not call[1].startswith("llvm.") and ((m[2] in hot) != (call[1] in hot)):
                 callee = call[1]
                 if callee not in definitions:
                     raise ValueError("unknown far-call target: " + callee)
@@ -68,11 +71,11 @@ def transform(ir):
             rewritten.insert(at, "  %caravel_far_slot = alloca i8*, align 4")
             count += calls
         header = m[0]
-        if m[2] in HOT:
+        if m[2] in hot:
             if " section " in header:
                 raise ValueError("DSP already assigned to another section: " + m[2])
             header = header[:-1] + 'section ".audio_text" {'
-        if calls or m[2] in HOT:
+        if calls or m[2] in hot:
             edits.append((m.start(), end, header + "\n" + "\n".join(rewritten)))
     for start, end, text in reversed(edits):
         ir = ir[:start] + text + ir[end:]

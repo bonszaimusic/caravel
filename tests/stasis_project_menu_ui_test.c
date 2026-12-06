@@ -41,6 +41,7 @@ static int hp_project_save(uint32_t slot, const char *name);
 static int hp_project_load(uint32_t slot);
 static int hp_autosave_boot(int allowed);
 static int hp_forget(uint32_t slot);
+#define UI_HARNESS_OWN_HP_HW 1   /* the asserting stubs below replace the harness's quiet ones */
 #include "ui_harness.h"
 #include "../experiments/action-banks/action_control.c"
 /* Any call here means the fixture has escaped its stated scope.
@@ -879,7 +880,7 @@ static void build_fx_orbit_regression(void)
         song.g[G_RTYPE]=3u;
     }
 #if CARAVEL_STASIS2 && !FELUCCA_FM4
-    {   /* the STASIS send takes the delay's slot (SENDS K3 in PLAY, FX slot 3 in BUILD) while the reverb is STASIS; the stored DLY stays */
+    {   /* SENDS K3 / K4 are WET and MIX in every reverb type (docs/WET_DRY_2026-12-06.md); a PARALLEL track shows the values its mix stands for, in a copy; the stored DLY and STASIS stay */
         uxl_tg_t tg[4];
         uint32_t pg_fx=NPAGES,pi;
         int16_t *vp=0,dly=trk[0].p[P_DLY];
@@ -887,8 +888,8 @@ static void build_fx_orbit_regression(void)
         assert(pg_fx<NPAGES);
         song.g[G_RTYPE]=3u;
         uxl_group(UXL_SPACE,0u,tg);
-        assert(tg[0].id==P_DIST && tg[1].id==P_CHOR && tg[2].id==P_SSEND && tg[3].id==P_REV);
-        assert(page_desc(&PAGES[pg_fx],2u,&vp)==&TP[P_SSEND] && vp==&TSEL->p[P_SSEND]);
+        assert(tg[0].id==P_DIST && tg[1].id==P_CHOR && tg[2].id==P_WET && tg[3].id==P_WMIX);
+        assert(page_desc(&PAGES[pg_fx],2u,&vp)==&TP[P_WET] && vp);
         assert(!fx_delay_suspended(&PAGES[pg_fx],2u));
 #if defined(CARAVEL_STASIS_SCOPE_V6) && CARAVEL_STASIS_SCOPE_V6
         {   uint8_t old_page=ui.page;
@@ -906,8 +907,8 @@ static void build_fx_orbit_regression(void)
 #endif
         song.g[G_RTYPE]=2u;
         uxl_group(UXL_SPACE,0u,tg);
-        assert(tg[2].id==P_DLY);
-        assert(page_desc(&PAGES[pg_fx],2u,&vp)==&TP[P_DLY]);
+        assert(tg[2].id==P_WET && tg[3].id==P_WMIX);     /* the same two knobs in every reverb type */
+        assert(page_desc(&PAGES[pg_fx],2u,&vp)==&TP[P_WET]);
         assert(trk[0].p[P_DLY]==dly);                    /* switching the type never touches the delay's value */
         {   char vb[8];const char *un;
             TSEL->p[P_REV]=40;param_format(&TP[P_SSEND],127,vb,&un);assert(str_eq(vb,"100")&&str_eq(un,"%"));   /* absolute maximum */

@@ -36,9 +36,18 @@ typedef struct {
     uint32_t voice_allocation;                       /* PER6: device-wide AUTO / FIXED track caps */
     uint32_t engine_favorites[ENGINE_FAV_N];          /* PER7: engines 14..21, outside Learn/preferences */
     uint8_t learn_base[32];                         /* PER8: explicit legacy Learn entries */
+#if CARAVEL_UX_SHARED_PAGES
+    uint8_t play_sets[44];                          /* PER9: the four sets of PLAY pages (ui_play_sets.h pls_t); zero = factory */
+#endif
 } persist_t;
+#if CARAVEL_UX_SHARED_PAGES
+#define PERSIST_MAGIC 0x50455239u
+#define PERSIST_OLD8_SIZE (sizeof(persist_t)-44u)    /* PER8: the same settings without the sets */
+#define PERSIST_OLD7_SIZE (PERSIST_OLD8_SIZE-32u)
+#else
 #define PERSIST_MAGIC 0x50455238u
 #define PERSIST_OLD7_SIZE (sizeof(persist_t)-32u)
+#endif
 #define PERSIST_PREENGINE_SIZE (PERSIST_OLD7_SIZE - ENGINE_FAV_N * sizeof(uint32_t))
 #define PERSIST_PREVOICE_SIZE (PERSIST_PREENGINE_SIZE - sizeof(uint32_t))
 #if FELUCCA_DRUMX
@@ -51,6 +60,12 @@ typedef struct {
 static int settings_import(persist_t *p, int n)
 {
     int current = n == (int)sizeof *p && p->magic == PERSIST_MAGIC;
+#if CARAVEL_UX_SHARED_PAGES
+    if (n == (int)PERSIST_OLD8_SIZE && p->magic == 0x50455238u) {   /* PER8: the sets did not exist, zero is their factory content */
+        memset(p->play_sets, 0, sizeof p->play_sets);
+        p->magic = PERSIST_MAGIC; current = 1; n = (int)sizeof *p;
+    }
+#endif
     int old7 = n == (int)PERSIST_OLD7_SIZE && p->magic == 0x50455237u;
     if (old7) {
         memcpy(p->learn_base, p->favorites.factory[14], sizeof p->learn_base);
@@ -58,6 +73,9 @@ static int settings_import(persist_t *p, int n)
         memset(p->favorites.factory,0,15u*32u);p->favorites.user=p->favorites.filter=0;
         memset(p->engine_favorites,0,sizeof p->engine_favorites);
         p->magic=PERSIST_MAGIC;current=1;
+#if CARAVEL_UX_SHARED_PAGES
+        memset(p->play_sets, 0, sizeof p->play_sets);
+#endif
     }
     if (!current) return 0; /* no older settings migration in FORMAT 2 */
     memcpy(ml_base,p->learn_base,sizeof ml_base);
@@ -140,6 +158,14 @@ static int settings_import(persist_t *p, int n)
     memcpy(&favorites, &p->favorites, sizeof favorites);
     memcpy(engine_favorites, p->engine_favorites, sizeof engine_favorites);
     favorites.filter = favorites.filter == 1u;
+#if CARAVEL_UX_SHARED_PAGES
+    pl_settings_import(); /* Also used after validated USB settings restore. */
+    if (!current) memset(p->play_sets, 0, sizeof p->play_sets);   /* older settings: the sets did not exist */
+    memcpy(&play_sets, p->play_sets, sizeof play_sets);
+    if (play_sets.active >= PLS_SETS) play_sets.active = 0;       /* damaged: set 1 */
+    play_sets.custom &= (uint8_t)((1u << PLS_SETS) - 1u);
+    play_sets.pad[0] = play_sets.pad[1] = 0;
+#endif
 #if defined(FM4_NPRESETS) && !FELUCCA_FM4
     {   /* DIGITAL's starred presets (engine 1, retired) -> the FM6 presets that cover them (fm4_convert.c) */
         uint32_t k;
@@ -179,6 +205,9 @@ static void settings_export(persist_t *p)
 #ifdef FELUCCA_FAVORITES
     memcpy(&p->favorites, &favorites, sizeof favorites);
     memcpy(p->engine_favorites, engine_favorites, sizeof engine_favorites);
+#if CARAVEL_UX_SHARED_PAGES
+    memcpy(p->play_sets, &play_sets, sizeof play_sets);
+#endif
 #endif
 }
 

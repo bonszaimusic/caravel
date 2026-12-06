@@ -127,6 +127,18 @@ static const char *uxl_c_title(void);
 static void uxl_cards_c(void);
 static int uxl_ring_page(void);
 static void uxl_ring_build(void);
+#if FELUCCA_PAIR_MORPH && FELUCCA_HOME_PERF && CARAVEL_UX_LAYERS && CARAVEL_UX_EVOLVE && CARAVEL_UX_SHARED_PAGES && CARAVEL_FX_ARCH_V2 && CARAVEL_STASIS2 && !FELUCCA_FM4 && FXA_SHM_PAGES && defined(CARAVEL_SHIMMER_OFF) && CARAVEL_SHIMMER_OFF
+#define UXL_BUILD_PAGE_SETS 1
+static int uxl_build_order_turn(uint32_t fam, int32_t dir, int wrap);
+#endif
+/* SYSTEM > PLAY LAYOUT (profile ESSENTIAL/AMBIENT/FULL/CUSTOM, ui_layout_profile.h): only where the profile decides which pages PLAY shows.
+ * With the four PLAY sets (UXL_BUILD_PAGE_SETS) it does not (#59, owner 2026-12-05): no row, no menu code; the bytes of the profile stay
+ * reserved in the settings (favorites.factory[14]) and are kept as they are. */
+#if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_LAYERS && !UXL_BUILD_PAGE_SETS
+#define CARAVEL_PROFILE_MENU 1
+#else
+#define CARAVEL_PROFILE_MENU 0
+#endif
 static int uxl_save_page(void);
 static void uxl_save_build(void);
 static int uxl_flat_page(void);
@@ -148,6 +160,10 @@ static void uxl_layer_body(uint32_t l);
 #define uxl_play_enter() ((void)0)
 #else
 static void uxl_play_enter(void);               /* ui_uxl.c: uxl is defined after this file */
+#if CARAVEL_UX_SHARED_PAGES
+static void uxl_mom_back(void);
+static void uxl_build_page_changed(void);
+#endif
 #endif
 
 /* 1.3 (Discussions #112, #134): MENU > DISPLAY > HOME, what the HOME page shows under its four cards: 0 SCOPE (the
@@ -593,9 +609,28 @@ static void harm_choose_role(track_t *t, uint32_t mode)
 }
 /* STASIS reuses the regular delay's sample ring: keep the stored delay
  * parameters for returning to HALL, but show their controls as unavailable. */
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES
+static const param_desc_t FXA_SHM_SEND_DESC={"SHM",F_PCT,0,127,0,0,0};
+static int fx_arch_shm_slot(const page_t *pg,uint32_t slot)
+{
+    return pg && pg->graph==GR_FX && slot==2u && fx_mode_of(song.g[G_RTYPE])==FX_SHIMMER;
+}
+#include "ui_fx_typed.h"
+static void fx_arch_ui_turn(unsigned id,unsigned owner,const param_desc_t *d,int32_t steps)
+{
+    if(!d||owner>=NTRK)return;
+    int32_t old=fx_arch_get(id,owner),next=param_turn(d,old,steps);
+    if(next!=old)fx_arch_set(id,owner,next);
+    ui.force=1;
+}
+#endif
 static int fx_delay_suspended(const page_t *pg, uint32_t slot)
 {
 #if CARAVEL_REVERB_MINIMAL
+#if CARAVEL_FX_ARCH_V2
+    if(pg&&fx_mode_of(song.g[G_RTYPE])==FX_SHIMMER)
+        return str_eq(pg->title,"DLY") || (pg->graph==GR_FX&&slot==2u&&pg->id[0]!=P_DIST);   /* (the SENDS page's K3 is WET) */
+#endif
     return pg && song.g[G_RTYPE] == 3u &&
         (str_eq(pg->title, "DLY")
 #if !(CARAVEL_STASIS2 && !FELUCCA_FM4)
@@ -610,6 +645,10 @@ static int fx_delay_suspended(const page_t *pg, uint32_t slot)
 
 static int page_visible(uint32_t i)
 {
+#if FXA_SHM_PAGES
+    unsigned typed_page=fx_arch_ui_page(&PAGES[i]);
+    if(typed_page)return typed_page>=3u||fx_mode_of(song.g[G_RTYPE])==FX_SHIMMER;
+#endif
     if (PAGES[i].graph == GR_SCALE) return harm_has_key(TSEL);
     if (PAGES[i].graph == GR_CHORD) {
         uint32_t m = harm_role(TSEL);
@@ -654,6 +693,40 @@ static uint32_t stasis_fx_pages(uint8_t *pages)
      * its grain settings and LAYER, without the rejected GRAV stage.
      * AFTER remains the downstream optional ambience stage. Page IDs stay
      * append-only/unchanged for project and HOME compatibility. */
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES && CARAVEL_STASIS2
+    static const struct { uint8_t key; const char *title; } order[] = {
+        {UXL_PAGE_NONE, "FX"},
+#if FXA_SHM_PAGES
+        {UXL_PAGE_NONE, "FX MODE"},
+#else
+        {UXL_PAGE_CHORUS, 0},
+#endif
+        {UXL_PAGE_NONE, "REGION"}, {UXL_PAGE_NONE, "TEXTURE"},
+        {UXL_PAGE_DELAY, 0},
+#if FXA_SHM_PAGES
+        {UXL_PAGE_SHIMMER, 0}, {UXL_PAGE_SHM_ROUTE, 0},
+        {UXL_PAGE_HALL, 0}, {UXL_PAGE_CHORUS, 0},
+#else
+        {UXL_PAGE_NONE, "REVERB"},
+#endif
+        {UXL_PAGE_NONE, "SETUP"}, {UXL_PAGE_NONE, "INSERT"},
+        {UXL_PAGE_NONE, "INSERT 2"}, {UXL_PAGE_NONE, "SLICER"}
+    };
+    uint32_t n = 0;
+    for (uint32_t j = 0; j < sizeof order / sizeof order[0]; j++) {
+        if (order[j].key != UXL_PAGE_NONE) {
+            if (order[j].key == UXL_PAGE_DELAY && fx_mode_of(song.g[G_RTYPE]) != FX_DELAY) continue;
+            uint32_t i = page_shared_index(order[j].key, FAM_FX);
+            if (i < NPAGES && page_visible(i)) pages[n++] = (uint8_t)i;
+        } else {
+            for (uint32_t i = 0; i < NPAGES; i++)
+                if (PAGES[i].shared_key == UXL_PAGE_NONE && PAGES[i].fam == FAM_FX &&
+                    page_visible(i) && str_eq(PAGES[i].title, order[j].title))
+                    pages[n++] = (uint8_t)i;
+        }
+    }
+    return n;
+#else
     static const char *const names[]={"FX","DLY","CHORUS","REVERB",
 #if CARAVEL_STASIS2
         "TEXTURE",
@@ -672,9 +745,11 @@ static uint32_t stasis_fx_pages(uint8_t *pages)
     uint32_t n=0;
     for(uint32_t j=0;j<sizeof names/sizeof names[0];j++)
         for(uint32_t i=0;i<NPAGES;i++)
-            if(PAGES[i].fam==FAM_FX && page_visible(i) && str_eq(PAGES[i].title,names[j]))
+            if(PAGES[i].fam==FAM_FX && page_visible(i) && str_eq(PAGES[i].title,names[j])
+            )
                 pages[n++]=(uint8_t)i;
     return n;
+#endif
 }
 static uint32_t stasis_fx_page(uint32_t at,int32_t dir,int wrap)
 {
@@ -758,6 +833,9 @@ extern uint8_t chord_ext_row;
 extern uint8_t harmony_edit_dur;
 static void page_entered(void)
 {
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES
+    uxl_build_page_changed();
+#endif
     const page_t *pg = cur_page();
     if (!ui.home && pg->graph == GR_LINK) link_setup_row = 0;
     if (!ui.home && pg->graph == GR_CHORD) chord_ext_row = 0;        /* the CHORD KEYS row first */
@@ -1066,6 +1144,9 @@ static void open_family(uint32_t fam)
         }
         return;
     }
+#if UXL_BUILD_PAGE_SETS
+    if (cur_page()->fam == fam && uxl_build_order_turn(fam, 1, 1)) return;
+#endif
     if (!ui.home && cur_page()->fam == fam) {          /* same button again: next page */
         uint32_t n, i = ui.page;
         for (n = 0; n < NPAGES; n++) {
@@ -1091,6 +1172,9 @@ static void open_family(uint32_t fam)
 static void go_home(void)
 {
     ui.home = 1;
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES
+    uxl_build_page_changed();
+#endif
     ui.plk_src = 0;                              /* (parameter locks: HOME's four) */
     ui.entry_open = 0;
     ui.hot_t = 0;
@@ -1187,6 +1271,9 @@ static void page_turn(int32_t dir)
     if(!ui.home&&cur_page()->fam==FAM_GLO){ui.page=hp_global_page(ui.page,dir);ui.fam_last[FAM_GLO]=ui.page;page_entered();return;}
 #endif
     uint32_t fam = ui.home ? (uint32_t)FAM_TRK : cur_page()->fam, i, m = 0, at = 0;
+#if UXL_BUILD_PAGE_SETS
+    if (uxl_build_order_turn(fam, dir, 0)) return;
+#endif
     uint8_t ring[NPAGES + 1u];                          /* the round: page indices, 0xFF HOME */
 #if !FELUCCA_HOME_PERF
     if (fam == FAM_TRK)ring[m++] = 0xFFu;
@@ -1328,24 +1415,42 @@ static struct {
     uint8_t n;                                    /* values held, 0 = none */
     int16_t *vp[MOM_N];
     int16_t v[MOM_N];
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES
+    uint8_t fx_track[MOM_N], fx_id[MOM_N]; /* NULL vp: typed FX target, never a fake pointer */
+#endif
 } mom __attribute__((section(".pool")));
 static void mom_restore(void)                     /* LFO let go: every value back */
 {
     while (mom.n) {
         mom.n--;
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES
+        if(!mom.vp[mom.n]){fx_arch_set(mom.fx_id[mom.n],mom.fx_track[mom.n],mom.v[mom.n]);continue;}
+#endif
         *mom.vp[mom.n] = mom.v[mom.n];
     }
 }
 static void mom_back(const track_t *t)            /* a sound load into t (0: a project): its values back first */
 {
     uint32_t i, k = 0;
-    for (i = 0; i < mom.n; i++)
+#if CARAVEL_UX_LAYERS && CARAVEL_UX_SHARED_PAGES
+    uxl_mom_back(); /* settle PLAY before any synchronous sound/project load */
+#endif
+    for (i = 0; i < mom.n; i++) {
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES
+        if(!mom.vp[i]){
+            if(!t||fx_arch_ui_restore_for(mom.fx_id[i],mom.fx_track[i],(unsigned)(t-trk)))
+                fx_arch_set(mom.fx_id[i],mom.fx_track[i],mom.v[i]);
+            else{mom.vp[k]=0;mom.fx_id[k]=mom.fx_id[i];mom.fx_track[k]=mom.fx_track[i];mom.v[k++]=mom.v[i];}
+            continue;
+        }
+#endif
         if (!t || (mom.vp[i] >= t->p && mom.vp[i] < t->p + P_COUNT) || (mom.vp[i] >= song.g && mom.vp[i] < song.g + G_COUNT)) {
             *mom.vp[i] = mom.v[i];                /* (a global: back too, before the load's undo copy) */
         } else {
             mom.vp[k] = mom.vp[i];
             mom.v[k++] = mom.v[i];
         }
+    }
     mom.n = (uint8_t)k;
 }
 static void load_begin(track_t *t, uint32_t what)
@@ -1665,6 +1770,9 @@ static int param_kept(uint32_t i)
 {
 #if CARAVEL_STASIS2
     if (DRY_ID(i) || i == P_SSEND) return 1;                  /* the track's DRY is part of its channel strip: a sound load leaves it */
+#if !FELUCCA_FM4
+    if (WD_ID(i)) return 1;                                   /* so are the FX balance (core.h P_FXM, P_WET, P_WMIX): the sound's own DLY and REV are inert in BALANCE */
+#endif
 #endif
     return i == P_LEVEL || i == P_PAN || i == P_MUTE || (i >= P_AMODE && i <= P_SGATE) ||
            (i >= P_SLCR && i <= P_SLDEPTH) || i == P_CHRD || i == P_VOIC || i == P_LATCH || i == P_SQNT ||
@@ -1894,10 +2002,16 @@ static void track_defaults(track_t *t)
     track_defaults_steps(t);
 }
 
-/* switch engine (its defaults + first preset) and say so */
+#if CARAVEL_UX_LAYERS
+static int uxl_head_names_sound(void);               /* ui_uxl.c: the header already names engine and preset */
+#endif
+/* switch engine (its defaults + first preset) and say so (not where the header names the sound: the message covered it for its time) */
 static void select_engine(uint32_t e)
 {
     set_engine(e);
+#if CARAVEL_UX_LAYERS
+    if (!uxl_head_names_sound())
+#endif
     ui_say("ENGINE ", ENGINES[TSEL->eng_req]->name);
     ui.force = 1;
 }

@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# Help with Caravel 1.0
+# Help with Caravel 2.0
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** Check view, track, level and routing first. WAIT may mean CHORD EXT needs a source chord; FULL keeps the old loop.
 
@@ -21,7 +21,7 @@ Start transport first. Play live panel keys or MIDI input, then tap REC in PLAY.
 
 ## 4. Old project or refused save?
 
-OLD DATA FOUND is expected for pre-1.0 formats. Restore those with their original firmware and matching backup tool, not in 1.0. PROJECT TOO LARGE / NOT SAVED means the compressed performance capsule exceeded its existing 3,328-byte budget; reduce the setup and save again. Keep the previous saved copy until a successful save is confirmed.
+OLD DATA FOUND is expected for pre-1.0 formats. Restore those with their original firmware and matching backup tool, not in Caravel 2.0. PROJECT TOO LARGE / NOT SAVED means the compressed performance capsule exceeded its existing 3,328-byte budget; reduce the setup and save again. Keep the previous saved copy until a successful save is confirmed.
 
 ## 5. Firmware recovery
 

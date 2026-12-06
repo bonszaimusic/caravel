@@ -1,6 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Shared HPM1 validation, capture and restore. Backends provide hp_io. */
 static uint32_t hp_hash(const void*p,uint32_t n){const uint8_t*b=p;uint32_t h=2166136261u;while(n--){h^=*b++;h*=16777619u;}return h;}
+#if CARAVEL_UX_SHARED_PAGES
+static void hp_pair_capture(hp_pair_store_t*p)
+{
+ memset(p,0,sizeof*p);p->on=ep.on;p->a=ep.a;p->b=ep.b;p->motion=ep.motion;p->base=ep.base;
+ for(uint32_t i=0;i<hp.events;i++)if(hp.event[i].track==ep.a&&hp.event[i].control>=6&&ep.on&&hp.pair_valid){p->base=hp.pair_base;p->motion=hp.pair_motion;break;}
+ memcpy(p->lane,ep.lane,sizeof p->lane);
+ for(uint32_t t=0;t<NTRK;t++)for(uint32_t k=0;k<NMSLOT;k++)p->mod[t][k]=trk[t].p[P_M1DST+3*k]==MD_PAIR;
+}
+#else
 static void hp_pair_capture(hp_pair_store_t*p)
 {
  memset(p,0,sizeof*p);p->on=ep.on;p->a=ep.a;p->b=ep.b;p->motion=ep.motion;p->base=ep.base;
@@ -8,6 +17,7 @@ static void hp_pair_capture(hp_pair_store_t*p)
  memcpy(p->lane,ep.lane,sizeof p->lane);
  for(uint32_t t=0;t<NTRK;t++)for(uint32_t k=0;k<NMSLOT;k++)p->mod[t][k]=trk[t].p[P_M1DST+3*k]==MD_PAIR;
 }
+#endif
 static int hp_ref_valid(hp_ref_t r)
 {
 #if CARAVEL_FORMAT2
@@ -55,9 +65,6 @@ static int hp_capsule_ok(const hp_store_t*p)
 }
 static int hp_capture(hp_store_t*p)
 {
-#if HP_SNAPSHOT_STORE
- hp_encode_too_big=0;
-#endif
  memset(p,0,HP_CAPTURE_BYTES);p->magic=HP_MAGIC;p->version=1;p->size=sizeof*p;
  project_capture(&proj_scratch);
 #if CARAVEL_FORMAT2
@@ -153,6 +160,9 @@ static int hp_restore(const hp_store_t*p)
 #endif
 #endif
  perf_irq_restore(irq);hp_dirty=0;ui.force=1;
+#if CARAVEL_FX_ARCH_V2
+ if(hp_fx_has_ambiguous_size())ui_message("STR/SIZE: REMAP TARGETS");
+#endif
 #if HP_SNAPSHOT_STORE
  if(dropped){char m[32];perf_format(m,sizeof m,"%u TARGETS DROPPED",dropped);ui_message(m);}   /* an old project's slot held more than a track's slot can */
 #endif

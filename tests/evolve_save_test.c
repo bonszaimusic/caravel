@@ -60,10 +60,16 @@ int main(void)
         engines++;
         for(uint32_t t=0;t<NTRK;t++){trk[t].eng_req=(uint8_t)e;trk[t].preset=0;}
         render(200);
-        for(uint32_t rt=2u;rt<=3u;rt++){
+        for(uint32_t rt=2u;rt<=
+#if CARAVEL_FX_ARCH_V2
+            4u
+#else
+            3u
+#endif
+            ;rt++){
             song.g[G_RTYPE]=(int16_t)rt;uxl.uset=0;
             uxl_hp_sync();
-            must_save(rt==3u?"sync, STASIS":"sync, HALL",e);
+            must_save(rt==4u?"sync, SHIMMER":rt==3u?"sync, STASIS":"sync, DELAY/HALL",e);
         }
     }
     assert(engines>=6u);

@@ -3,7 +3,7 @@
 
 # CAPTURE: record live notes into four loops
 
-Caravel **1.0.0 candidate** · PLAY layer · RAM-only performance loops.
+Caravel **2.0** · PLAY layer · RAM-only performance loops.
 
 > **In 60 seconds** Start PLAY/transport, play some notes on the panel or via USB/TRS MIDI IN, then tap **REC**. That track now loops what you played. A second REC adds a new live take; tap **SEQ** to pause/resume, or hold SEQ to clear the loop.
 

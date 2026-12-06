@@ -21,6 +21,9 @@ enum { MI_COLOR, MI_STYLE, MI_LARGE, MI_ANIM, MI_LEDS, MI_SCROFF, MI_SCOPE, MI_H
        MI_CPU2,
 #endif
        MI_EXTSTART, MI_PANEL, MI_INFO,
+#if CARAVEL_PROFILE_MENU
+       MI_PLAY_LAYOUT,
+#endif
        MI_ABOUT,
 #if FELUCCA_HOME_PERF
        MI_HPDEFAULT, MI_HPAPPLY, MI_HPEDIT,
@@ -63,6 +66,9 @@ static const char *const MI_NAME[MI_COUNT] = {"COLOR", "STYLE", "LARGE", "ANIM",
                                               "2ND CORE",
 #endif
                                               "EXT START", "CALIBRATION", "INFO",
+#if CARAVEL_PROFILE_MENU
+                                              "PLAY LAYOUT",
+#endif
                                               "ABOUT"
 #if FELUCCA_HOME_PERF
  ,"DEFAULT SET", "APPLY TO TRACK", "EDIT CELLS"
@@ -79,7 +85,12 @@ enum { MTAB_DISPLAY, MTAB_CONTROL, MTAB_AUDIO, MTAB_MIDI, MTAB_SYSTEM, MTAB_VOIC
  MTAB_HP,
 #endif
  MTAB_COUNT };
-#define MTAB_ROWS 8u
+#if CARAVEL_PROFILE_MENU
+#define PL_MENU_ENABLED 1u
+#else
+#define PL_MENU_ENABLED 0u
+#endif
+#define MTAB_ROWS (8u + PL_MENU_ENABLED * FELUCCA_CPU2)
 static const char *const MTAB_NAME[MTAB_COUNT] = {"DISPLAY", "CONTROL", "AUDIO", "MIDI", "SYSTEM", "VOICES"
 #if FELUCCA_HOME_PERF
  ,"HOME"
@@ -111,7 +122,11 @@ static const uint8_t MI_TAB[MI_COUNT] = {
     MTAB_SYSTEM,                                                            /* 2ND CORE (1.6.1) */
 #endif
     MTAB_SYSTEM,                                                             /* EXT START */
-    MTAB_SYSTEM, MTAB_SYSTEM, MTAB_SYSTEM,                                  /* CALIBRATION, INFO (1.2), ABOUT */
+    MTAB_SYSTEM, MTAB_SYSTEM,                                               /* CALIBRATION, INFO (1.2) */
+#if CARAVEL_PROFILE_MENU
+    MTAB_SYSTEM,                                                            /* PLAY LAYOUT */
+#endif
+    MTAB_SYSTEM,                                                            /* ABOUT */
 #if FELUCCA_HOME_PERF
  MTAB_HP, MTAB_HP, MTAB_HP,
 #endif

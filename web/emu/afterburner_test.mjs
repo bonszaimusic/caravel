@@ -4,6 +4,10 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 const { instance } = await WebAssembly.instantiate(fs.readFileSync(process.argv[2] || "build/emu/felucca.wasm"), {});
 const ex = instance.exports;
+if (typeof ex.web_test_afterburner !== "function") {   /* the 2.0 profile (FX V2) builds without AFTERBURNER: afterburner_host / afterburner_ui still test the code */
+  console.log("afterburner wasm: AFTERBURNER is not in this profile, skipped");
+  process.exit(0);
+}
 ex._initialize(); ex.web_nor_erase(); ex.web_boot(); ex.web_test_build();
 const values = () => [0, 1, 2, 3].map(k => ex.web_test_afterburner(k));
 let peak = 0, frames = 0;

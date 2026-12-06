@@ -69,6 +69,10 @@ os.environ.setdefault("CARAVEL_REVERB_MINIMAL", "1")
 # belong to the production profile; any of them can still be switched off with =0 (the 1.1.1 comparison builds do).
 for _feature in ("CARAVEL_STASIS_EXPAND", "CARAVEL_STASIS2", "CARAVEL_STASIS_SCOPE_V6", "CARAVEL_UX_BUILD_FX_PLAY_STYLE"):
     os.environ.setdefault(_feature, "1")
+# Caravel 2.0 UI (owner 2026-12-05): the shared pages, FX V2, the track rails and the page sets belong to the production profile.
+# SHIMMER is off in it (the owner's decision; its cost was ~470 % CPU); =0 on any of them builds the 1.2 UI for comparison.
+for _feature in ("CARAVEL_UX_SHARED_PAGES", "CARAVEL_FX_ARCH_V2", "CARAVEL_SHIMMER_OFF", "CARAVEL_TRACK_RAILS"):
+    os.environ.setdefault(_feature, "1")
 os.environ.setdefault("FELUCCA_SLICE", "0")
 CPU2 = os.environ.get("FELUCCA_CPU2") != "0"
 os.environ.setdefault("CARAVEL_DUALCORE_D1", "1" if CPU2 else "0")
@@ -207,12 +211,26 @@ def ld_regions():
 
 def build_app():
     flags = [*CFLAGS, "-Ifirmware/hal", "-Ifirmware/src", "-Ibuild/gen"]
+    math_libraries = []
+    if os.environ.get("CARAVEL_FX_ARCH_V2") == "1":
+        # FX V2's pitch engine uses the standard single-precision operations.
+        # -mfprev1: the AC79's hardware FPU, as in the SDK's Makefiles; without
+        # it every float operation is a library call and SHIMMER overruns the
+        # audio block several times over. Legacy profiles hold no float code.
+        # The raw pi32v2 driver/linker calls do not supply the target C SDK.
+        flags.append("-mfprev1")
+        if os.environ.get("CARAVEL_SHIMMER_OFF") == "1":
+            flags.append("-DCARAVEL_SHIMMER_OFF=1")
+        sdk = (Path("/opt/jieli") if use_docker() else toolchain()) / "pi32v2"
+        flags += [f"-isystem{sdk / 'include'}"]
+        math_libraries = [str(sdk / "lib" / f"{library}.a")
+                          for library in ("libm", "libc", "libcompiler_rt")]
     # Explicit function attributes in size_fns.py restore DRONE/VA -Os
     # inlining while retaining V4's compact policy elsewhere.
     for flag in ("FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC",
                  "FELUCCA_UART", "FELUCCA_UAC", "FELUCCA_UAC_TONE", "FELUCCA_UAC_48K", "FELUCCA_ICONS", "FELUCCA_SLICE", "FELUCCA_FM4",
                  "FELUCCA_CDC_DEFAULT", "FELUCCA_UAC_AS_FIRST", "FELUCCA_CPU2", "FELUCCA_PAIR_MORPH", "FELUCCA_HOME_PERF", "FELUCCA_PERF_HW", "CARAVEL_DUALCORE_D1", "CARAVEL_REVERB_MINIMAL",
-                 "CARAVEL_ACTION_BANKS", "FELUCCA_RANDOM_MORPH", "CARAVEL_STASIS_EXPAND", "CARAVEL_STASIS2", "CARAVEL_STASIS_SCOPE_V6", "CARAVEL_STASIS_SOURCE_JOIN_EXPERIMENT", "CARAVEL_STASIS_SOURCE_JOIN_LUT_EXPERIMENT", "CARAVEL_AUDIO_RAM", "CARAVEL_ELASTIC_P1", "CARAVEL_ELASTIC_PLAYABLE", "CARAVEL_UX_LAYERS", "CARAVEL_UX_EVOLVE", "CARAVEL_UX_BUILD_FX_PLAY_STYLE", "CARAVEL_SLIM", "CARAVEL_FORMAT2", "CARAVEL_UX_CAPTURE", "CARAVEL_AFTERBURNER"):
+                 "CARAVEL_ACTION_BANKS", "FELUCCA_RANDOM_MORPH", "CARAVEL_STASIS_EXPAND", "CARAVEL_STASIS2", "CARAVEL_STASIS_SCOPE_V6", "CARAVEL_STASIS_SOURCE_JOIN_EXPERIMENT", "CARAVEL_STASIS_SOURCE_JOIN_LUT_EXPERIMENT", "CARAVEL_AUDIO_RAM", "CARAVEL_ELASTIC_P1", "CARAVEL_ELASTIC_PLAYABLE", "CARAVEL_UX_LAYERS", "CARAVEL_UX_EVOLVE", "CARAVEL_UX_BUILD_FX_PLAY_STYLE", "CARAVEL_TRACK_RAILS", "CARAVEL_SLIM", "CARAVEL_FORMAT2", "CARAVEL_UX_CAPTURE", "CARAVEL_AFTERBURNER", "CARAVEL_FX_ARCH_V2", "CARAVEL_UX_SHARED_PAGES"):
         v = os.environ.get(flag)    # unset: the default in firmware/src/felucca.c
         if v in ("0", "1"):
             flags.append(f"-D{flag}={v}")
@@ -251,7 +269,7 @@ def build_app():
             tc("cc", *codeflags, "-c", source_ir, "-o", OUT / "felucca.o")
     elf = OUT / "felucca.elf"
     tc("pi32v2/bin/ld", "-T", FW / "app.ld", OUT / "crt0.o", OUT / "fm1_vec.o", OUT / "fm1_isr.o",
-       *([OUT / "fm1_cpu1.o"] if CPU2 else []), OUT / "felucca.o", "-o", elf)
+       *([OUT / "fm1_cpu1.o"] if CPU2 else []), OUT / "felucca.o", *math_libraries, "-o", elf)
     for sect in ("text.bin", "data.bin", "ramtext.bin", "audiotext.bin", "c1text.bin"):
         (OUT / sect).unlink(missing_ok=True)
     *_, syms, dis, rt = tc_all(("common/bin/objcopy", "-O", "binary", "-j", ".text", elf, OUT / "text.bin"),

@@ -87,15 +87,14 @@ let lit = 0;
 for (let k = 0; k < 27; k++) { d.ex.web_keys(1 << k); d.render(40); if (d.ex.web_lit_keys() & (1 << k)) lit++; d.ex.web_keys(0); d.render(30); }
 check("PLAY: all 27 keys light and play as notes", lit === 27);
 
-// safe preview
+// PRESETS in PLAY: the sound is chosen at once, as in BUILD (owner 2026-12-05: the safe preview with OCT+ / OCT- is gone)
 d.tap("EDIT"); d.settle(); const before = d.screen();
 d.turn("PRESETS", 2);
 const pv = d.screen();
-check("PRESETS in PLAY: a preview, no load (the screen shows it)", !same(pv, before));
-d.tap("OCTDN"); d.settle();
-check("OCT-: cancelled, the screen as before", same(d.screen(), before));
+check("PRESETS in PLAY: the sound is chosen at once (the screen shows it)", !same(pv, before));
+d.tap("OCTDN"); d.settle();                         // (an octave key now: no cancel)
 d.turn("PRESETS", 2); d.tap("OCTUP"); d.settle();
-check("OCT+: the sound loaded (the SOUND view shows other values or names)", !same(d.screen(), before));
+check("PRESETS: the sound stays loaded (the SOUND view shows other values or names)", !same(d.screen(), before));
 
 // the menu: GLO tapped twice, from BUILD only
 d.hold("HOME"); d.release(); d.settle();

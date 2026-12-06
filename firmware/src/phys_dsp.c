@@ -60,7 +60,7 @@
  * the random numbers are xorshift instead of rand(). phys_ref.cpp (host tests) compares the models with
  * the float originals (mode frequencies, decays, levels). */
 
-#define PX_NMODE 12              /* modes of the resonator (DaisySP: 24; the cost is per mode) */
+#define PX_NMODE 10              /* modes of the resonator (DaisySP: 24; 12 before Caravel 2.0 rc2: the cost is per mode) */
 #define PX_LINE 512              /* string delay line, samples (DaisySP: 1024); below its lowest */
 #define PX_LMASK (PX_LINE - 1)   /* pitch (88 Hz) the string runs resampled */
 #define PX_SLINE 128             /* dispersion all-pass line (a quarter, as DaisySP) */
@@ -69,9 +69,15 @@
 
 /* ---------------------------------------------------------------- math --- */
 static inline int32_t px_m(int32_t a, int32_t b, int sh) { return (int32_t)(((int64_t)a * b) >> sh); }
+/* The same product for the per-sample code. The target build is -Os, whose inliner left px_m a call (about 40 of
+ * them per sample and voice in the modal bank and the string, each saving and restoring registers and shifting by
+ * a register instead of an immediate): the loops below use this one, forced inline; the per-block code (cold,
+ * ~100 call sites) keeps px_m and its flash. */
+#define PX_INL static inline __attribute__((always_inline))
+PX_INL int32_t px_mi(int32_t a, int32_t b, int sh) { return (int32_t)(((int64_t)a * b) >> sh); }
 static inline int32_t px_clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-static inline uint32_t px_rand(uint32_t *s)              /* xorshift32 */
+PX_INL uint32_t px_rand(uint32_t *s)                     /* xorshift32 */
 {
     uint32_t x = *s;
     x ^= x << 13;
@@ -201,24 +207,16 @@ static void px_csvf_coef(px_csvf_t *c, uint32_t f, int32_t res, int32_t pre_driv
 }
 
 /* one pass of the double-sampled SVF; returns band */
-static inline void px_csvf_pass(const px_csvf_t *c, px_csvf_st_t *s, int32_t in)
+PX_INL void px_csvf_pass(const px_csvf_t *c, px_csvf_st_t *s, int32_t in)
 {
-    int32_t b = s->band, notch = in - px_m(c->damp, b, 28), high, b3;
-    s->low += px_m(c->freq, b, 30);
+    int32_t b = s->band, notch = in - px_mi(c->damp, b, 28), high, b3;
+    s->low += px_mi(c->freq, b, 30);
     high = notch - s->low;
-    b3 = (int32_t)(((int64_t)px_m(b, b, 20) * b) >> 20);
-    s->band = b + px_m(c->freq, high, 30) - px_m(c->drive, b3, 30);
+    b3 = (int32_t)(((int64_t)px_mi(b, b, 20) * b) >> 20);
+    s->band = b + px_mi(c->freq, high, 30) - px_mi(c->drive, b3, 30);
 }
 
 /* ------------------------------------------------------------- Modal --- */
-typedef struct {
-    int32_t s[PX_NMODE][2];                              /* mode states (s1, s2), Q22 */
-    int32_t e1, e2;                                      /* exciter (ResonatorSvf<1>, low-pass), Q24 */
-    uint32_t rng;
-    int32_t benv;                                        /* MEMB: the pitch bend after a strike, Q16 (1 at it) */
-    uint8_t trig;
-} px_modal_t;
-
 typedef struct { int32_t g, rpg, gh, a; } px_mode_t;    /* px_svf_t + the mode's gain (Q28) */
 typedef struct {                                         /* per block */
     px_mode_t m[PX_NMODE];
@@ -230,6 +228,45 @@ typedef struct {                                         /* per block */
     int32_t dust_gain;                                   /* (4 - 3 dust_f) accent bow, Q16 */
     int32_t dust_dc;                                     /* its mean, Q20 (taken off the aux) */
 } px_modal_blk_t;
+#define PX_CK 8                                          /* words of a block-coefficient cache key */
+typedef struct {
+    int32_t s[PX_NMODE][2];                              /* mode states (s1, s2), Q22 */
+    int32_t e1, e2;                                      /* exciter (ResonatorSvf<1>, low-pass), Q24 */
+    uint32_t rng;
+    int32_t benv;                                        /* MEMB: the pitch bend after a strike, Q16 (1 at it) */
+    px_modal_blk_t cb;                                   /* the last block's coefficients ... */
+    uint32_t ck[PX_CK];                                  /* ... and the arguments they came from (eng_phys.c) */
+    uint8_t cok;
+    uint8_t trig;
+} px_modal_t;
+
+
+/* the cache key as 8 words: compared and stored with plain loops (no library call in the audio path) */
+PX_INL int px_ck_same(const uint32_t *a, const uint32_t *b)
+{
+    uint32_t i, d = 0;
+    for (i = 0; i < PX_CK; i++)
+        d |= a[i] ^ b[i];
+    return !d;
+}
+PX_INL void px_ck_set(uint32_t *a, const uint32_t *b)
+{
+    uint32_t i;
+    for (i = 0; i < PX_CK; i++)
+        a[i] = b[i];
+}
+
+/* the end of a block that needs no new coefficients: the same state clean-up as px_modal_block / px_memb_block */
+static void px_modal_keep(const px_modal_blk_t *B, px_modal_t *M)
+{
+    uint32_t i;
+    for (i = B->n; i < PX_NMODE; i++)
+        M->s[i][0] = M->s[i][1] = 0;
+    for (i = 0; i < B->n; i++) {
+        M->s[i][0] = px_clamp(M->s[i][0], -(1 << 28), 1 << 28);
+        M->s[i][1] = px_clamp(M->s[i][1], -(1 << 28), 1 << 28);
+    }
+}
 
 /* Resonator::CalcStiff, Q16 in and out */
 static int32_t px_stiff(int32_t s)
@@ -420,10 +457,10 @@ static void px_modal_run(const px_modal_blk_t *B, px_modal_t *M, int32_t *out, i
             } else if (!i && B->strike) {
                 in = (int64_t)B->strike << 8;
             }
-            t = (int32_t)((ex.gh * (in - px_m(ex.rpg, e1, 28) - e2)) >> 30);
+            t = (int32_t)((ex.gh * (in - px_mi(ex.rpg, e1, 28) - e2)) >> 30);
             bp = e1 + t;
             e1 = bp + t;
-            t = px_m(ex.g, bp, 28);
+            t = px_mi(ex.g, bp, 28);
             bp = e2 + t;                                 /* lp */
             e2 = bp + t;
             aux[i] = (bp >> 4) - (B->dust_thr ? B->dust_dc : 0);
@@ -442,10 +479,10 @@ static void px_modal_run(const px_modal_blk_t *B, px_modal_t *M, int32_t *out, i
         int32_t (*st)[2] = M->s, xi = x[i];
         for (k = 0; k < nm; k++, c++, st++) {
             int32_t s1 = st[0][0], s2 = st[0][1], t, v;
-            t = px_m(c->gh, xi - px_m(c->rpg, s1, 28) - s2, 30);
+            t = px_mi(c->gh, xi - px_mi(c->rpg, s1, 28) - s2, 30);
             v = s1 + t;
             st[0][0] = v + t;
-            t = px_m(c->g, v, 28);
+            t = px_mi(c->g, v, 28);
             st[0][1] = s2 + t + t;
             acc += (int64_t)c->a * v;
         }
@@ -584,7 +621,7 @@ static __attribute__((noinline)) void px_string_block(px_string_blk_t *B, px_str
     }
 }
 
-static inline int32_t px_hermite(const int32_t *l, uint32_t wp, uint32_t delay)   /* DelayLine::ReadHermite */
+PX_INL int32_t px_hermite(const int32_t *l, uint32_t wp, uint32_t delay)   /* DelayLine::ReadHermite */
 {
     uint32_t t = wp + (delay >> 16);
     int32_t xm1 = l[(t - 1u) & PX_LMASK], x0 = l[t & PX_LMASK], x1 = l[(t + 1u) & PX_LMASK], x2 = l[(t + 2u) & PX_LMASK];
@@ -600,6 +637,11 @@ static void px_string_excite(const px_string_blk_t *B, px_string_t *S, int32_t *
 {
     uint32_t i, bk = S->bk, bend = S->bn + S->bd;
     px_csvf_st_t ex = S->ex;
+    if (!B->dust_thr && bk >= bend && !ex.low && !ex.band) {   /* nothing to excite (a ringing string, most of the time): */
+        for (i = 0; i < n; i++)                          /* the loop below gives zeros and changes no state */
+            aux[i] = 0;
+        return;
+    }
     for (i = 0; i < n; i++) {
         int32_t in = 0, x = 0;
         if (B->dust_thr) {
@@ -645,33 +687,36 @@ static void px_string_run(const px_string_blk_t *B, px_string_t *S, const int32_
             uint32_t dl = (uint32_t)(((uint64_t)B->delay * (uint32_t)B->comp) >> 30);
             int32_t s;
             src -= 1u << 30;
+            uint32_t herm = 1;                           /* one read of the line through px_hermite (below) */
             if (!B->curved) {
                 int32_t nz = (int32_t)(px_rand(&rs) >> 12) - (1 << 19);   /* rand - 0.5 */
-                disp += px_m(B->noise_flt, nz - disp, 30);
-                dl = (uint32_t)(((uint64_t)dl * (uint32_t)((1 << 30) + px_m(disp, B->noise_amt, 20))) >> 30);
+                disp += px_mi(B->noise_flt, nz - disp, 30);
+                dl = (uint32_t)(((uint64_t)dl * (uint32_t)((1 << 30) + px_mi(disp, B->noise_amt, 20))) >> 30);
                 {
                     uint32_t ap = (uint32_t)(((uint64_t)dl * (uint32_t)B->m_ap) >> 30);
                     uint32_t mn = (uint32_t)(((uint64_t)dl * (uint32_t)B->m_main) >> 30);
                     if (ap >= 4u << 16 && mn >= 4u << 16) {
                         uint32_t t = wp + (mn >> 16);
                         int32_t a = S->line[t & PX_LMASK], bb = S->line[(t + 1u) & PX_LMASK], rd, w;
-                        s = a + px_m(bb - a, (int32_t)(mn & 0xFFFF), 16);
+                        s = a + px_mi(bb - a, (int32_t)(mn & 0xFFFF), 16);
                         rd = S->sline[(swp + (ap >> 16)) & PX_SMASK];   /* DelayLine::Allpass */
-                        w = s + px_m(B->ap_gain, rd, 30);
+                        w = s + px_mi(B->ap_gain, rd, 30);
                         S->sline[swp] = w;
                         swp = (swp - 1u) & PX_SMASK;
-                        s = rd - px_m(w, B->ap_gain, 30);
-                    } else {
-                        s = px_hermite(S->line, wp, dl);
+                        s = rd - px_mi(w, B->ap_gain, 30);
+                        herm = 0;
                     }
                 }
             } else {
-                int32_t val, as;
-                dl = (uint32_t)(((uint64_t)dl * (uint32_t)((1 << 30) - px_m(bridge, B->curving, 20))) >> 30);
+                dl = (uint32_t)(((uint64_t)dl * (uint32_t)((1 << 30) - px_mi(bridge, B->curving, 20))) >> 30);
+            }
+            if (herm) {
                 s = px_hermite(S->line, wp, dl);
-                as = s < 0 ? -s : s;
-                val = as - 26214;                        /* |s| - 0.025 */
-                bridge = val > 0 ? (s > 0 ? 2 * val : -3 * val) : 0;
+                if (B->curved) {
+                    int32_t val, as = s < 0 ? -s : s;
+                    val = as - 26214;                    /* |s| - 0.025 */
+                    bridge = val > 0 ? (s > 0 ? 2 * val : -3 * val) : 0;
+                }
             }
             s = px_clamp(s + ein, -20 * PX_ONE, 20 * PX_ONE);
             ein = 0;
@@ -684,7 +729,7 @@ static void px_string_run(const px_string_blk_t *B, px_string_t *S, const int32_
                 s = y;
             }
             {   /* OnePole low-pass */
-                int32_t v = px_m(B->G, s - lp, 30);
+                int32_t v = px_mi(B->G, s - lp, 30);
                 s = lp + v;
                 lp = s + v;
             }
@@ -693,7 +738,7 @@ static void px_string_run(const px_string_blk_t *B, px_string_t *S, const int32_
             o1 = o0;
             o0 = s;
         }
-        out[i] = o1 + px_m(o0 - o1, (int32_t)src, 30);            /* CrossFade, linear */
+        out[i] = o1 + px_mi(o0 - o1, (int32_t)src, 30);            /* CrossFade, linear */
     }
     S->wp = wp;
     S->swp = swp;

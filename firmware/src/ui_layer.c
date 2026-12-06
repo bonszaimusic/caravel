@@ -70,9 +70,9 @@ static const layer_t LAYERS[LAYER_N] = {
 };
 static const uint8_t LY_KC[LAYER_N] = {0, KC_FX, KC_GLO, KC_SCL, KC_EDIT, KC_SEQ, KC_REC};
 /* SCL's knobs: the key and its chord (cur_page() while the layer edits or draws them: page_over) */
-static const page_t LY_SCL = {"SCL", FAM_SCL, SC_TRACK, GR_SCALE, {P_ROOT, P_SCALE, P_CHRD, P_VOIC}};
+static const page_t LY_SCL = {"SCL", FAM_SCL, SC_TRACK, GR_SCALE, {P_ROOT, P_SCALE, P_CHRD, P_VOIC} UXL_PAGE_TAG(UXL_PAGE_NONE)};
 /* SEQ TOOLS' knobs: LEN DIV SWING GATE (the length the tools work in; up to 1.1.5 the PATTERN page's) */
-static const page_t LY_SEQ = {"PATTERN", FAM_SEQ, SC_TRACK, GR_STEPS, {P_SLEN, P_SDIV, P_SSWING, P_SGATE}};
+static const page_t LY_SEQ = {"PATTERN", FAM_SEQ, SC_TRACK, GR_STEPS, {P_SLEN, P_SDIV, P_SSWING, P_SGATE} UXL_PAGE_TAG(UXL_PAGE_NONE)};
 static const page_t *ly_page(uint32_t l) { return l == LAYER_SCL ? &LY_SCL : l == LAYER_SEQ ? &LY_SEQ : 0; }
 #define LY_OPEN 2u                     /* ui.ly_t0: the map opened (no tap any more) */
 #define LY_COMBO 4u                    /* .. by a combo */
@@ -102,6 +102,9 @@ static struct {
     uint32_t eqh;                      /* EDIT: the keys (bits 0..26) of the HOLD quick actions held */
     int16_t v[9];                      /* the values when it opened: GLO mutes, levels, BPM; SCL ROOT..TRN, CHRD VOIC;
                                         * SEQ LEN DIV SWING GATE; REC the settings (ui_rec_prefs) */
+#if CARAVEL_UX_LAYERS
+    uint8_t scl_mode, scl_root, scl_scale, scl_edited; /* SEL: raw shared key at opening, edited by this layer */
+#endif
     uint32_t solo;                     /* GLO: the keys held that solo */
     uint32_t fill;                     /* GLO: the keys held that FILL (E4; 1.5.5) */
     uint32_t tap[4];                   /* GLO TAP: the last taps (fm1_ms) */
@@ -136,6 +139,57 @@ static int layer_set_open(void)                 /* (FX LATCH: FX is one too, OCT
 }
 static uint32_t layer_held(void) { return ui.ly && ly_down(ui.ly) && layer_allowed(); }
 
+/* Owner-approved SET chord: suppress both OCT edges before KEEP, modal or octave handling. */
+static uint32_t oct_cancel_set_chord(uint32_t pressed)
+{
+    uint32_t both = (1u << panel.btn[B_OCTDN]) | (1u << panel.btn[B_OCTUP]);
+    if ((fm1_in.buttons & both) == both && (lys.oct || (layer_set_open() && (pressed & both)))) {
+        lys.oct = 3u;                                    /* retain the snapshot until BOTH keys are up */
+        (void)oct_taps(0, 0);                            /* latch release suppression before other OCT consumers */
+        if (eu.on && lys.l == LAYER_SEQ) {                /* never implicitly apply an abandoned EUCLID preview */
+            eu_close(&trk[lys.trk % NTRK], 0);
+            ui_message("EUCLID CANCELLED");
+            ui.force = 1;
+        }
+        pressed &= ~both;
+    }
+    return pressed;
+}
+
+/* Both OCT arriving while a SET layer is still arming (its button in this pass, or down and not open yet) belong to
+ * that layer, which layer_oct_open opens later in the pass: no momentary KEEP for them. */
+static int oct_chord_arming(uint32_t pressed)
+{
+    uint32_t both = (1u << panel.btn[B_OCTDN]) | (1u << panel.btn[B_OCTUP]), l = ui.ly;
+    if ((fm1_in.buttons & both) != both || !(pressed & both) || lys.oct || !layer_allowed())
+        return 0;
+    if (!l) {
+        for (l = LAYER_FX; l < LAYER_N; l++)            /* (the one layer_arm will take) */
+            if ((pressed & ly_bit(l)) && !uxl_layer_blocked(l))
+                break;
+        if (l == LAYER_N)
+            return 0;
+    } else if ((ui.ly_t0 & (LY_OPEN | LY_DEAD)) || !layer_held())
+        return 0;
+    return LAYERS[l].kind == LK_SET || (l == LAYER_FX && perf_latch_on);
+}
+
+/* Pending OCT owns the previous snapshot, not a competing layer's keys.
+ * Only actually eligible layers are deferred (PLAY's plain buttons stay plain).
+ * After OCT resolves, a deferred button must be released before a fresh gesture. */
+static uint32_t layer_oct_deferred(void)
+{
+    uint32_t l, m = 0;
+    if (!layer_allowed())
+        return 0;
+    if (!lys.oct && !kb_oct_mask)
+        return 0;
+    for (l = LAYER_FX; l < LAYER_N; l++)
+        if (l != ui.ly && !uxl_layer_blocked(l))
+            m |= ly_bit(l);
+    return lys.oct ? m : m & kb_oct_mask & fm1_in.buttons;
+}
+
 /* each pass, before the keys: what the ISR (seq.c keyboard_block) gives to a layer. Armed: its button; none
  * armed: any layer button not already down (one pressed meanwhile is armed below; one held over from before
  * is ignored, its keys stay notes); armed but dead (pressed under a dialog, a menu or NAME that has closed
@@ -144,6 +198,7 @@ static void layer_masks(void)
 {
     uint32_t m = !layer_allowed() || (ui.ly && (ui.ly_t0 & LY_DEAD)) ? 0u
                : ui.ly ? ly_bit(ui.ly) : layer_bits() & ~fm1_in.buttons;
+    kb_oct_mask = layer_oct_deferred();
     kb_mask = m;
     perf_mask = m & ly_bit(LAYER_FX);
     kb_lock = (uint8_t)(m && ui.lock ? 1u | (ui.lock == LAYER_FX ? 2u : 0u) : 0u);   /* (no button held: the ISR's) */
@@ -153,7 +208,7 @@ static void layer_masks(void)
 static void layer_arm(uint32_t pressed, uint32_t now)
 {
     uint32_t l;
-    if (ui.ly)
+    if (ui.ly || lys.oct)                              /* a pending SET tap still owns the opening snapshot */
         return;
     for (l = LAYER_FX; l < LAYER_N; l++)
         if ((pressed & ly_bit(l)) && !uxl_layer_blocked(l)) {   /* (PLAY: EDIT, SEQ, REC are plain buttons: uxl_poll; a key beside them stays a note) */
@@ -170,6 +225,13 @@ static void layer_arm(uint32_t pressed, uint32_t now)
  * opened, or a combo: KNOB 1..4 quiet for a while (#39: the knob still turning is not the page's) */
 static void layer_let_go(uint32_t quiet)
 {
+    /* OCT belongs to the SET layer from its press until its release. If the
+     * layer goes first, retain the snapshot and defer implicit EUCLID apply
+     * (and other close effects) until layer_oct has resolved the tap. */
+    if (lys.oct) {
+        ui.lock = 0;
+        return;
+    }
     if (eu.on)                                          /* (SEQ TOOLS: an open EUCLID is applied) */
         eu_close(&trk[lys.trk % NTRK], 1);
 #if CARAVEL_UX_EVOLVE
@@ -259,6 +321,14 @@ static void layer_opened(uint32_t l)
     lys.trk = song.sel;
     lys.loaded = 0;
     lys.cook = 0;
+#if CARAVEL_UX_LAYERS
+    if (l == LAYER_SCL) {
+        lys.scl_mode = harmony_key_mode;
+        lys.scl_root = harmony_key_root;
+        lys.scl_scale = harmony_key_scale;
+        lys.scl_edited = 0;
+    }
+#endif
     if (l == LAYER_SEQ || l == LAYER_REC) {             /* the track as it is now (OCT-) */
         memcpy(tl_open.step, TSEL->step, sizeof tl_open.step);
         motion_snapshot_track(TSEL, &tl_open.mo);
@@ -320,7 +390,7 @@ static int layer_knobs_quiet(void)
 /* the map shows while the button is held open, and after it while its keys are still held */
 static void layer_show(void)
 {
-    uint32_t show = layer_allowed() ? (layer_open() ? layer_open() : kb_layer ? ui.layer : 0u) : 0u;
+    uint32_t show = layer_allowed() ? (layer_open() ? layer_open() : (kb_layer & ~kb_oct_silent) ? ui.layer : 0u) : 0u;
     if (show != ui.layer) {
         ui.layer = (uint8_t)show;
         ui.force = 1;
@@ -528,7 +598,7 @@ static void fx_map_sync(void)
 /* the white key PRESETS assigns: the last pressed in the FX layer, while still held (+ 1; 0 none) */
 static uint32_t fx_key_held(void)
 {
-    return lys.fxk && ui.ly == LAYER_FX && ((kb_layer >> (lys.fxk - 1u)) & 1u) ? lys.fxk : 0u;
+    return lys.fxk && ui.ly == LAYER_FX && (((kb_layer & ~kb_oct_silent) >> (lys.fxk - 1u)) & 1u) ? lys.fxk : 0u;
 }
 /* "B4 FLANGER": white key k's note (F3 .. G5) and effect e */
 static void fx_say(uint32_t k, uint32_t e, const char *tail)
@@ -634,7 +704,7 @@ static void eqa_key(uint32_t k, uint32_t p)
 /* each pass: the HOLD actions whose keys were let go */
 static void eqa_release(void)
 {
-    uint32_t r = lys.eqh & ~kb_layer, k;
+    uint32_t r = lys.eqh & ~(kb_layer & ~kb_oct_silent), k;
     const eqa_t *a;
     lys.eqh &= ~r;
     for (k = 0; r && k < 27u; k++)
@@ -687,6 +757,9 @@ static void layer_key(uint32_t l, uint32_t k)
         }
     } else if (l == LAYER_SCL) {
         if (UXL_PLAY && !harm_has_key(TSEL)) {          /* a bus / EXT track: the key is the HARMONY key */
+#if CARAVEL_UX_LAYERS
+            lys.scl_edited = 1;
+#endif
             harmony_key_root = (uint8_t)((k + 5u) % 12u);
             harmony_key_scale = (uint8_t)harmony_key_scale_eff();
             harmony_key_mode = 1u;
@@ -726,8 +799,8 @@ static void layer_keys(uint32_t keys)
             layer_key(l, k);
     if (lys.eqh)
         eqa_release();
-    lys.solo &= kb_layer;
-    lys.fill &= kb_layer;
+    lys.solo &= kb_layer & ~kb_oct_silent;
+    lys.fill &= kb_layer & ~kb_oct_silent;
     if (seq_fill != (lys.fill != 0u)) {                 /* (1.5.5: the steps' FILL / !FILL from the next step) */
         seq_fill = (uint8_t)(lys.fill != 0u);
         ui.force = 1;
@@ -777,6 +850,10 @@ static void layer_knob(uint32_t k, int32_t s)
         ui.home = 0;
         ui.page = (uint8_t)page_first(LAYERS[l].fam);
         page_over = ly_page(l);
+#if CARAVEL_UX_LAYERS
+        if (l == LAYER_SCL && k < 2u && s && UXL_PLAY && !harm_has_key(TSEL))
+            lys.scl_edited = 1;
+#endif
         edit_param(k, s);
         page_over = 0;
         ui.home = h;
@@ -849,7 +926,8 @@ static uint32_t layer_oct(uint32_t pressed, uint32_t oct)
     uint32_t dn = panel.btn[B_OCTDN], up = panel.btn[B_OCTUP], k, j, mine;
     if (layer_set_open())
         lys.oct |= (uint8_t)(((pressed >> dn) & 1u) | ((pressed >> up) & 1u) << 1);
-    mine = oct & lys.oct;
+    const uint32_t owned = oct & lys.oct;
+    mine = owned;
     if ((mine & 3u) && eu.on && lys.l == LAYER_SEQ) {   /* EUCLID open: OCT+ applies, OCT- cancels (only that) */
         eu_close(&trk[lys.trk % NTRK], mine & 2u);
         ui_message(mine & 2u ? "EUCLID APPLIED" : "EUCLID CANCELLED");
@@ -857,7 +935,10 @@ static uint32_t layer_oct(uint32_t pressed, uint32_t oct)
         mine = 0;
     }
     if (mine & 2u) {                                    /* OCT+ let go: SCL puts its scale on all, GLO arms the bar reset */
-        if (lys.l == LAYER_SCL && (ui.home || cur_page()->graph != GR_HARMONY))
+        /* ALL copies the OPENING track (lys.trk), so a shared-key track (a bus / EXT track: its ROOT, SCALE, QUANT are hidden stored
+         * values) is no source, also when SEL was let go and ALGO has moved the selection to a local-key track meanwhile */
+        if (lys.l == LAYER_SCL && !(UXL_PLAY && (!harm_has_key(TSEL) || !harm_has_key(&trk[lys.trk % NTRK]))) &&
+            (ui.home || cur_page()->graph != GR_HARMONY))
             ly_scale_all();                            /* HOME keeps SCALE TO ALL; visible HARMONY has no combo */
         else if (lys.l == LAYER_GLO)
             ly_bar_reset();
@@ -866,7 +947,7 @@ static uint32_t layer_oct(uint32_t pressed, uint32_t oct)
     if (mine & 1u) {                                    /* OCT-: back to when it opened */
         if (lys.l == LAYER_FX) {                        /* FX ALL OFF: clear this track's FILTER and the live FX macros */
             perf_latched = 0;
-            TSEL->p[P_FILT] = 0;                        /* E77: OCT- explicitly resets FILTER; never other tracks */
+            trk[lys.trk % NTRK].p[P_FILT] = 0;          /* E77: OCT- resets the opening track's FILTER; never other tracks */
             perf_k[1] = perf_k[2] = perf_k[3] = 0;
             ui_message("FX ALL OFF");
         } else if (lys.l == LAYER_EDIT) {
@@ -922,11 +1003,19 @@ static uint32_t layer_oct(uint32_t pressed, uint32_t oct)
                     }
                 }
             lys.v[6] = lys.v[7] = lys.v[8] = 0;
+#if CARAVEL_UX_LAYERS
+            if (lys.l == LAYER_SCL && lys.scl_edited) {
+                harmony_key_root = lys.scl_root;
+                harmony_key_scale = lys.scl_scale;
+                harmony_key_mode = lys.scl_mode;
+                lys.scl_edited = 0;
+            }
+#endif
             ui_message("SCALE PUT BACK");
         }
     }
     lys.oct &= (uint8_t)(((fm1_in.buttons >> dn) & 1u) | ((fm1_in.buttons >> up) & 1u) << 1);
-    return oct & ~mine;
+    return oct & ~owned;                                /* dispatch may change mine, never release ownership */
 }
 
 /* --------------------------------------------------------- the LEDs --- */
@@ -1688,6 +1777,17 @@ static void uxl_layer_body_more(uint32_t l)
     cv_blit(0, 148);
 }
 #endif
+#if CARAVEL_UX_LAYERS && CARAVEL_STASIS2
+/* The actual keyboard cells own FRZ/NEW/REL and the only progress
+ * indication. Footer supplies only the gesture duration and notices. */
+static void uxl_stasis_hold_footer(void)
+{
+    const char *close=layer_locked()?"TAP KEY: CLOSE":"RELEASE KEY: PLAY";
+    cv_text(4,0,&AF_S,"NEW 0.8s",T_TEXT);
+    cv_text(236-text_w(&AF_S,close),0,&AF_S,close,T_TEXT);
+    if(ui.msg_t)cv_free_text(4,19,&AF_S,ui.msg,T_TEXT,T_BG,232);
+}
+#endif
 static void draw_layer(void)
 {
     uint32_t l = ui.layer % LAYER_N, sig = l * 7919u + ux.gen * 977u;
@@ -1757,6 +1857,12 @@ uxl_foot:
 #endif
             l==LAYER_GLO ? "KEYS MUTE/SOLO  PLAY RESTART" : "D5 PREV E5 NEXT F5 HOLD G5 RESET";
         cv_begin(240,H_FOOT,T_BG);cv_bg=T_BG;
+#if CARAVEL_STASIS2
+        if(l==LAYER_FX&&song.g[G_RTYPE]==3u){
+            uxl_stasis_hold_footer();
+            cv_blit(0,Y_FOOT);ui.foot_sig=0;return;
+        }
+#endif
         cv_free_text(4,0,&AF_S,ui.msg_t?ui.msg:hint,T_TEXT,T_BG,232);
         cv_text(4,19,&AF_S,layer_locked()?"TAP KEY: CLOSE":"RELEASE KEY: PLAY",T_MID);
         cv_blit(0,Y_FOOT);ui.foot_sig=0;return;

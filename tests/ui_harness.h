@@ -130,6 +130,10 @@ static int st_erase(uint32_t off){(void)off;return -1;}
 #include "../firmware/src/upreset.c"
 #include "../firmware/src/project.c"
 static uint32_t flash_ok; /* this fixture intentionally has no flash device */
+#if FELUCCA_PERF_HW && !defined(UI_HARNESS_OWN_HP_HW)   /* a fixture may bring its own (stricter) storage stubs */
+static int hp_hw_old(uint32_t slot) { (void)slot; return 0; }
+static int hp_hw_erase_old(uint32_t slot) { (void)slot; return 1; }
+#endif
 #include "../firmware/src/ui_f2.c"
 
 static int check(const char *what, int ok)

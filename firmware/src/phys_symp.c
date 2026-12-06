@@ -117,7 +117,7 @@ static __attribute__((noinline)) void px_symp_run(px_symp_t *Y, const int32_t *i
         n = 32u;
     m = n >> 1;
     for (i = 0; i < m; i++) {                            /* their input: the string, a pair summed, less its DC */
-        int32_t v = px_m(in[2 * i] + in[2 * i + 1], B->cin, 16);   /* (~10 Hz), Q12 */
+        int32_t v = px_mi(in[2 * i] + in[2 * i + 1], B->cin, 16);   /* (~10 Hz), Q12 */
         int64_t a = (int64_t)1070617000 * dcy + dce;
         dcy = v - dcx + (int32_t)(a >> 30);
         dce = (int32_t)(a & 0x3FFFFFFF);

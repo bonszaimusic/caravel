@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# Snapshots, Random Morph and Journey in Caravel 1.0
+# Snapshots, Random Morph and Journey in Caravel 2.0
 
 In PLAY tap LFO to choose MOVE, then browse RANDOM or JOURNEY. Hold LFO and use D5/E5/F5/G5 for the four displayed verbs. Each track owns four snapshot slots containing up to 32 eligible targets from its own performance set. A snapshot is not an entire sound-engine or project replacement.
 

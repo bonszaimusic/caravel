@@ -3,7 +3,7 @@
 
 # ELASTIC: first steps
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** Choose MOVE / ELASTIC, arm one intended target and begin with a small RANGE.
 

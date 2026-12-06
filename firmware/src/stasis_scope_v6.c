@@ -20,6 +20,9 @@ typedef struct {
     uint8_t has_region, has_feet, rev, foot_d, str_th, motn_amt, motn_pos, hot;
 #if CARAVEL_UX_BUILD_FX_PLAY_STYLE
     uint8_t feed, hall, dry, send, rsend, layer, pgm, source_state, chorus, blocked;
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
+    uint8_t compact_kind;
+#endif
 #endif
     uint16_t reg_a0, reg_a1, foot_a[2];
 } stviz_view_t;
@@ -46,6 +49,21 @@ static uint8_t stviz_build_fx(void)
 #endif
 static uint8_t stviz_enabled(void)
 {
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && !FELUCCA_FM4
+    /* SENDS is now a shared schematic, not a scope surface. The partial
+     * scope tick must never overpaint the new body between full frames. */
+    if(uxl.play&&uxl.area==UXL_SPACE&&uxl_group_now()==0u)return 0u;
+#if FXA_SHM_PAGES
+    if(uxl.play&&uxl.area==UXL_SPACE&&uxl_group_now()==4u)return 0u;
+    if(!uxl.play&&!ui.home&&fx_arch_ui_page(cur_page())==4u)return 0u;
+#if defined(CARAVEL_SHIMMER_OFF) && CARAVEL_SHIMMER_OFF
+    /* SPACE PLAY B: FILTER (group 1) is a full-width fader page; the partial
+     * scope tick must not paint the PCM ring over its K2/K3 faders. */
+    if(uxl.play&&uxl.area==UXL_SPACE&&uxl_group_now()==1u)return 0u;
+#endif
+#endif
+    if(!uxl.play&&!ui.home&&cur_page()->graph==GR_FX)return 0u;
+#endif
     return (uint8_t)((stasis_scope_show(uxl.play,uxl.area==UXL_SPACE,
                            uxl_group_now(),(uint32_t)song.g[G_RTYPE])
 #if CARAVEL_UX_BUILD_FX_PLAY_STYLE
@@ -146,6 +164,15 @@ static uint8_t stviz_snapshot(stviz_view_t *v)
     /* Snapshot the state once, so the two full halves and all strips agree. */
     v->source_state=uxl_stasis_source_state();
     v->blocked=(uint8_t)uxl_path_gate_sig();
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
+    if(stviz_build_fx()){
+        uint32_t kind=stasis_build_kind(cur_page());
+        v->compact_kind=kind==SB_REGION?1u:kind==SB_TEXTURE?2u:kind==SB_SETUP?3u:0u;
+    }else if(uxl.play&&uxl.area==UXL_SPACE){
+        uint32_t group=uxl_group_now();
+        v->compact_kind=group==3u?1u:group==2u?2u:0u;
+    }
+#endif
 #endif
     g=ST_GRAIN_BASE<<(v->gr>3u?3u:v->gr);
     half=g>>1u;
@@ -200,16 +227,22 @@ static uint8_t stviz_snapshot(stviz_view_t *v)
     return (uint8_t)((uint32_t)(w_after-w)<=2048u);
 }
 /* Real REGION length / POS in seconds, from captured frames and the record factor (44.1 kHz). */
-static void stviz_fmt_region_sec(char *b,uint32_t cap,uint32_t length)
+static void stviz_fmt_region_frames(char *b,uint32_t cap,uint32_t frames,
+                                    uint32_t quality,uint32_t available)
 {
-    uint32_t frames,f=1u<<(st.active_quality>2u?2u:st.active_quality),t10;
-    if(st.region_status<STREG_FIT || !st.region_length){ str_cpy(b,"--",cap); return; }
-    frames=length?st.region_length:st.region_young;
+    uint32_t f=1u<<(quality>2u?2u:quality),t10;
+    if(!available){str_cpy(b,"--",cap);return;}
     t10=(frames*f*10u+22050u)/44100u;
+    if(frames&&!t10){str_cpy(b,"<0.1s",cap);return;}
     fmt_int(b,(int32_t)(t10/10u));
     str_cpy(b+str_len(b),".",cap-str_len(b));
-    { char d[2]={(char)('0'+t10%10u),0}; str_cpy(b+str_len(b),d,cap-str_len(b)); }
+    {char d[2]={(char)('0'+t10%10u),0};str_cpy(b+str_len(b),d,cap-str_len(b));}
     str_cpy(b+str_len(b),"s",cap-str_len(b));
+}
+static void stviz_fmt_region_sec(char *b,uint32_t cap,uint32_t length)
+{
+    stviz_fmt_region_frames(b,cap,length?st.region_length:st.region_young,st.active_quality,
+                            st.region_status>=STREG_FIT&&st.region_length);
 }
 /* Exact same drawing code on 240x120 full paint and 8-row local strips.
  * ox/oy are the strip's screen origin; cv_oy already shifts the full screen
@@ -553,7 +586,11 @@ static void stviz_paint(const stviz_view_t *v,int32_t ox,int32_t oy)
     if(v->hot==STVIZ_HOT_FEED || v->hot==STVIZ_HOT_HALL || v->hot==STVIZ_HOT_DRY || v->hot==STVIZ_HOT_SEND) {
         /* Keep the source state above the setting; avoid text overlap. */
         stviz_setting(v,ox,oy);
-    } else if(v->hot==STVIZ_HOT_TONE) {
+    } else if(v->hot==STVIZ_HOT_TONE
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
+              &&v->compact_kind!=2u
+#endif
+              ) {
         /* Explicit five-step setting glyph instead of recolouring every
          * PCM bin with the focus colour. Actual bin lengths stay untouched. */
         cv_text(120-ox-text_w(&AF_S,"TONE")/2,112-oy,&AF_S,"TONE",T_TEXT);
@@ -570,7 +607,12 @@ static void stviz_paint(const stviz_view_t *v,int32_t ox,int32_t oy)
             cv_text(120-ox-text_w(&AF_S,h)/2,123-oy,&AF_S,h,T_TEXT);
         } else
 #endif
-        cv_text(120-ox-text_w(&AF_S,gms)/2,123-oy,&AF_S,gms,T_MID);
+        {
+#if CARAVEL_UX_BUILD_FX_PLAY_STYLE && CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
+            if(!v->compact_kind)
+#endif
+            cv_text(120-ox-text_w(&AF_S,gms)/2,123-oy,&AF_S,gms,T_MID);
+        }
     }
 }
 /* STVIZ_STRIPS non-overlapping 4-row rectangles (stasis_scope_strips.h) that cover every
@@ -598,7 +640,21 @@ static void stviz_tick(void)
         stviz_has_last=0u;stviz_has_time=0u;
         return;
     }
-    if(!stviz_has_last ||
+    /* REGION/TEXTURE compact bodies deliberately show SCOPE WAIT if the first
+     * concurrent snapshot fails. Retry through the existing bounded DMA
+     * gate rather than retaining the wait label until a knob moves. */
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && CARAVEL_UX_BUILD_FX_PLAY_STYLE && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
+    uint8_t retry=(uint8_t)((uxl.play && uxl.area==UXL_SPACE && (uxl_group_now()==3u || uxl_group_now()==2u)) ||
+                    (stviz_build_fx() && (stasis_build_kind(cur_page())==SB_REGION ||
+                                         stasis_build_kind(cur_page())==SB_TEXTURE ||
+                                         stasis_build_kind(cur_page())==SB_SETUP)));
+#endif
+    if(
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && CARAVEL_UX_BUILD_FX_PLAY_STYLE && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
+       (!stviz_has_last && !retry) ||
+#else
+       !stviz_has_last ||
+#endif
 #if CARAVEL_UX_BUILD_FX_PLAY_STYLE
        (stviz_build_fx() ? ui.hot_t : uxl.hot_t) ||
 #else
@@ -607,7 +663,11 @@ static void stviz_tick(void)
        ui.force ||
        !stasis_scope_refresh_due(fm1_ms,stviz_last_ms,stviz_has_time))
         return;
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && CARAVEL_UX_BUILD_FX_PLAY_STYLE && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
+    if(!stviz_snapshot(&next) || (stviz_has_last && !memcmp(&next,&stviz_last,sizeof next)))
+#else
     if(!stviz_snapshot(&next) || !memcmp(&next,&stviz_last,sizeof next))
+#endif
         return;
     /* Nonblocking DMA ownership gate. A busy transfer drops the
      * background visual sample, never spins in the audio/UX critical
@@ -615,5 +675,8 @@ static void stviz_tick(void)
     if(!lcd_scope_ready()) return;
     stviz_partial(&next);
     stviz_last=next;
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE && CARAVEL_UX_BUILD_FX_PLAY_STYLE && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
+    stviz_has_last=1u;
+#endif
     stviz_last_ms=fm1_ms;stviz_has_time=1u;
 }

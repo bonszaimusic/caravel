@@ -3,7 +3,7 @@
 
 # HARMONY and live CHORD EXT
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** On CHORD row two choose HARM or T1–T4, then EXT and OCT. A source supplies harmony; play the follower to hear it.
 

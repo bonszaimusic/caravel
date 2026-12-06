@@ -24,7 +24,8 @@ static void va_lp3_coef(va_lp3_t *f, int32_t cut, int32_t res)
     f->k = clamp(res, 0, 32767) * 28672 / 32767; /* 7.0: below the 3-pole oscillation threshold 8 */
     f->inv = (4096 * 4096) / (4096 + va_q12(f->g3, f->k));
 }
-static inline int32_t va_lp3(const va_lp3_t *f, int32_t in, int32_t z[3])
+/* always_inline: HADES runs it in two sample loops; the -Os target build would make it a call into the flash (XIP) */
+static inline __attribute__((always_inline)) int32_t va_lp3(const va_lp3_t *f, int32_t in, int32_t z[3])
 {
     int32_t s = va_q12(va_q12(z[0], f->g2) + va_q12(z[1], f->g) + z[2], 4096 - f->g);
     /* Compensate the linear DC loss of feedback: bass remains useful while

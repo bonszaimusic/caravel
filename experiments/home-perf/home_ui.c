@@ -12,7 +12,7 @@ static const param_desc_t HP_MDESC[4]={
  {"MAC 1",F_PCT,0,127,0,0,0},{"MAC 2",F_PCT,0,127,0,0,0},
  {"MAC 3",F_PCT,0,127,0,0,0},{"MAC 4",F_PCT,0,127,0,0,0}};
 static const param_desc_t HP_PDESC[4]={
- {"PARTNER",F_INT,1,4,1,0,0},{"PAIR",F_ONOFF,0,1,0,0,0},
+ {"WITH",F_INT,1,4,1,0,0},{"PAIR",F_ONOFF,0,1,0,0,0},
  {"MORPH",F_PCT,0,127,64,0,0},{"MOTION",F_ONOFF,0,1,0,0,0}};
 #if HP_JVN
 static const param_desc_t HP_JDESC[HP_JVN]={
@@ -35,21 +35,55 @@ static const param_desc_t *hp_vdesc(uint32_t id){
 #endif
  return id<HP_VFIRST+4?&HP_MDESC[(id-HP_VFIRST)&3]:&HP_PDESC[(id-HP_VFIRST-4)&3];}
 static param_desc_t HP_FMDESC={"OP VAL",F_INT,0,127,0,0,0};
+#if CARAVEL_FX_ARCH_V2
+/* Old HOME refs carry an ID, not the creative mode at assignment time.
+ * Preserve their exact wire representation but never retarget STR to Hall SIZE.
+ * New Hall SIZE bindings must use an unambiguous typed adapter. */
+static int hp_fx_ambiguous_size(hp_ref_t r)
+{
+ return r.kind==HP_GLOBAL && r.id==G_RSIZE;
+}
+static int hp_fx_has_ambiguous_size(void)
+{
+ for(uint32_t t=0;t<NTRK;t++){
+  for(uint32_t row=0;row<hp.track[t].count&&row<HP_ROWS;row++)
+   for(uint32_t k=0;k<4;k++)if(hp_fx_ambiguous_size(hp.track[t].cell[row][k]))return 1;
+  for(uint32_t c=0;c<4;c++)for(uint32_t k=0;k<4;k++)
+   if(hp_fx_ambiguous_size(hp.macro[t][c].route[k].ref))return 1;
+ }
+ return 0;
+}
+#endif
 static const param_desc_t *hp_desc(hp_ref_t r)
 {
  uint32_t t=hp_owner(r);if(t>=NTRK)return 0;
  if(r.kind==HP_TRACK){uint32_t id=hp_tid(r);return id<P_COUNT&&(r.engine==255||r.engine==trk[t].eng_req)?track_desc(&trk[t],id):0;}
+#if CARAVEL_FX_ARCH_V2
+ if(hp_fx_ambiguous_size(r))return 0;
+#endif
  if(r.kind==HP_GLOBAL)return r.id<G_COUNT?&GP[r.id]:0;
  if(r.kind==HP_LFO2)return lfo2_desc(r.id);
  if(r.kind==HP_MACRO)return r.id<4?&HP_MDESC[r.id]:0;
  if(r.kind==HP_PAIR)return r.id<4?&HP_PDESC[r.id]:0;
  return 0;
 }
+#if CARAVEL_STASIS2 && !FELUCCA_FM4
+/* WET and MIX (core.h P_WET, P_WMIX) as targets of ELASTIC, RANDOM, JOURNEY, INTERACT, the snapshots and the momentary knobs: the first write takes a PARALLEL
+ * track to BALANCE (params.c wd_convert: nothing sounds different), as the first turn of the page's knob does */
+static void hp_wd_prep(uint32_t t,uint32_t id){if(t<NTRK&&WD_AUTO(id))wd_convert(&trk[t]);}
+#else
+#define hp_wd_prep(t,id) ((void)0)
+#endif
 static int32_t hp_get(hp_ref_t r)
 {
  uint32_t t=hp_owner(r);
  if(!hp_desc(r))return 0;
- if(r.kind==HP_TRACK)return trk[t].p[hp_tid(r)];
+ if(r.kind==HP_TRACK){
+#if CARAVEL_STASIS2 && !FELUCCA_FM4
+  if(WD_AUTO(hp_tid(r))&&!wd_on(trk[t].p)){int32_t w,m;wd_view(&trk[t],&w,&m);return hp_tid(r)==P_WET?w:m;}   /* a PARALLEL track: the WET / MIX its mix stands for (params.c wd_view) */
+#endif
+  return trk[t].p[hp_tid(r)];
+ }
  if(r.kind==HP_GLOBAL)return song.g[r.id];
  if(r.kind==HP_LFO2)return lfo2_get(t,r.id);
  if(r.kind==HP_MACRO)return song.playing?hp_macro_live[t][r.id]:hp.macro[t][r.id].base;
@@ -87,15 +121,15 @@ static void hp_set(hp_ref_t r,int32_t value,int capture)
 #if CARAVEL_ELASTIC_P1
  if(capture && r.kind==HP_TRACK)hp_elastic_p1_manual(t,hp_tid(r));
 #endif
- if(r.kind==HP_TRACK){trk[t].p[hp_tid(r)]=value;if(capture)motion_capture(&trk[t],hp_tid(r),value);}
+ if(r.kind==HP_TRACK){hp_wd_prep(t,hp_tid(r));trk[t].p[hp_tid(r)]=value;if(capture)motion_capture(&trk[t],hp_tid(r),value);}
  else if(r.kind==HP_GLOBAL)song.g[r.id]=value;
  else if(r.kind==HP_LFO2)lfo2_set(t,r.id,value);
  else if(r.kind==HP_MACRO)hp_special_set(t,r.id,value,capture);
  else if(r.kind==HP_PAIR){
-  if(r.id==0){if(ep.on)ui_message("UNPAIR TO CHANGE PARTNER");else {int32_t other=value-1;if(other==(int32_t)t)other+=(other>(int32_t)pair_ui_partner[t]?1:-1);if(other>=0&&other<NTRK)pair_ui_partner[t]=other;}}
+  if(r.id==0){if(ep.on)ui_message("UNPAIR TO CHANGE");else {int32_t other=value-1;if(other==(int32_t)t)other+=(other>(int32_t)pair_ui_partner[t]?1:-1);if(other>=0&&other<NTRK)pair_ui_partner[t]=other;}}
   else if(r.id==1){if(value&&!ep.on){if(!pair_enable(t,pair_ui_partner[t]))ui_message(pair_last_reason);}else if(!value&&pair_member(&trk[t]))pair_disable();else if(value&&!pair_member(&trk[t]))ui_message("ONE PAIR: UNPAIR FIRST");}
   else if(pair_member(&trk[t]))hp_special_set(t,4+r.id,value,capture);
-  else ui_message("OPEN PAIR / TURN PAIR ON");
+  else ui_message("TURN PAIR ON FIRST");
  }
  hp_dirty=1;ui.force=1;
 }
@@ -136,12 +170,20 @@ static void hp_midi_touch(uint32_t kind,uint32_t track,uint32_t id)
 }
 static void hp_touch(uint32_t slot)
 {
- const page_t*pg=cur_page();hp_last_valid=0;hp_ref_t r={0};r.track=song.sel;r.engine=255;r.page=ui.page;
+ const page_t*pg=cur_page();hp_last_valid=0;
+#if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES
+ unsigned typed_id=255u;
+ if(fx_arch_ui_desc(pg,slot,&typed_id)||(fx_arch_ui_page(pg)&&!fx_arch_ui_raw_slot(pg,slot)))return; /* no raw HP identity */
+#endif
+ hp_ref_t r={0};r.track=song.sel;r.engine=255;r.page=ui.page;
 #if CARAVEL_AFTERBURNER
  /* Virtual session controls are not offsets into the stored song globals. */
  if(str_eq(pg->title,"AFTER"))return;
 #endif
  #if CARAVEL_STASIS2 && CARAVEL_STASIS_EXPAND && !FELUCCA_FM4
+ #if FXA_SHM_PAGES
+ if(fx_arch_ui_page(pg)==4u&&slot==2u)r=hp_track_ref(song.sel,P_DRY,ui.page);else
+ #endif
  if(stasis_build_kind(pg)){
   uint32_t track,id;
   if(!stasis_build_hp_target(stasis_build_kind(pg),slot,&track,&id))return;
@@ -206,7 +248,11 @@ static hp_ref_t hp_current(uint32_t k){return hp.track[song.sel].cell[hp.track[s
 #endif
 static void hp_turn(uint32_t slot,int32_t steps,int momentary)
 {
- hp_ref_t r=hp_current(slot);const param_desc_t*d=hp_desc(r);if(!d){ui_message(r.kind?"TARGET NOT AVAILABLE":"EMPTY: GLO+HOME TO ADD");return;}
+ hp_ref_t r=hp_current(slot);
+#if CARAVEL_FX_ARCH_V2
+ if(hp_fx_ambiguous_size(r)){ui_message("STR/SIZE: REMAP TARGET");return;}
+#endif
+ const param_desc_t*d=hp_desc(r);if(!d){ui_message(r.kind?"TARGET NOT AVAILABLE":"EMPTY: GLO+HOME TO ADD");return;}
  hp_last=r;hp_last.page=0xFFFF;hp_last_valid=1;hp_last_track=song.sel;
 #if CARAVEL_ELASTIC_P1
  if(!momentary && hp_elastic_p1_turn(r,slot,steps))return;
@@ -216,6 +262,7 @@ static void hp_turn(uint32_t slot,int32_t steps,int momentary)
 #if FELUCCA_RANDOM_MORPH
   hp_rm_disengage(r);
 #endif
+  if(r.kind==HP_TRACK)hp_wd_prep(hp_owner(r),hp_tid(r));
   int16_t*vp=r.kind==HP_TRACK?&trk[hp_owner(r)].p[hp_tid(r)]:&song.g[r.id];uint32_t i;
   for(i=0;i<mom.n&&mom.vp[i]!=vp;i++);if(i==mom.n){if(i==MOM_N){ui_message("MOMENTARY FULL");return;}mom.vp[i]=vp;mom.v[i]=*vp;mom.n++;}
   *vp=param_turn(d,*vp,steps);ui.force=1;return;}
@@ -225,15 +272,43 @@ static void hp_turn(uint32_t slot,int32_t steps,int momentary)
  else if(r.kind==HP_MACRO||r.kind==HP_PAIR)ml_knob(&trk[t],HP_VFIRST+(r.kind==HP_PAIR?4:0)+r.id);
 }
 static uint32_t hp_lock_id(uint32_t k){hp_ref_t r=hp_current(k);uint32_t id=hp_tid(r);return r.kind==HP_TRACK&&hp_owner(r)==song.sel&&hp_desc(r)&&motion_param(id)?id:0xFF;}
+#if CARAVEL_UX_SHARED_PAGES
 static void hp_lock_turn(uint32_t slot,int32_t steps,uint64_t held)
 {
  hp_ref_t r=hp_current(slot);const param_desc_t*d=hp_desc(r);uint32_t id=hp_lock_id(slot);
- if(0){ui_message("STOP SONG TO EDIT LOCKS");return;}if(!d){ui_message("NO LOCKS FOR THIS CONTROL");return;}
+ if(0){ui_message("STOP SONG TO EDIT LOCKS");return;}if(!d){ui_message("NO LOCK FOR THIS KNOB");return;}
  if(id!=0xFF){motion_undo_take(TSEL,0x100|slot);for(uint32_t i=0;i<NSTEP;i++)if((held>>i)&1){int16_t v;if(!motion_lock_get(TSEL,i,id,&v))v=motion_base_value(TSEL,id);motion_set_lock(TSEL,i,id,param_turn(d,v,steps));}motion_undo_done(TSEL);}
- else if((r.kind==HP_MACRO||(r.kind==HP_PAIR&&r.id>=2))&&hp_owner(r)==song.sel){for(uint32_t i=0;i<NSTEP;i++)if((held>>i)&1)hp_event_put(r.kind==HP_PAIR&&ep.on?ep.a:song.sel,i,(r.kind==HP_PAIR?4:0)+r.id,param_turn(d,hp_get(r),steps),1);}
- else ui_message(hp_owner(r)!=song.sel&&r.kind!=HP_GLOBAL?"SELECT TARGET TRACK FOR LOCK":"NO LOCKS FOR THIS CONTROL");
+ else if((r.kind==HP_MACRO||(r.kind==HP_PAIR&&r.id>=2&&pair_member(&trk[song.sel])))&&hp_owner(r)==song.sel){for(uint32_t i=0;i<NSTEP;i++)if((held>>i)&1)hp_event_put(r.kind==HP_PAIR&&ep.on?ep.a:song.sel,i,(r.kind==HP_PAIR?4:0)+r.id,param_turn(d,hp_get(r),steps),1);}
+ else ui_message(hp_owner(r)!=song.sel&&r.kind!=HP_GLOBAL?"SELECT TARGET TRACK FOR LOCK":"NO LOCK FOR THIS KNOB");
  ui.plk_rm&=~held;
 }
+#else
+static void hp_lock_turn(uint32_t slot,int32_t steps,uint64_t held)
+{
+ hp_ref_t r=hp_current(slot);const param_desc_t*d=hp_desc(r);uint32_t id=hp_lock_id(slot);
+ if(0){ui_message("STOP SONG TO EDIT LOCKS");return;}if(!d){ui_message("NO LOCK FOR THIS KNOB");return;}
+ if(id!=0xFF){motion_undo_take(TSEL,0x100|slot);for(uint32_t i=0;i<NSTEP;i++)if((held>>i)&1){int16_t v;if(!motion_lock_get(TSEL,i,id,&v))v=motion_base_value(TSEL,id);motion_set_lock(TSEL,i,id,param_turn(d,v,steps));}motion_undo_done(TSEL);}
+ else if((r.kind==HP_MACRO||(r.kind==HP_PAIR&&r.id>=2))&&hp_owner(r)==song.sel){for(uint32_t i=0;i<NSTEP;i++)if((held>>i)&1)hp_event_put(r.kind==HP_PAIR&&ep.on?ep.a:song.sel,i,(r.kind==HP_PAIR?4:0)+r.id,param_turn(d,hp_get(r),steps),1);}
+ else ui_message(hp_owner(r)!=song.sel&&r.kind!=HP_GLOBAL?"SELECT TARGET TRACK FOR LOCK":"NO LOCK FOR THIS KNOB");
+ ui.plk_rm&=~held;
+}
+#endif
+#if CARAVEL_UX_SHARED_PAGES
+static void hp_motion_step(track_t*t,uint32_t step,uint32_t play)
+{
+ uint32_t tr=trk_index(t);for(uint32_t c=0;c<4;c++){
+ int16_t value=hp.macro[tr][c].base;int best=-1;
+ for(uint32_t i=0;i<hp.events;i++){hp_event_t*e=&hp.event[i];if(e->track==tr&&e->control==c&&!e->lock&&e->step<=step&&(int)e->step>best){best=e->step;value=e->value;}}
+ for(uint32_t i=0;i<hp.events;i++){hp_event_t*e=&hp.event[i];if(e->track==tr&&e->control==c&&e->lock&&play&&e->step==step)value=e->value;}
+ hp_macro_live[tr][c]=value;}
+ if(ep.on&&tr==ep.a){int32_t value[2]={hp.pair_base,hp.pair_motion};int best[2]={-1,-1};uint32_t used=0;
+ for(uint32_t i=0;i<hp.events;i++){hp_event_t*e=&hp.event[i];if(e->track!=tr||e->control<6)continue;used=1;uint32_t c=e->control-6;if(!e->lock&&e->step<=step&&(int)e->step>best[c]){best[c]=e->step;value[c]=c==0?e->value*32767/127:e->value;}}
+ for(uint32_t i=0;i<hp.events;i++){hp_event_t*e=&hp.event[i];if(e->track==tr&&e->control>=6&&e->lock&&play&&e->step==step)value[e->control-6]=e->control==6?e->value*32767/127:e->value;}
+ if(used){ep.base=value[0];ep.motion=!!value[1];}}
+
+}
+static void hp_motion_stop(void){for(uint32_t t=0;t<NTRK;t++)for(uint32_t c=0;c<4;c++)hp_macro_live[t][c]=hp.macro[t][c].base;if(ep.on&&hp.pair_valid){uint32_t used=0;for(uint32_t i=0;i<hp.events;i++)used|=hp.event[i].track==ep.a&&hp.event[i].control>=6;if(used){ep.base=hp.pair_base;ep.motion=hp.pair_motion;}else{hp.pair_base=ep.base;hp.pair_motion=ep.motion;}}}
+#else
 static void hp_motion_step(track_t*t,uint32_t step,uint32_t play)
 {
  uint32_t tr=trk_index(t);for(uint32_t c=0;c<4;c++){
@@ -248,6 +323,7 @@ static void hp_motion_step(track_t*t,uint32_t step,uint32_t play)
 
 }
 static void hp_motion_stop(void){for(uint32_t t=0;t<NTRK;t++)for(uint32_t c=0;c<4;c++)hp_macro_live[t][c]=hp.macro[t][c].base;if(ep.on&&hp.pair_valid){uint32_t used=0;for(uint32_t i=0;i<hp.events;i++)used|=hp.event[i].control>=6;if(used){ep.base=hp.pair_base;ep.motion=hp.pair_motion;}else{hp.pair_base=ep.base;hp.pair_motion=ep.motion;}}}
+#endif
 static void hp_begin(track_t*t)
 {
  uint32_t tr=trk_index(t),count=0,changed=0;int32_t off[HP_MACRO_TARGETS];
@@ -285,7 +361,7 @@ static void hp_source(void)
   if(r.page<NPAGES&&PAGES[r.page].graph==GR_MOD&&hp_tid(r)>=P_M1SRC&&hp_tid(r)<=P_M4AMT)has=1;   /* (the MOD page shifts its ids by its slot at run time) */   /* round 7: a cell stored before LINK and HARMONY joined PAGES[] names a page that moved: only a page that holds the parameter counts */
   if(has&&r.page<NPAGES&&page_visible(r.page)){ui.home=0;ui.page=r.page;page_entered();ui.force=1;return;}}
  uint32_t id=hp_tid(r);for(uint32_t i=0;i<NPAGES;i++)for(uint32_t k=0;k<4;k++)if(PAGES[i].id[k]==id&&page_visible(i)&&((r.kind==HP_GLOBAL)==(PAGES[i].scope==SC_GLOBAL))){ui.home=0;ui.page=i;page_entered();ui.force=1;return;}
- ui_message("OPEN SOURCE VIA ITS BUTTON");
+ ui_message("OPEN IT VIA ITS BUTTON");
 }
 static const char*const HP_ACTION[]={"SOURCE","REMOVE","CELL LEFT","CELL RIGHT","ROW UP","ROW DOWN","ADD ROW","DELETE ROW","UNDO"};
 static void hp_editor_apply(void)
@@ -295,8 +371,8 @@ static void hp_editor_apply(void)
  if(hp_edit_action==8){if(!hp_backup_automation&&hp_backup_track==song.sel){hp_track_t v=*h;*h=hp_edit_backup;hp_edit_backup=v;hp_edit_row=h->active;hp_dirty=1;ui.force=1;ui_message("HOME UNDO / REDO");}else ui_message("NO HOME EDIT TO UNDO");return;}
  if(hp_edit_action==6&&h->count==HP_ROWS){ui_message("HOME FULL: 32 ROWS");return;}
  if(hp_edit_action==1&&!h->cell[r][k].kind){ui_message("CELL ALREADY EMPTY");return;}
- if((hp_edit_action==2&&r*4+k==0)||(hp_edit_action==3&&r*4+k+1==h->count*4)){ui_message("NO CELL IN THIS DIRECTION");return;}
- if((hp_edit_action==4&&r==0)||(hp_edit_action==5&&r+1==h->count)){ui_message("NO ROW IN THIS DIRECTION");return;}
+ if((hp_edit_action==2&&r*4+k==0)||(hp_edit_action==3&&r*4+k+1==h->count*4)){ui_message("NO CELL THAT WAY");return;}
+ if((hp_edit_action==4&&r==0)||(hp_edit_action==5&&r+1==h->count)){ui_message("NO ROW THAT WAY");return;}
  hp_backup_take(song.sel);
  if(hp_edit_action==1)memset(&h->cell[r][k],0,sizeof(hp_ref_t));
  if(hp_edit_action==2||hp_edit_action==3){uint32_t flat=r*4+k,to=clamp((int32_t)flat+(hp_edit_action==2?-1:1),0,h->count*4-1);hp_ref_t v=h->cell[to/4][to%4];h->cell[to/4][to%4]=h->cell[r][k];h->cell[r][k]=v;hp_edit_row=to/4;hp_edit_col=to%4;}
@@ -304,17 +380,21 @@ static void hp_editor_apply(void)
  if(hp_edit_action==6){if(h->count<HP_ROWS){hp_edit_row=h->count++;memset(h->cell[hp_edit_row],0,sizeof h->cell[0]);}else ui_message("HOME FULL");}
  if(hp_edit_action==7){for(uint32_t j=r;j+1<h->count;j++)memcpy(h->cell[j],h->cell[j+1],sizeof h->cell[0]);memset(h->cell[h->count-1],0,sizeof h->cell[0]);if(h->count>1)h->count--;hp_edit_row=clamp(r,0,h->count-1);}
  h->active=hp_edit_row;hp_dirty=1;ui.force=1;
- ui_message("HOME EDITED / UNDO AVAILABLE");
+ ui_message("HOME EDITED / UNDO OK");
 }
+static int hp_route_same(const hp_route_t*a,const hp_route_t*b);
 static void hp_page_knob(uint32_t slot,int32_t steps)
 {
  uint32_t graph=cur_page()->graph;
  if(graph==GR_MACRO){hp_macro_sel=slot;hp_ref_t r={.kind=HP_MACRO,.track=song.sel,.engine=255,.id=slot,.page=ui.page};hp_last=r;hp_last_track=song.sel;hp_last_valid=1;hp_set(r,clamp(hp_get(r)+steps,0,127),1);ml_knob(TSEL,HP_VFIRST+slot);}
- else if(graph==GR_MACROMAP){uint32_t irq=perf_irq_save();hp_macro_t*m=&hp.macro[song.sel][hp_macro_sel];hp_route_t*rt=&m->route[hp_route_sel];
-  if(slot==0)hp_macro_sel=clamp((int32_t)hp_macro_sel+steps,0,3);
+ else if(graph==GR_MACROMAP){hp_macro_t*m=&hp.macro[song.sel][hp_macro_sel];hp_route_t*rt=&m->route[hp_route_sel];
+  if(slot==0)hp_macro_sel=clamp((int32_t)hp_macro_sel+steps,0,3);                /* K1/K2 pick which macro and slot are shown: nothing stored changes, nothing is marked dirty */
   if(slot==1)hp_route_sel=clamp((int32_t)hp_route_sel+steps,0,3);
-  if(slot==2){int32_t id=rt->ref.kind==HP_TRACK?(int32_t)hp_tid(rt->ref):-1,dir=steps>0?1:-1;uint32_t n=steps>0?steps:-steps;while(n--){int32_t candidate=id;while(1){candidate+=dir;if(candidate<0){id=-1;break;}if(candidate>=P_COUNT)break;const param_desc_t*d=track_desc(TSEL,candidate);if(d->fmt!=F_ENUM&&d->fmt!=F_ONOFF&&motion_param(candidate)){id=candidate;break;}}}if(id<0)memset(rt,0,sizeof*rt);else rt->ref=hp_track_ref(song.sel,id,0xFFFF);}
-  if(slot==3)rt->amount=clamp(rt->amount+steps,-64,63);hp_dirty=1;perf_irq_restore(irq);
+  if(slot>=2){uint32_t irq=perf_irq_save();hp_route_t was=*rt;
+   if(slot==2){int32_t id=rt->ref.kind==HP_TRACK?(int32_t)hp_tid(rt->ref):-1,dir=steps>0?1:-1;uint32_t n=steps>0?steps:-steps;while(n--){int32_t candidate=id;while(1){candidate+=dir;if(candidate<0){id=-1;break;}if(candidate>=P_COUNT)break;const param_desc_t*d=track_desc(TSEL,candidate);if(d->fmt!=F_ENUM&&d->fmt!=F_ONOFF&&motion_param(candidate)){id=candidate;break;}}}if(id<0)memset(rt,0,sizeof*rt);else rt->ref=hp_track_ref(song.sel,id,0xFFFF);}
+   if(slot==3)rt->amount=clamp(rt->amount+steps,-64,63);
+   if(!hp_route_same(&was,rt))hp_dirty=1;                                          /* only a stored route that really changed (a turn at an end stop is none) */
+   perf_irq_restore(irq);}
  }else if(graph==GR_HOMEEDIT){hp_editor_sync();if(slot==0)hp_edit_row=clamp((int32_t)hp_edit_row+steps,0,hp.track[song.sel].count-1);if(slot==1)hp_edit_col=clamp((int32_t)hp_edit_col+steps,0,3);if(slot==2)hp_edit_action=clamp((int32_t)hp_edit_action+steps,0,8);if(slot==3){hp_ref_t*r=&hp.track[song.sel].cell[hp_edit_row][hp_edit_col];if(r->kind&&r->kind!=HP_GLOBAL){int32_t owner=r->track==255?4:r->track;owner=clamp(owner+steps,0,4);uint8_t next=owner==4?255:owner;if(r->track!=next){hp_backup_take(song.sel);r->track=next;hp_dirty=1;}}else ui_message(r->kind?"GLOBAL: ALL TRACKS":"EMPTY CELL: ADD VIA GLO+HOME");}}
  ui.force=1;
 }
@@ -325,8 +405,42 @@ static void hp_page_cards(void)
  if(g==GR_MACROMAP){hp_route_t*r=&hp.macro[song.sel][hp_macro_sel].route[hp_route_sel];fmt_int(b,hp_macro_sel+1);draw_column(0,"MACRO",b,"",VAL(0),-1,ICON_NONE);fmt_int(b,hp_route_sel+1);draw_column(1,"SLOT",b,"",VAL(1),-1,ICON_NONE);const param_desc_t*d=hp_desc(r->ref);draw_column(2,"PARAM",d?d->label:r->ref.kind?"UNAVAIL":"NONE","",VAL(2),-1,ICON_NONE);fmt_int(b,r->amount);draw_column(3,"AMOUNT",b,"",VAL(3),-1,ICON_NONE);return;}
  hp_editor_sync();fmt_int(b,hp_edit_row+1);draw_column(0,"ROW",b,"",VAL(0),-1,ICON_NONE);fmt_int(b,hp_edit_col+1);draw_column(1,"CELL",b,"",VAL(1),-1,ICON_NONE);draw_column(2,"ACTION",HP_ACTION[hp_edit_action],"",VAL(2),-1,ICON_NONE);hp_ref_t r=hp.track[song.sel].cell[hp_edit_row][hp_edit_col];if(!r.kind)str_cpy(b,"--",sizeof b);else if(r.kind==HP_GLOBAL)str_cpy(b,"GLOBAL",sizeof b);else if(r.track==255)str_cpy(b,"SEL",sizeof b);else perf_format(b,sizeof b,"T%u",r.track+1);draw_column(3,"TRACK",b,"",VAL(3),-1,ICON_NONE);
 }
-static uint32_t hp_routes_active(uint32_t t,uint32_t m)
-{uint32_t n=0;for(uint32_t j=0;j<4;j++){hp_route_t*r=&hp.macro[t][m].route[j];n+=r->ref.kind==HP_TRACK&&hp_owner(r->ref)==t&&hp_desc(r->ref)&&r->amount;}return n;}
+/* MACRO routes as the audio bracket (hp_begin) applies them, read without touching it. A stored route is one of: EMPTY (no target),
+ * UNAVAIL (a target hp_begin skips: not a track parameter, another track's, no descriptor in this engine), NEUTRAL (amount 0),
+ * INERT (an enum / ON-OFF / zero-range target, or an amount that truncates to 0 even at a full macro), CANCEL (equal and opposite
+ * routes to one target within the macro), LIVE (moves its target). Configured is not the same as applied; stored values never change
+ * here. The predicate repeats hp_begin's tests one for one (the native test runs both against each other). */
+enum { HP_RT_EMPTY, HP_RT_NEUTRAL, HP_RT_UNAVAIL, HP_RT_INERT, HP_RT_CANCEL, HP_RT_LIVE };
+typedef struct { uint8_t cls[4], live, configured, off_list; } hp_macro_view_t;   /* off_list: LIVE routes the K3 chooser cannot offer (F2) */
+static int hp_route_same(const hp_route_t*a,const hp_route_t*b)
+{return a->ref.kind==b->ref.kind&&a->ref.track==b->ref.track&&a->ref.engine==b->ref.engine&&a->ref.id==b->ref.id&&a->ref.aux==b->ref.aux&&a->ref.page==b->ref.page&&a->amount==b->amount;}
+static int32_t hp_route_full(const hp_route_t*r,const param_desc_t*d){return 127*r->amount*(d->max-d->min)/(127*64);}   /* a full macro, as hp_begin's */
+static uint32_t hp_route_class(uint32_t t,const hp_route_t*r)
+{
+ uint32_t id=hp_tid(r->ref);const param_desc_t*d;
+ if(!r->ref.kind)return HP_RT_EMPTY;
+ if(r->ref.kind!=HP_TRACK||hp_owner(r->ref)!=t||id>=P_COUNT||!(d=hp_desc(r->ref)))return HP_RT_UNAVAIL;
+ if(!r->amount)return HP_RT_NEUTRAL;
+ if(d->fmt==F_ENUM||d->fmt==F_ONOFF||d->max==d->min||!hp_route_full(r,d))return HP_RT_INERT;
+ return HP_RT_LIVE;
+}
+static void hp_macro_view(uint32_t t,uint32_t m,hp_macro_view_t*v)
+{
+ const hp_route_t*rt=hp.macro[t][m].route;
+ memset(v,0,sizeof*v);
+ for(uint32_t j=0;j<4;j++)v->cls[j]=(uint8_t)hp_route_class(t,&rt[j]);
+ uint8_t was[4];memcpy(was,v->cls,sizeof was);                                   /* (judge every route by the classes before any cancels) */
+ for(uint32_t j=0;j<4;j++)if(was[j]==HP_RT_LIVE){
+  int32_t sum=0;uint32_t n=0;
+  for(uint32_t k=0;k<4;k++)if(was[k]==HP_RT_LIVE&&hp_tid(rt[k].ref)==hp_tid(rt[j].ref)){sum+=hp_route_full(&rt[k],hp_desc(rt[k].ref));n++;}
+  if(n>1&&!sum)v->cls[j]=HP_RT_CANCEL;}
+ for(uint32_t j=0;j<4;j++){
+  v->configured+=rt[j].ref.kind&&rt[j].amount;
+  if(v->cls[j]==HP_RT_LIVE){v->live++;v->off_list+=!motion_param(hp_tid(rt[j].ref));}}
+}
+static uint32_t hp_routes_active(uint32_t t,uint32_t m){hp_macro_view_t v;hp_macro_view(t,m,&v);return v.live;}
+/* a macro that has routes set but none that moves anything: the NO EFFECT marker (a macro with no route at all is just empty) */
+static int hp_macro_noeffect(uint32_t t,uint32_t m){hp_macro_view_t v;hp_macro_view(t,m,&v);return v.configured&&!v.live;}
 static void hp_page_graph(void)
 {
  char b[64];uint32_t g=cur_page()->graph;cv_begin(240,H_GRAPH,T_BG);cv_rrect(3,0,234,H_GRAPH,5,T_SURF,T_BG);cv_bg=T_SURF;cv_oy=0;

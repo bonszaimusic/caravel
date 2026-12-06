@@ -3,7 +3,7 @@
 
 # ELASTIC: linked springs
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** Set up one spring first. BUILD / SPRINGS holds coupling settings; PLAY / MOVE / ELASTIC performs them.
 

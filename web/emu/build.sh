@@ -21,9 +21,16 @@ VERSION=$(sed -n 's/^#define FELUCCA_VERSION "\([^"]*\)".*/\1/p' firmware/src/fe
 # Optional experimental version label; does not change the firmware source.
 if [ -n "${EMU_VERSION:-}" ]; then VERSION="${EMU_VERSION}"; fi
 mkdir -p build/emu/fonts
+# 2.0: the emulator runs the production UI profile of tools/build.py (shared pages, FX V2, track rails, SHIMMER off).
+# FX V2 needs the SHIMMER probe flags to compile. EMU_UI2=0 builds the 1.2 UI for comparison.
+if [ "${EMU_UI2:-1}" = 1 ]; then
+  UI2="-DCARAVEL_UX_SHARED_PAGES=1 -DCARAVEL_FX_ARCH_V2=1 -DCARAVEL_SHIMMER_PROBE=1 -DCARAVEL_SHIMMER_DUAL=1 -DCARAVEL_SHIMMER_OFF=1 -DCARAVEL_TRACK_RAILS=1"
+else
+  UI2=""
+fi
 # shellcheck disable=SC2086
 emcc -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_FORMAT2=1 -DCARAVEL_SLIM=1 -DCARAVEL_UX_LAYERS=1 -DCARAVEL_UX_EVOLVE=1 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 -DCARAVEL_STASIS_EXPAND=1 -DCARAVEL_STASIS2=${EMU_STASIS2:-1} -DCARAVEL_STASIS_SCOPE_V6=${EMU_STASIS_SCOPE_V6:-1} -DCARAVEL_UX_BUILD_FX_PLAY_STYLE=${EMU_UX_BUILD_FX:-1} -DFELUCCA_HOME_PERF=1 -DFELUCCA_PAIR_MORPH=1 -DFELUCCA_PERF_HW=1 -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_CPU2=0 ${EMU_OPT:--O2} -ffp-contract=off -std=gnu99 -w ${EMU_CFLAGS:-} \
-    "-DFELUCCA_VERSION=\"$VERSION\"" -Ibuild/gen -Ifirmware/src \
+    "-DFELUCCA_VERSION=\"$VERSION\"" $UI2 -Ibuild/gen -Ifirmware/src \
     --no-entry -sSTANDALONE_WASM -sSTACK_SIZE=1048576 -sINITIAL_MEMORY=33554432 -sFILESYSTEM=0 \
     -o build/emu/felucca.wasm web/emu/felucca_web.c
 [ "${EMU_PREVIEW:-1}" = 0 ] && PREVIEW='' || PREVIEW=' (preview)'

@@ -35,12 +35,20 @@ static const uint16_t SCALE_MASK[] = {
 #include "../../experiments/action-banks/action_state.h"
 #define KB_SILENT 255u
 static uint32_t kb_prev;
+/* A competing layer during a pending SET OCT release must neither play a
+ * note nor dispatch a command against the old opening snapshot. */
+static volatile uint32_t kb_oct_mask;    /* main: deferred layer button bits */
+static volatile uint32_t kb_oct_silent;  /* ISR: deferred keys held, subset of kb_layer */
+static volatile uint32_t kb_oct_edges;   /* ISR: deferred press edges until UI takes them */
 static volatile uint8_t kb_boot_hold;    /* #137: set from power-on to the end of the splash (main.c): the keys sound nothing,
                                           * and one held across its end stays silent until it is let go and pressed again */
 static uint8_t kb_note[27], kb_trk[27];  /* per key: the note it started and on which track */
 static uint8_t ret_harm;                  /* 1 while link_retrigger runs for a HARMONY bar change (not for a LINK key change) */
 static uint8_t kb_src[27];                /* per key: the note the key mapped to before HARMONY snapped it (RETRIG HARM re-snaps from it) */
 static uint8_t in_key;                   /* the key (+ 1) whose notes go into input_on now (key_on), 0: none (MIDI IN) */
+#if CARAVEL_UX_SHARED_PAGES
+static int8_t in_key_octave;              /* selected keyboard range at the physical press, before PAIR routing */
+#endif
 static uint8_t ext_from_midi;            /* do not teach source from MIDI's already mapped/sounding chord */
 static uint8_t kb_vel = 100;             /* 1.5.6 (#84): the keys' velocity (MENU > SELECT VEL, ui_input.c sel_play) */
 /* #191: where each track's held[i] came from, so the arp maps it again as it plays (arp_list: TRN, ROOT, SCALE, QNT as
@@ -417,10 +425,21 @@ static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
     return (uint32_t)clamp(n + 12 * oct + t->p[P_TRANS], 0, 127);
 }
 
-static uint32_t kb_map(const track_t *t, uint32_t k)
+#if CARAVEL_UX_SHARED_PAGES
+static uint32_t kb_map_oct(const track_t *t, uint32_t k, int32_t oct)
 {
     int32_t n = kb_engine(t, k);
-    return n >= 0 ? (uint32_t)n : kb_pitch(t, k, song.octave);
+    return n >= 0 ? (uint32_t)n : kb_pitch(t, k, oct);
+}
+#endif
+static uint32_t kb_map(const track_t *t, uint32_t k)
+{
+#if CARAVEL_UX_SHARED_PAGES
+    return kb_map_oct(t, k, KB_OCTAVE(trk_index(t)));
+#else
+    int32_t n = kb_engine(t, k);
+    return n >= 0 ? (uint32_t)n : kb_pitch(t, k, KB_OCTAVE(song.sel));
+#endif
 }
 
 #include "chord.c"
@@ -869,7 +888,11 @@ static void arp_add(track_t *t, uint32_t note)
          * pressed in. Anything else (MIDI IN) plays as it came, as before */
         uint8_t *hk = held_key[trk_index(t)];
         hk[t->nheld] = in_key && song.grid != 1u && kb_engine(t, k) < 0
-                           ? (uint8_t)(in_key | (uint32_t)(song.octave + 3) << 5) : 0u;
+#if CARAVEL_UX_SHARED_PAGES
+                           ? (uint8_t)(in_key | (uint32_t)(in_key_octave + 3) << 5) : 0u;
+#else
+                           ? (uint8_t)(in_key | (uint32_t)(KB_OCTAVE(song.sel) + 3) << 5) : 0u;
+#endif
         held_dt[trk_index(t)][t->nheld] = (int8_t)(hk[t->nheld] ? (int32_t)note - kb_note[k] : 0);
         t->held[t->nheld++] = (uint8_t)note;
     }
@@ -1179,7 +1202,8 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
     j = t->p[P_AMODE] == AM_CHORD ? 0u : arp_pick(t, list, len);
     if (t->arp_gate)
         arp_off(t);
-    if ((uint32_t)(rng() & 127u) <= (uint32_t)t->p[P_APROB]) {
+    uint32_t roll = rng() & 127u;                  /* (always drawn: the random sequence of the other modes stays as it was) */
+    if (roll < (uint32_t)t->p[P_APROB] || t->p[P_APROB] >= 127) {   /* PROB 0 never plays (it was 1 step in 128), 127 always */
         t->arp_off = period * (uint32_t)t->p[P_AGATE] / 128u;
         if (t->p[P_AMODE] == AM_CHORD) {            /* CHORD: the first 4 notes, an octave up each step */
             arp_chord(t, list, cnt);
@@ -1562,7 +1586,11 @@ static int midi_out_held(uint32_t ignore, uint32_t trk, uint32_t note)
 
 /* key k plays kb_note[k] on track t: its chord (chord.c; the note alone with CHRD OFF). A note another key
  * holds already sounds: it is not started again (nor sent to MIDI OUT); the key keeps its notes */
+#if CARAVEL_UX_SHARED_PAGES
+static void key_on_at(uint32_t k, track_t *t, int8_t oct)
+#else
 static void key_on(uint32_t k, track_t *t)
+#endif
 {
     cap_key_on(k, t);                                   /* capture the input before harmonic mapping */
     kb_src[k] = kb_note[k];
@@ -1576,6 +1604,9 @@ static void key_on(uint32_t k, track_t *t)
     for (i = 0; i < n; i++)
         kb_midi[k][i] = kb_chord[k][i];
     eat = (uint32_t)latch_press(t, kb_chord[k], n);   /* LATCH STACK: the key again ends its latched notes */
+#if CARAVEL_UX_SHARED_PAGES
+    in_key_octave = oct;
+#endif
     in_key = (uint8_t)(k + 1u);                     /* (the arp keeps the key: arp_add) */
     for (i = 0; i < n; i++) {
         uint32_t x = kb_chord[k][i];
@@ -1590,6 +1621,16 @@ static void key_on(uint32_t k, track_t *t)
     kb_chn[k] = (uint8_t)n;
     last_note = kb_note[k];                         /* (step entry, the SAMPLE zone: the key's note) */
 }
+
+#if CARAVEL_UX_SHARED_PAGES
+/* Callers that already supplied the mapped note (native fixtures) retain the
+ * two-argument interface. Real panel input passes the same octave snapshot to
+ * mapping and ARP ownership through key_on_at below. */
+static inline void key_on(uint32_t k, track_t *t)
+{
+    key_on_at(k, t, KB_OCTAVE(song.sel));
+}
+#endif
 
 /* key k is up: the notes it started end, but those another key still holds */
 static void key_off(uint32_t k, track_t *t)
@@ -1673,6 +1714,10 @@ static void keyboard_block(void)
             continue;
         if ((cur >> k) & 1u) {                    /* the selected track; the key-up goes to the same one */
             kb_trk[k] = song.sel;
+#if CARAVEL_UX_SHARED_PAGES
+            /* PAIR changes the voice owner, not the selected keyboard range. */
+            int8_t oct = KB_OCTAVE(kb_trk[k]);
+#endif
 #if FELUCCA_PAIR_MORPH
             kb_trk[k] = (uint8_t)(pair_owner(&trk[kb_trk[k]]) - trk);
 #endif
@@ -1681,6 +1726,14 @@ static void keyboard_block(void)
                 kb_note[k] = KB_SILENT;
                 continue;
             }
+            if (!lay && (fm1_in.buttons & kb_oct_mask)) {
+                kb_note[k] = KB_SILENT;
+                kb_oct_silent |= 1u << k;
+                kb_oct_edges |= 1u << k;
+                kb_layer |= 1u << k;    /* exclude from grid / step entry as well */
+                continue;              /* no FX and no layer command */
+            }
+            kb_oct_edges &= ~(1u << k); /* a fresh non-deferred press supersedes a coalesced edge */
             if (lay) {                            /* a layer's button held (or locked): the key is the layer's */
                 kb_note[k] = KB_SILENT;           /* (ui_layer.c), with FX an effect (perform.c) */
                 kb_layer |= 1u << k;
@@ -1705,14 +1758,27 @@ static void keyboard_block(void)
             else if (song.grid == 1u)             /* the DRUM grid: a lane key plays its lane, the rest are the UI's */
                 kb_note[k] = grid_key_note(k);
             else
+#if CARAVEL_UX_SHARED_PAGES
+                kb_note[k] = (uint8_t)kb_map_oct(&trk[kb_trk[k]], k, oct);
+#else
                 kb_note[k] = (uint8_t)kb_map(&trk[kb_trk[k]], k);
+#endif
             if (kb_note[k] == KB_SILENT)
                 continue;
+#if CARAVEL_UX_SHARED_PAGES
+            key_on_at(k, &trk[kb_trk[k]], oct);
+#else
             key_on(k, &trk[kb_trk[k]]);
+#endif
 #ifdef FM1_INPUT_LAT
             kb_lat(k);
 #endif
         } else {
+            if ((kb_oct_silent >> k) & 1u) {
+                kb_oct_silent &= ~(1u << k);
+                kb_layer &= ~(1u << k);
+                continue;
+            }
             if ((kb_layer >> k) & 1u) {
                 kb_layer &= ~(1u << k);
                 perf_key_press(k, 0);
@@ -2483,6 +2549,9 @@ static int32_t click_beat_now(void)
  * wait in xp_note until that short fade finishes. No second synth runs. */
 static __attribute__((noinline)) void project_sound_apply(void)
 {
+#if defined(CARAVEL_SHIMMER_PROBE) && CARAVEL_SHIMMER_PROBE
+    shm_reset_pending=1;
+#endif
     for (uint32_t k = 0; k < NTRK; k++) {
         track_t *t = &trk[k];
         uint32_t active = 0;
@@ -2507,6 +2576,9 @@ static __attribute__((noinline)) void project_sound_apply(void)
     for (uint32_t i = G_DTIME; i <= G_CDEPTH; i++) song.g[i] = live_sound.g[i];
     song.g[G_TUNE] = live_sound.g[G_TUNE];
     song.g[G_RTYPE] = live_sound.g[G_RTYPE];
+#if CARAVEL_FX_ARCH_V2
+    fx_arch_apply(live_sound.fx_arch);
+#endif
     chordext_reset_runtime();                           /* (CHORD SOURCE / EXT follow the slot; the remembered chord does not: slice 1b) */
 }
 static __attribute__((noinline)) int project_pattern_engines_ok(void)

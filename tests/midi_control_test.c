@@ -732,9 +732,9 @@ static int learn_test(void)
     /* OCT- clears the picked parameter's CC; no octave */
     turn(EN_K2, -1);
     press(B_OCTDN);
-    ok = !ml_cc_of(0, P_E5) && msg_is("T1 RES CC CLEARED") && song.octave == 0 && ui.ml.on;
+    ok = !ml_cc_of(0, P_E5) && msg_is("T1 RES CC CLEARED") && KB_OCTAVE(song.sel) == 0 && ui.ml.on;
     press(B_OCTDN);
-    ok &= msg_is("NO CC TO CLEAR") && song.octave == 0;
+    ok &= msg_is("NO CC TO CLEAR") && KB_OCTAVE(song.sel) == 0;
     memcpy(before, trk[0].p, sizeof before);
     queued(0xB0, 21, 50, 1);
     ok &= !memcmp(before, trk[0].p, sizeof before) && ml_count() == 1u;
@@ -765,12 +765,12 @@ static int learn_test(void)
 
     /* OCT+: done; a CC is no longer taken */
     press(B_OCTUP);
-    ok = !ui.ml.on && msg_is("LEARN DONE") && song.octave == 0 && !ml_arm;
+    ok = !ui.ml.on && msg_is("LEARN DONE") && KB_OCTAVE(song.sel) == 0 && !ml_arm;
     queued(0xB0, 74, 0, 1);
     ok &= trk[1].p[P_LEVEL] == TP[P_LEVEL].min;
     press(B_OCTUP);
-    ok &= song.octave == 1;
-    song.octave = 0;
+    ok &= KB_OCTAVE(song.sel) == 1;
+    KB_OCTAVE(song.sel) = 0;
     bad += check("OCT+: LEARN DONE (the map stays, OCT± shift the octave again)", ok);
     lay_combo(B_GLO, white(5)); key_up(white(5)); btn_up(B_GLO); frame();
     lay_combo(B_GLO, white(5)); key_up(white(5)); btn_up(B_GLO); frame();
@@ -784,7 +784,7 @@ static int learn_test(void)
     turn(EN_K1, 3); press(B_OCTDN);
     ok &= ml_count() == ML_N && ui.menu == 1;                           /* (knobs, OCT-: nothing) */
     press(B_OCTUP);
-    ok &= !ml_count() && msg_is("LEARN CLEARED") && ui.menu == 1 && song.octave == 0 && oct_leds() == 0u;
+    ok &= !ml_count() && msg_is("LEARN CLEARED") && ui.menu == 1 && KB_OCTAVE(song.sel) == 0 && oct_leds() == 0u;
     memcpy(before, trk[1].p, sizeof before);
     press(B_HOME);
     queued(0xB0, 74, 3, 1);

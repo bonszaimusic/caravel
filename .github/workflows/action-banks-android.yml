@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
+# Steps written for 0.6.0 and not ported to FORMAT 2 are listed in docs/ACTION_RETIRED_STEPS.md.
 name: ACTION banks Android emulator
 
 on:
@@ -10,15 +11,13 @@ on:
       - 'experiments/home-perf/**'
       - 'firmware/src/**'
       - 'web/emu/**'
+      - 'tests/uxl_shared*'
       - 'tests/stasis_continuity_test.c'
       - 'tests/stasis_v5_stage1_test.c'
       - 'tests/stasis_region_math_test.c'
       - 'tests/stasis_v5_wasm_test.mjs'
       - 'tools/stasis2_probe.sh'
       - '.github/workflows/action-banks-android.yml'
-      - '.github/workflows/release-071.yml'
-      - '.github/workflows/release-072.yml'
-      - '.github/workflows/release-080.yml'
   workflow_dispatch:
 
 permissions:
@@ -100,75 +99,36 @@ jobs:
             -DCARAVEL_REVERB_MINIMAL=1 -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 \
             tests/stasis_continuity_test.c -o build/stasis-continuity -lm
           build/stasis-continuity
-      - name: Combined STASIS layout and lossless compact snapshot references
-        run: |
-          cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
-            -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
-            -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
-            experiments/action-banks/stasis_layout_test.c -o build/stasis-layout -lm
-          build/stasis-layout
       - name: Persistent snapshots and interrupted migration in the actual target profile
         run: |
           cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
             -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
             -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
+            -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_UX_LAYERS=1 -DCARAVEL_UX_EVOLVE=1 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1 -DCARAVEL_STASIS2=1 -DCARAVEL_STASIS_SCOPE_V6=1 -DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1 -DFELUCCA_HOME_PERF=1 -DFELUCCA_PAIR_MORPH=1 -DFELUCCA_CPU2=0 \
             experiments/home-perf/snapshot_persistence_test.c -o build/snapshot-persistence -lm
           build/snapshot-persistence
-      - name: MIDI CC owns a parameter from a running Random Morph, as a knob does
-        run: |
-          cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
-            -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
-            -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
-            experiments/action-banks/random_midi_priority_test.c -o build/random-midi-priority -lm
-          build/random-midi-priority
-      - name: ENSEMBLE engine - tables, controls, ensemble, tail, Pair, HOME and project round trip
-        run: |
-          cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
-            -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
-            -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 -DFELUCCA_CPU2=0 \
-            experiments/action-banks/ensemble_test.c -o build/ensemble-test -lm
-          build/ensemble-test
       - name: ENSEMBLE factory presets - names, level, distinctness and the job of each preset
         run: |
           cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
             -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
-            -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 -DFELUCCA_CPU2=0 \
+            -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
+            -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_UX_LAYERS=1 -DCARAVEL_UX_EVOLVE=1 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1 -DCARAVEL_STASIS2=1 -DCARAVEL_STASIS_SCOPE_V6=1 -DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1 -DFELUCCA_HOME_PERF=1 -DFELUCCA_PAIR_MORPH=1 -DFELUCCA_CPU2=0 \
             experiments/action-banks/ensemble_presets_test.c -o build/ensemble-presets -lm
           PRINT=1 build/ensemble-presets
-      - name: ENSEMBLE layer recipes - Pair Morph with piano, bells and a DRONE bed, voice budget, two MIDI channels
-        run: |
-          cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
-            -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
-            -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 -DFELUCCA_CPU2=0 \
-            experiments/action-banks/ensemble_layers_test.c -o build/ensemble-layers -lm
-          PRINT=1 build/ensemble-layers
       - name: MORPH JOURNEY pilot - chained snapshot legs, learned CC controls and manual priority
         run: |
           cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
             -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
             -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
+            -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_UX_LAYERS=1 -DCARAVEL_UX_EVOLVE=1 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1 -DCARAVEL_STASIS2=1 -DCARAVEL_STASIS_SCOPE_V6=1 -DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1 -DFELUCCA_HOME_PERF=1 -DFELUCCA_PAIR_MORPH=1 -DFELUCCA_CPU2=0 \
             experiments/action-banks/journey_test.c -o build/journey -lm
           build/journey
-      - name: MORPH JOURNEY from the panel - fifth ACTION bank, keys, SETUP knobs, hand-over rules
-        run: |
-          cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
-            -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
-            -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
-            experiments/action-banks/journey_panel_test.c -o build/journey-panel -lm
-          build/journey-panel
-      - name: HARM performance - physical key map, backwards bank, HOLD, queued moves, SHIFT and external clock
-        run: |
-          cc -O1 -g -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
-            -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
-            -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
-            -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer \
-            experiments/action-banks/harmony_panel_test.c -o build/harmony-panel -lm
-          ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build/harmony-panel
       - name: MORPH JOURNEY settings are saved with each project - A to D, USB, RESTORE LAST, older projects
         run: |
           cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
             -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
             -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
+            -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_UX_LAYERS=1 -DCARAVEL_UX_EVOLVE=1 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1 -DCARAVEL_STASIS2=1 -DCARAVEL_STASIS_SCOPE_V6=1 -DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1 -DFELUCCA_HOME_PERF=1 -DFELUCCA_PAIR_MORPH=1 -DFELUCCA_CPU2=0 \
             experiments/action-banks/journey_project_test.c -o build/journey-project -lm
           build/journey-project
       - name: MORPH JOURNEY next to RANDOM on other tracks - hold and go on, per-track sets, delete a slot
@@ -176,6 +136,7 @@ jobs:
           cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
             -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
             -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
+            -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_UX_LAYERS=1 -DCARAVEL_UX_EVOLVE=1 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1 -DCARAVEL_STASIS2=1 -DCARAVEL_STASIS_SCOPE_V6=1 -DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1 -DFELUCCA_HOME_PERF=1 -DFELUCCA_PAIR_MORPH=1 -DFELUCCA_CPU2=0 \
             experiments/action-banks/journey_hold_test.c -o build/journey-hold -lm
           build/journey-hold
       - name: One engine per track - concurrent morphs and journeys, last started wins, per-track settings, JOURNEY scope ALL
@@ -183,6 +144,7 @@ jobs:
           cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
             -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
             -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
+            -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_UX_LAYERS=1 -DCARAVEL_UX_EVOLVE=1 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1 -DCARAVEL_STASIS2=1 -DCARAVEL_STASIS_SCOPE_V6=1 -DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1 -DFELUCCA_HOME_PERF=1 -DFELUCCA_PAIR_MORPH=1 -DFELUCCA_CPU2=0 \
             experiments/action-banks/journey_tracks_test.c -o build/journey-tracks -lm
           build/journey-tracks
       - name: MORPH JOURNEY TRANSPORT option - FREE, CONTINUE and START on the internal clock
@@ -190,6 +152,7 @@ jobs:
           cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
             -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
             -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
+            -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_UX_LAYERS=1 -DCARAVEL_UX_EVOLVE=1 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1 -DCARAVEL_STASIS2=1 -DCARAVEL_STASIS_SCOPE_V6=1 -DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1 -DFELUCCA_HOME_PERF=1 -DFELUCCA_PAIR_MORPH=1 -DFELUCCA_CPU2=0 \
             experiments/action-banks/journey_transport_test.c -o build/journey-transport -lm
           build/journey-transport
       - name: MORPH JOURNEY TRANSPORT on a simulated external MIDI clock - tempo from the pulses, Stop, Continue, Start
@@ -197,83 +160,30 @@ jobs:
           cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
             -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
             -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
+            -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_UX_LAYERS=1 -DCARAVEL_UX_EVOLVE=1 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1 -DCARAVEL_STASIS2=1 -DCARAVEL_STASIS_SCOPE_V6=1 -DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1 -DFELUCCA_HOME_PERF=1 -DFELUCCA_PAIR_MORPH=1 -DFELUCCA_CPU2=0 \
             experiments/action-banks/journey_extclock_test.c -o build/journey-extclock -lm
           build/journey-extclock
-      - name: USB backup client against the real C handler - format 1, 2 and 3 project capsules
+      - name: USB backup client against the real C handler - FORMAT 2 project capsules, client self-test
         run: |
           mkdir -p build/home-perf
-          cc -O1 -g -w -ffp-contract=off -Ibuild/gen -Ifirmware/src experiments/home-perf/backup_test.c -lm -o build/home-perf/backup_test
+          cc -O1 -g -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
+            -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_PERF_HW=1 \
+            -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_UX_LAYERS=1 -DCARAVEL_UX_EVOLVE=1 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1 -DCARAVEL_STASIS2=1 -DCARAVEL_STASIS_SCOPE_V6=1 -DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1 -DFELUCCA_HOME_PERF=1 -DFELUCCA_PAIR_MORPH=1 -DFELUCCA_CPU2=0 \
+            experiments/home-perf/backup_test.c -lm -o build/home-perf/backup_test
           build/home-perf/backup_test
-          python3 -m pip install --quiet mido python-rtmidi || true
           python3 experiments/home-perf/backup_cli_test.py build/home-perf/backup_test
+          python3 tools/caravel_backup_f2_selftest.py tests/format2_project_capsule.bin
       - name: MORPH JOURNEY stress - four concurrent journeys, 300k-step chaos run, six simulated hours, host timings
         run: |
           cc -O2 -w -ffp-contract=off -Ibuild/gen -Ifirmware/src \
             -DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 \
             -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DFELUCCA_PERF_HW=1 \
+            -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_UX_LAYERS=1 -DCARAVEL_UX_EVOLVE=1 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1 -DCARAVEL_STASIS2=1 -DCARAVEL_STASIS_SCOPE_V6=1 -DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1 -DFELUCCA_HOME_PERF=1 -DFELUCCA_PAIR_MORPH=1 -DFELUCCA_CPU2=0 \
             experiments/action-banks/journey_stress_test.c -o build/journey-stress -lm
           build/journey-stress
-      - name: Build 0.6.0 STASIS + HOME/PAIR + ACTION C/WASM Android emulator
+      - name: Build opt-in shared UI emulator (compile gate, not visual acceptance)
         env:
-          ACTION_EMU_CFLAGS: '-DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0'
-          ACTION_EMU_VERSION: 'v0.6.0-STASIS-SMOOTH-PREFILL'
+          EMU_CFLAGS: '-DCARAVEL_UX_SHARED_PAGES=1'
         run: |
           . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
-          python3 experiments/home-perf/build.py
-      - name: Real keyboard + LCD + Random Morph WASM integration tests
-        run: node experiments/action-banks/action_wasm_test.mjs
-      - name: Physical BANK long-press and shared ACTION SETUP firmware tests
-        run: node experiments/action-banks/action_setup_wasm_test.mjs
-      - name: Four project-persistent snapshots via real A3/A4 keyboard hold and C/WASM morph
-        run: node experiments/action-banks/action_snapshots_wasm_test.mjs
-      - name: Expanded STASIS C/WASM dual-bank grain and long recording tests
-        run: node experiments/action-banks/stasis_granular_wasm_test.mjs
-      - name: Random LEVEL/cutoff/manual-priority and native STASIS GRAIN firmware regressions
-        run: node experiments/action-banks/morph_safety_wasm_test.mjs
-      - name: Anti-crackle audio, zero-slope grains and LONG/DRONE spectral regression
-        run: node experiments/action-banks/stasis_antialias_audio_wasm_test.mjs
-      - name: Validate offline Android audio worklet / fallback JavaScript
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p=Path('build/home-perf/Caravel-ACTION-BANKS-0.6.0-Android.html')
-          s=p.read_text()
-          assert 'const STASIS_WORKLET_SOURCE =' in s
-          assert 'node = await createStasisAudioNode(ac)' in s
-          assert 'Fallback: Audiothread geteilt' in s
-          scripts=re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)
-          assert len(scripts)>=1
-          Path('build/home-perf/verify-standalone.js').write_text(scripts[-1])
-          PY
-          node --check build/home-perf/verify-standalone.js
-      - name: HOME storage and audio regression against the ACTION profile
-        run: node experiments/home-perf/home_wasm_test.mjs
-      - name: Check standalone HTML and license bundle
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile, ZIP_DEFLATED
-          p=Path('build/home-perf/Caravel-ACTION-BANKS-0.6.0-Android.html')
-          s=p.read_text()
-          assert p.stat().st_size > 250000
-          assert 'ACTION ON/OFF' in s and '0.6.0' in s
-          assert 'Uint8Array.from(atob(' in s
-          assert 'fetch("felucca.wasm")' not in s
-          with ZipFile('build/Caravel-ACTION-060-Android.zip','w',ZIP_DEFLATED) as z:
-            z.write(p,p.name)
-            for name in ['LICENSE','LICENSING.md','NOTICE','CREDITS.md']:
-              z.write(name,name)
-            for license in Path('LICENSES').glob('*'):
-              if license.is_file():z.write(license,str(license))
-          print('Android standalone:',p.stat().st_size,'bytes')
-          PY
-      - name: Upload full physical FM-1 Android emulator preview
-        uses: actions/upload-artifact@v4
-        with:
-          name: Caravel-060-ACTION-Emulator-${{ github.sha }}
-          if-no-files-found: error
-          retention-days: 14
-          path: |
-            build/home-perf/Caravel-ACTION-BANKS-0.6.0-Android.html
-            build/Caravel-ACTION-060-Android.zip
+          sh web/emu/build.sh

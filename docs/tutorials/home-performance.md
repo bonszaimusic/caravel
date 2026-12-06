@@ -3,13 +3,13 @@
 
 # Performance in PLAY and BUILD
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** PLAY exposes SPACE and MOVE. Browse the group, then hold LFO and read the D5/E5/F5/G5 verb labels.
 
 ## 1. Find the current controls
 
-HOME held for one second switches BUILD/PLAY. HOME tapped opens the LEVELS explanation in PLAY or the track overview in BUILD. The old HOME ACTION-bank navigation is not the 1.0 performance workflow.
+HOME held for one second switches BUILD/PLAY. HOME tapped opens the LEVELS explanation in PLAY or the track overview in BUILD. The old HOME ACTION-bank navigation is not the current performance workflow.
 
 ![PLAY MOVE](img/one-move.png)
 

@@ -475,7 +475,8 @@ static void lfo_cards(const page_t *pg)
         sig = sig * 33u + harmony_on * 3u + harmony_follow[song.sel] * 7u;
     if (dd->kind == DK_GRAPH && str_eq(dd->top, "SLICER"))   /* the graph: the pattern, the mode, the rate, the depth, the playing step */
         sig = sig * 33u + sl_pattern(TSEL) + (uint32_t)TSEL->p[P_SLCR] * 65599u + (uint32_t)TSEL->p[P_SLDEPTH] * 131u +
-              (uint32_t)TSEL->p[P_SLRATE] * 7919u + (uint32_t)TSEL->p[P_SLPAT] * 31337u + sl[TSEL - trk].idx * 977u;
+              (uint32_t)TSEL->p[P_SLRATE] * 7919u + (uint32_t)TSEL->p[P_SLPAT] * 31337u +
+              (TSEL->p[P_SLCR] != SL_OFF ? sl[TSEL - trk].idx * 977u : 0u);   /* (the step is drawn only with the slicer on) */
     if (rps[1] && rps[1]->graph == GR_MOD)                 /* the slot pips: every slot's SRC, DST and AMT */
         for (uint32_t k = 0; k < NMSLOT * 3u; k++)
             sig = sig * 33u + (uint32_t)TSEL->p[P_M1SRC + k];

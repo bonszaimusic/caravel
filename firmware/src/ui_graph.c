@@ -262,6 +262,9 @@ static void graph_grid(const track_t *t, uint16_t c)
  * ratchet, a VEL under ACC). A step that plays nothing: a dot (a value left on it DIM); past LEN nothing. The cursor
  * framed through the lanes, the step playing a line */
 #define SD_X0 36                                    /* the first step column (12 px each) */
+#if CARAVEL_TRACK_RAILS
+static void uxl_dc_handle(int x,int y,int hot,uint16_t c,int num,uint16_t under);   /* ui_design_c.h (included later, same unit) */
+#endif
 static void graph_detail(const track_t *t, uint16_t c)
 {
     static const char *const NAME[4] = {"CHN", "RAT", "NDG", "VEL"};
@@ -271,7 +274,9 @@ static void graph_detail(const track_t *t, uint16_t c)
     for (l = 0; l < 4u; l++) {
         int32_t yb = LY[l] + LH[l];
         cv_rect(SD_X0, yb, (int32_t)ncol * 12 + 1, 1, T_GRID);   /* the lane's floor */
+#if !CARAVEL_TRACK_RAILS
         cv_text_on(8, LY[l] + LH[l] / 2 - 8, &AF_S, NAME[l], ui.hot_t && ui.hot_col == l ? T_ACCENT : T_MID, T_SURF);
+#endif
     }
     for (i = 0; i < ncol; i++) {
         uint32_t si = base + i;
@@ -319,6 +324,25 @@ static void graph_detail(const track_t *t, uint16_t c)
                 cv_rect(x + 2, y + h - (bh < 2 ? 2 : bh), 9, bh < 2 ? 2 : bh, col);
             }
         }
+#if CARAVEL_TRACK_RAILS
+        if (si == ui.cursor) {                        /* design language C: the cursor step carries the four numbered handles */
+            for (l = 0; l < 4u; l++) {
+                uint32_t k = SD_KIND[l];
+                int32_t v = ev_sval(st, k), hy = LY[l] + LH[l] / 2, hx = x + 6;
+                if (!sd_takes(st, k) && v == ev_sdefv(k))
+                    ;
+                else if (k == EVK_CHANCE && v <= 100)
+                    hy = LY[l] + LH[l] - v * LH[l] / 100;
+                else if (k == EVK_RATCH)
+                    hy = LY[l] + 9;
+                else if (k == EVK_NUDGE)
+                    hx = x + 6 + v * 5 / 8;
+                else if (k == EVK_VEL)
+                    hy = LY[l] + LH[l] - (st->flags & SF_ACCENT ? 127 : v) * LH[l] / 127;
+                uxl_dc_handle(hx, hy, ui.hot_t && ui.hot_col == l, T_ACCENT, (int)l, T_SURF);
+            }
+        }
+#endif
     }
 }
 static void panel_note(const char *a, const char *b, const char *c);
@@ -327,11 +351,27 @@ static void panel_alert(uint32_t id, const char *a);
  * scale) across, output up, dry and wet blended by MIX (fx.c ins_shape: the same shape; the dry diagonal RAISE); the
  * swept ones as two cycles of their sweep, as deep as DEPTH (FLANG the squared triangle, CHOR a sine, PHASR a
  * triangle). OFF: the dry diagonal, dim */
+#if CARAVEL_UX_SHARED_PAGES
+/* The shared INSERT pages draw from a snapshot; without them insert_curve compiles as before. */
+static void insert_curve_raw(int32_t type, int32_t mix, int32_t ia, int32_t ib, int32_t ic,
+                             uint16_t c, int32_t x0, int32_t pw, int32_t cy, int32_t a)
+#define IC_TYPE type
+#define IC_MIX mix
+#define IC_A ia
+#define IC_B ib
+#define IC_C ic
+#else
 static void insert_curve(const track_t *t, uint16_t c, int32_t x0, int32_t pw, int32_t cy, int32_t a)
+#define IC_TYPE t->p[P_ITYPE]
+#define IC_MIX t->p[P_IMIX]
+#define IC_A t->p[P_IA]
+#define IC_B t->p[P_IB]
+#define IC_C t->p[P_IC]
+#endif
 {
-    int32_t x, py = cy, ty = clamp(t->p[P_ITYPE], 0, IT_N - 1);
-    int32_t m = ins_mixq(t->p[P_IMIX]), g = 4096 + t->p[P_IA] * t->p[P_IA] * 3, lvl = LEVEL_Q12[t->p[P_IC] & 127];
-    uint32_t sh = ins_bits_sh(t->p[P_IA]);
+    int32_t x, py = cy, ty = clamp(IC_TYPE, 0, IT_N - 1);
+    int32_t m = ins_mixq(IC_MIX), g = 4096 + IC_A * IC_A * 3, lvl = LEVEL_Q12[IC_C & 127];
+    uint32_t sh = ins_bits_sh(IC_A);
     cv_rect(x0, cy, pw, 1, T_RAISE);
     cv_line(x0 + pw / 2, cy - a, x0 + pw / 2, cy + a, T_RAISE);
     if (ty == IT_OFF || ty >= IT_PHASER || !m)
@@ -343,7 +383,7 @@ static void insert_curve(const track_t *t, uint16_t c, int32_t x0, int32_t pw, i
         if (ty >= IT_PHASER) {                       /* the sweep, two cycles */
             uint32_t ph = (uint32_t)x * (0xFFFFFFFFu / (pw / 2u)), tr = pf_tri(ph);
             w = ty == IT_CHORUS ? osc_sine(ph) * 2 : ty == IT_FLANGER ? (int32_t)((tr * tr) >> 16) * 2 - 65536 : (int32_t)tr * 2 - 65536;
-            y = cy - (w >> 1) * a / 32768 * t->p[P_IB] / 127;
+            y = cy - (w >> 1) * a / 32768 * IC_B / 127;
         } else {                                     /* the curve: v in, dry v, wet shaped */
             int32_t v = (x - pw / 2) * 49152 / (pw / 2), o;
             o = ty == IT_CRUSH ? ins_shape(IT_CRUSH, v, sh) : (ins_shape((uint32_t)ty, ((v >> 3) * g) >> 9, 0) * lvl) >> 12;
@@ -355,6 +395,18 @@ static void insert_curve(const track_t *t, uint16_t c, int32_t x0, int32_t pw, i
         py = y;
     }
 }
+#undef IC_TYPE
+#undef IC_MIX
+#undef IC_A
+#undef IC_B
+#undef IC_C
+#if CARAVEL_UX_SHARED_PAGES
+static void insert_curve(const track_t *t, uint16_t c, int32_t x0, int32_t pw, int32_t cy, int32_t a)
+{
+    insert_curve_raw(t->p[P_ITYPE], t->p[P_IMIX], t->p[P_IA], t->p[P_IB], t->p[P_IC], c, x0, pw, cy, a);
+}
+#endif
+
 
 static uint32_t steps_hash(const track_t *t)
 {
@@ -715,9 +767,15 @@ static void graph_events(void)
         k = (uint32_t)(first + row);
         c = rw[k];
         sel = k == cur;
+#if CARAVEL_TRACK_RAILS
+        bg = sel ? T_ACCENT : T_SURF;                    /* design language C: the events belong to this track, cyan */
+        if (sel)
+            cv_rrect(6, y, 228, 16, 4, T_ACCENT, T_SURF);
+#else
         bg = sel ? T_THEME : T_SURF;
         if (sel)
             cv_rrect(6, y, 228, 16, 4, T_THEME, T_SURF);
+#endif
         if (c >> 8 == EVK_ADD) {
             ev_fix();
             GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
@@ -726,31 +784,19 @@ static void graph_events(void)
                        (ui.ev_vel ? "+ HIDE VEL" : "+ SHOW VEL") : "+ ADD LOCK", sel ? T_INK : T_DIM, bg);
             break;
         }
-        if (c >> 8 == EVK_TOP) {                     /* PLAY ON / OFF, the counts: "EVENT 3  LOCK 2" */
-            char b[24];
-            str_cpy(b, "EVENT ", sizeof b);
-            fmt_int(b + str_len(b), (int32_t)(ev_count(t,0) - ev_count(t,1)));
-            str_cpy(b + str_len(b), "  LOCK ", sizeof b - str_len(b));
-            fmt_int(b + str_len(b), (int32_t)ev_count(t,1));
+        if (c >> 8 == EVK_TOP) {                     /* PLAY ON / OFF (the counts are the cards above: UI rule 3, once per view) */
             GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
             cv_text_on(14, y + LIST_TY, &AF_M, "PLAY", sel ? T_INK : T_MID, bg);
             GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
             cv_text_on(EV_SX, y + LIST_TY, &AF_M, motion_enabled(t) ? "ON" : "OFF",
                        sel ? T_INK : motion_enabled(t) ? T_TEXT : T_DIM, bg);
-            GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
-            cv_text_r(226, y + LIST_TY, &AF_M, b, sel ? T_INK : T_MID, bg);
             continue;
         }
-        if (c >> 8 == EVK_QNT) {                     /* QUANTIZE ON / OFF (1.2), the steps nudged: "NUDGED 3" */
-            char b[16];
-            str_cpy(b, "NUDGED ", sizeof b);
-            fmt_int(b + str_len(b), (int32_t)ev_nudged(t));
+        if (c >> 8 == EVK_QNT) {                     /* QUANTIZE ON / OFF (1.2); the steps nudged are the card above */
             GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
             cv_text_on(14, y + LIST_TY, &AF_M, "QUANTIZE", sel ? T_INK : T_MID, bg);
             GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
             cv_text_on(EV_NX, y + LIST_TY, &AF_M, t->p[P_SQNT] ? "ON" : "OFF", sel ? T_INK : T_TEXT, bg);
-            GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
-            cv_text_r(226, y + LIST_TY, &AF_M, b, sel ? T_INK : T_MID, bg);
             continue;
         }
 #if FELUCCA_HOME_PERF
@@ -1205,6 +1251,9 @@ static void graph_scope(uint16_t c)                  /* (E25: no scope: a flat l
 
 static void draw_graph(void)
 {
+#if UXL_BUILD_PAGE_SETS
+    if (uxl_ring_page()) return;
+#endif
 #if FELUCCA_HOME_PERF
     if (!ui.home && (cur_page()->graph==GR_MACRO || cur_page()->graph==GR_MACROMAP || cur_page()->graph==GR_HOMEEDIT)) { hp_page_graph(); return; }
 #endif

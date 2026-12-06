@@ -101,13 +101,19 @@ static uint32_t get(uint32_t id, uint32_t off, uint32_t count)
 }
 
 static hp_store_t received,saved,working;
+/* FORMAT 2 keeps the performance block compressed in the capsule: look at it by restoring it, then put the live state back. */
+static int holds(const hp_store_t*c,int count,int base,int on){
+ static hp_store_t keep;CHECK(hp_capture(&keep));keep.crc=hp_hash((const uint8_t*)&keep+32,keep.size-32);keep.reserved[0]=hp_hash(&keep,20);
+ CHECK(hp_restore(c));int ok=hp.track[0].count==count&&hp.macro[0][0].base==base&&!!ep.on==on;CHECK(hp_restore(&keep));return ok;
+}
 static void get_all(uint32_t id,hp_store_t*out){
- uint32_t len=0,crc=0;CHECK(!list(id,&len,&crc)&&len==10000);
+ uint32_t len=0,crc=0;CHECK(!list(id,&len,&crc)&&len==HP_V2_SIZE);
  for(uint32_t off=0;off<len;off+=256){uint32_t n=len-off;if(n>256)n=256;CHECK(!get(id,off,n));CHECK(ed_unpack7(rep+9,rep_n-9,(uint8_t*)out+off,n)==n);}
  CHECK(st_crc32(out,len)==crc&&hp_capsule_ok(out));
 }
 static int bridge(void){
  web_nor_erase();web_boot();run_ms(1400);hp_apply(0,2);hp.macro[0][0].base=66;hp_event_put(0,4,0,91,1);CHECK(!hp_project_save(0,0));
+ hp.macro[0][0].base=12; /* WORK differs from slot A, so an ignored restore is visible */
  uint8_t a[1024],head[3];while(fread(head,1,3,stdin)==3){uint32_t n=head[1]|(uint32_t)head[2]<<8;if(n>sizeof a||fread(a,1,n,stdin)!=n)return 3;rep_n=0;
   if(head[0]==14){ed_b(a[0]);ed_b(0);}else ed_backup_handle(head[0],a,n);
   uint8_t size[2]={rep_n&255,rep_n>>8};fwrite(size,1,2,stdout);fwrite(rep,1,rep_n,stdout);fflush(stdout);
@@ -120,18 +126,19 @@ int BACKUP_TEST_MAIN(int argc,char**argv){
  if(argc>1)return bridge();
  web_nor_erase();web_boot();run_ms(1400);CHECK(web_pair_prepare(0,2,ENGI_SEM,ENGI_DRONE));run_ms(40);
  hp_apply(0,2);hp.macro[0][0].base=66;hp_event_put(0,4,0,91,1);hp.macro[0][0].route[0]=(hp_route_t){hp_track_ref(0,P_FILT,0xFFFF),24,0};CHECK(!hp_project_save(0,0));
- hp_apply(0,0);hp.macro[0][0].base=12;get_all(2,&saved);CHECK(saved.model.track[0].count==2&&saved.model.macro[0][0].base==66&&saved.pair.on);
- get_all(0,&working);CHECK(working.model.track[0].count==1&&working.model.macro[0][0].base==12);
+ hp_apply(0,0);hp.macro[0][0].base=12;get_all(2,&saved);CHECK(holds(&saved,2,66,1));
+ get_all(0,&working);CHECK(holds(&working,1,12,1));
  /* Listing all objects and reading any slot cannot overwrite the captured working project. */
  uint32_t len=0,crc=0;CHECK(!list(0,&len,&crc));CHECK(!get(2,0,256));CHECK(!get(0,0,256));CHECK(ed_unpack7(rep+9,rep_n-9,(uint8_t*)&received,256)==256);CHECK(!memcmp(&received,&working,256));
- CHECK(!put_all(3,&saved,sizeof saved,st_crc32(&saved,sizeof saved)));CHECK(hp.macro[0][0].base==12);get_all(3,&received);CHECK(received.model.macro[0][0].base==66&&received.pair.on);
- CHECK(!put_all(0,&saved,sizeof saved,st_crc32(&saved,sizeof saved)));CHECK(hp.macro[0][0].base==66&&ep.on&&hp.events==1);
- uint32_t writes=web_flash_writes;saved.crc^=1;CHECK(put_all(4,&saved,sizeof saved,st_crc32(&saved,sizeof saved))==2);CHECK(web_flash_writes==writes);saved.crc^=1;
- CHECK(put_all(4,&saved,sizeof saved,st_crc32(&saved,sizeof saved)^1)==2);CHECK(web_flash_writes==writes);
- CHECK(!put_begin(4,sizeof saved,st_crc32(&saved,sizeof saved)));CHECK(!put_chunk(4,0,(uint8_t*)&saved,256));usb.resets++;CHECK(put_end(4,2)==5);CHECK(web_flash_writes==writes);
- CHECK(!put_begin(4,sizeof saved,st_crc32(&saved,sizeof saved)));fm1_ms+=15001;CHECK(put_end(4,2)==5);
- CHECK(!put_all(3,&saved.native,sizeof saved.native,st_crc32(&saved.native,sizeof saved.native)));CHECK(!hp_slot(1));project_load(1);CHECK(hp.macro[0][0].base==0&&!ep.on);
- CHECK(!put_all(0,&saved.native,sizeof saved.native,st_crc32(&saved.native,sizeof saved.native)));CHECK(hp.events==0);
+ CHECK(!put_all(3,&saved,HP_V2_SIZE,st_crc32(&saved,HP_V2_SIZE)));CHECK(hp.macro[0][0].base==12);get_all(3,&received);CHECK(holds(&received,2,66,1));
+ CHECK(!put_all(0,&saved,HP_V2_SIZE,st_crc32(&saved,HP_V2_SIZE)));CHECK(hp.macro[0][0].base==66&&ep.on&&hp.events==1);
+ uint32_t writes=web_flash_writes;saved.crc^=1;CHECK(put_all(4,&saved,HP_V2_SIZE,st_crc32(&saved,HP_V2_SIZE))==2);CHECK(web_flash_writes==writes);saved.crc^=1;
+ CHECK(put_all(4,&saved,HP_V2_SIZE,st_crc32(&saved,HP_V2_SIZE)^1)==2);CHECK(web_flash_writes==writes);
+ CHECK(!put_begin(4,HP_V2_SIZE,st_crc32(&saved,HP_V2_SIZE)));CHECK(!put_chunk(4,0,(uint8_t*)&saved,256));usb.resets++;CHECK(put_end(4,2)==5);CHECK(web_flash_writes==writes);
+ CHECK(!put_begin(4,HP_V2_SIZE,st_crc32(&saved,HP_V2_SIZE)));fm1_ms+=15001;CHECK(put_end(4,2)==5);
+ /* FORMAT 2: a native-only (project without the performance block) archive is refused, nothing written */
+ {uint32_t w=web_flash_writes;int base=hp.macro[0][0].base;CHECK(put_all(3,&saved.native,sizeof saved.native,st_crc32(&saved.native,sizeof saved.native))!=0);
+  CHECK(put_all(0,&saved.native,sizeof saved.native,st_crc32(&saved.native,sizeof saved.native))!=0);CHECK(web_flash_writes==w&&hp.macro[0][0].base==base);}
  persist_t prefs;settings_export(&prefs);prefs.favorites.factory[15][13]=(prefs.favorites.factory[15][13]&~24u)|16u;hp_default=0;CHECK(!put_all(1,&prefs,sizeof prefs,st_crc32(&prefs,sizeof prefs)));CHECK(hp_default==2);
- printf("USB PERFORMANCE BACKUP: %u checks passed: LIST/GET chunking and CRC, stable working snapshot, slot import without changing sound, full working restore, corruption, USB reset, timeout and legacy native restore.\n",checks);return 0;
+ printf("USB PERFORMANCE BACKUP: %u checks passed: LIST/GET chunking and CRC, stable working snapshot, slot import without changing sound, full working restore, corruption, USB reset, timeout and refusal of native-only archives.\n",checks);return 0;
 }

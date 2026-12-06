@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.0.0] - prepared 2026-12-06, not published
+
+Caravel 2.0 is the new screen and page system (design language C) as the standard build, a relative WET / DRY balance per track, and a round of sound-level and CPU work. The owner accepted the firmware on an FM-1 (test build 2.0.0-rc2-test9; the firmware sources are those of this release, only documents changed since). The release package itself was not flashed: see "Not checked" below.
+
+- **New UI is the standard build.** Shared PLAY and BUILD pages, FX architecture V2 and the track rails are on; SHIMMER is off in this profile. The page strip stands at the same height on every page, with a set chip and a position bar; one page name per view; explanatory texts and numbers that a graphic already shows were removed.
+- **PLAY sets are the profiles.** ALL, LEAN, MY 1 and MY 2 replace ESSENTIAL / AMBIENT / FULL and the PLAY LAYOUT menu. LEAN has two key pages per area, every SOUND engine page, MOVE with LFO 1, RANDOM and ELASTIC. MY 1 and MY 2 are editable: OCT+ in BUILD puts the page in or out (the chip IN PLAY / NOT IN is the button), OCT+ on LEVELS resets an edited set.
+- **Header.** The PLAY header names the selected sound (engine on the first row, preset below it) and shows the four tracks as small engine symbols with the selected one marked; there is no track footer any more. The harmony progress bar sits under the two name rows. The BUILD header names the sound too. The header trembles while the master limiter works hard.
+- **WET / DRY.** Each track has a second mix model, BALANCE: **WET** crossfades the direct sound against the effect and **MIX** divides the effect between the creative send (delay, STASIS or SHIMMER) and the reverb. They are K3 and K4 of the BUILD SENDS page. PARALLEL, the old model, stays the default and is bit-identical to 1.2.x; turning WET or MIX on a PARALLEL track switches it to BALANCE from the mix it had, as a glide. WET and MIX are targets of ELASTIC, RANDOM, JOURNEY, INTERACT, the HOME snapshots and the momentary knobs; MIDI CC 91 / 94 and the modulation destinations REV / DLY move them while a track is in BALANCE. The FX MODE page no longer shows DRY. The project format does not change. Details: [docs/WET_DRY_2026-12-06.md](docs/WET_DRY_2026-12-06.md).
+- **Levels (intended sound change).** DIST keeps its loudness over the whole DST range (within about 0.01 dB on average; before, -2.5 to +4 dB), and bass below the 55 Hz cut stays clean. INSERT wet at MIX 100 % is as loud as the dry sound (before, FOLD -5 dB, FUZZ -4, PHASER and CHORUS -3, FLANGER -2.6 and others). Patches that use DIST or INSERT sound different from 1.2.x.
+- **PHYS.** MODAL and MEMB run with **10 modes instead of 12** (the two highest partials are gone: a little darker) and reuse their filter coefficients while nothing changes; PHYS, DRONE and HADES need clearly fewer instructions per sample (host measurement: MODAL presets about 22 % fewer than before this change; HADES bass notes about 40 % fewer, same samples).
+- **Engine pictures.** The SOUND graph panels carry a tint and a background picture per engine, drawn by how that engine works; SEM has its filter picture. NO EFFECT cues mark engine settings that make no sound in the current state.
+- **STASIS pages.** SETUP shows CAPT and HISTORY in the corners around the dial instead of under it; REGION, TEXTURE and the other pages keep their layout. FOLLOW and other chip choices are written in full.
+- **SEL / HARM.** SEL ALL is judged by the opening track too; shared-key undo works for SEL; the HARM ownership matrix is covered by a native test.
+- **Smaller fixes.** ARP PROB 0 no longer plays about one step in 128; ENV held plus a K knob resets that parameter to its factory-preset value (then zero or default) and the original value is marked on level bars; K knobs no longer lag while turned; the page strip and footer do not flicker on PLAY pages that show a BUILD body; PLAY preset choice takes effect at once; MACRO MAP and SAVE pages fit above the PLAY strip; the NO EFFECT pill clears the strip.
+- **Installer.** `tools/fm1_install.py` accepts a generation 2 release record with a 2.x version (schema, product and package hash are still checked).
+- **AFTERBURNER removed.** AFTERBURNER is not part of 2.0: the new FX architecture (a permanent reverb, creative modes exclusive) has no AFTER tail and the AFTER page is gone. Projects of 1.x still load; their AFTERBURNER values are ignored, and saving a project with 2.0 stores AFTERBURNER as OFF, so keep a 1.x backup if you rely on it.
+- **Project format:** unchanged (FORMAT 2). Projects of 1.x load. Saving with 2.0 is not tested against going back to 1.x: keep a backup.
+- **Accepted by the owner on an FM-1:** test build 2.0.0-rc2-test9 (display, PLAY and BUILD pages, SETUP, FX MODE, PHYS, harmony bar). Test builds before it showed 70 to 77 % CPU and shed voices (audible as clicks) with four busy tracks; PHYS, DRONE and HADES need fewer cycles now, but a four-track setup can still run near the limit and this release does not claim otherwise.
+- **Not checked:** the release package (built from the release commit) on an FM-1 and its update path; the hosted CI (not available for the private repositories).
+
 ## [1.2.2] - 2026-11-28
 
 - **A project can be saved again after RANDOM, JOURNEY or ELASTIC** (all 1.x releases up to 1.2.1 were affected). Their default target sets, written from the PLAY pages, held entries the project format does not take (the engine's EDIT controls and STASIS MOTN); from then on SAVE answered PROJECT TOO LARGE, and autosave and USB backup failed too. Engine controls are now written with their engine; STASIS MOTN is no longer a default target. The message BAD DATA / NOT SAVED now tells invalid data apart from a project that does not fit.
@@ -32,21 +52,6 @@
 - **USB update from the Firmware Hub, firmware:** the Classic update command is accepted again, but it only asks: the unit shows "UPDATE VIA USB?" with the OCT− / OCT+ dialog and nothing is staged, erased or written without OCT+. Reason for asking: a 1.x project does not open in an older version. If OCT+ comes after the Hub has given up (about 10 s), press Install in the Hub again within one minute. In BUILD and in PLAY; not over MENU, NAME or another dialog (the unit says so). Caravel's own installer is unchanged.
 - **USB update from the Firmware Hub, update loader:** the loader starts its write on the Classic command too. It only runs once the unit was asked to update (the dialog, Caravel's installer, or OCT− at power-on), so this opens no new way in. Before, the Hub stopped here after 0 requests.
 - Tested: host tests (`tests/usb_update_test.c`) and one FM-1 with a local build, using a script that sends only the Classic command. Not tried: the Hub itself in a browser (it installs the published package and loader), the dialog on Windows or Linux hosts, Edge.
-
-## Website revision W2 for 1.1.0 - 2026-11-21
-
-**Web installer only. The firmware stays Caravel 1.1.0: no new package, nothing to flash again.** Installed devices need no action. The matching web source is `web/hotfix_w2/` (pinned in the installer footer).
-
-- **New: Recovery, "Enter UBOOT for M-Flasher" in the web installer.** A running Caravel 1.x FM-1 (protocol 18) is asked over MIDI to restart into the chip's USB download mode (UBOOT), which M-Flasher uses for recovery. It sends one SysEx request. It does **not** start the update loader, erase, write, verify or restore flash, and needs no firmware package. The request is confirmed in a dialog; MIDI access with SysEx must be allowed in the browser. A successful send is not proof that the chip switched: check the new USB device. Back up before you use M-Flasher for anything else.
-- **Why:** M-Flasher's older MIDI scan can fail to recognise a running Caravel by name, so recovery depended on the OCT- and OCT+ gesture alone.
-- **Device name.** After the switch the chip appears as a USB device named `WL80UBOOT1.00` (USB ID `4c4a:8057`), measured on a real FM-1. The upstream M-Flasher guide names `WL82 UBOOT1.00`, which other chip revisions may report. The installer and the docs ([installing](docs/installing.md), [FAQ](docs/faq.md)) name both.
-- **Unchanged, byte for byte:** firmware package `caravel-1.1.0.fwsc` (SHA-256 `1e1a126ca1d7570f8fb917d381afaa6b78885fb3b08baa084775f3a948a570ba`), source archive, checksum list, editor, emulator, Classic snapshot. The site is built from the release tag with a fail-closed installer-only overlay, and the previous site is kept for rollback.
-- **Tested:** on a real FM-1 running 1.1.0 (macOS, Chrome, direct USB, installer candidate built from the same web text): after the request the USB list changed from `Caravel` (`1209:0001`) to `WL80UBOOT1.00` (`4c4a:8057`) within about a second; after a power cycle the device started as `Caravel` again; nothing was written. Host tests of the web code and mocked Web MIDI tests pass.
-- **Not tested:** the published installer itself on hardware, M-Flasher (including how it filters device names), the chip revision that reports `WL82 UBOOT1.00`, Windows and Linux, Edge.
-
-## Caravel Academy: Stages 1 and 2 - 2026-11-21
-
-- Interactive lessons with the real firmware in the browser emulator: Stage 1 "Strings before anything else" and Stage 2 "Lay CELL AIR underneath", each with a YouTube Short. Later stages follow with their videos; they are not part of the public page yet.
 
 ## [1.1.0] - 2026-11-21
 

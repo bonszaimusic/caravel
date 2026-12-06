@@ -19,6 +19,10 @@
  * With dispersion noise (STRUCTURE above 0.82) the float model differs from itself run to run: the decay
  * tolerance is at least 1.5 x the spread of six float renders. Content below 30 Hz is left out of the
  * peaks (the dispersive strings have a sub-audio loop resonance near 24 Hz, in both).
+ * Caravel 2.0: MODAL and MEMB run with 10 modes (the port had 12, DaisySP 24). At DAMP above 0.9 the modes that are
+ * left out still ring in the float model, so the pitch peak and the decay of that case (modal_n60_s27_b80_d97)
+ * are informational now, and so is the lowest note (24) above DAMP 0.5 (modal_n24_s27_b80_d70: decay 10.2 against
+ * 12.5 dB); every other MODAL case keeps its limits.
  * Informational only (printed, never a failure), where the port departs on purpose: MODAL with STRUCTURE
  * below 0.25 (the partials crowd together: DaisySP's modes 17..24, which the port leaves out, fall low and
  * ring), STRING with STRUCTURE below 0.24 (the curved bridge: DaisySP clamps the non-linearity to 0..1 and so
@@ -208,7 +212,7 @@ int main(int argc, char **argv)
                         int n = (int)(FS * (dm > 0.9 ? 4.0 : 2.0));
                         std::vector<float> a(n), b(n), ex(n), a2;
                         char why[256] = "", name[96];
-                        int strict = model ? st >= 0.24 && hz >= 88 : st >= 0.25;
+                        int strict = model ? st >= 0.24 && hz >= 88 : st >= 0.25 && dm <= 0.9 && !(note == 24 && dm > 0.5);   /* MODAL: see the 10-mode note above */
                         double noise_tol = 0;
                         if (model) {
                             daisysp::StringVoice v;

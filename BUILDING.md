@@ -86,6 +86,19 @@ tools/docker_validate.sh action                 # job `wasm` of action-banks-and
 tools/docker_validate.sh host SHARD             # `prepare`, then one shard of `host` in validate-format2.yml; SHARD,SHARD,... or `all`
 ```
 
+### `tools/ci.sh`: the everyday wrapper
+
+`tools/ci.sh` wraps `docker_validate.sh` for day-to-day work. It first runs the python metadata checks listed in `.github/workflows/ci.yml`, then the host shards, and prints **one line on success**; on failure only the failed steps with a little context. Full log: `build/ci.log`; result stamp: `build/ci-result.json`. A run on an unchanged tree is answered from `build/ci-cache`.
+
+| Call | Runs | Typical time | Use |
+|---|---|---|---|
+| `tools/ci.sh shard NAME[,NAME]` | only the named host shards, e.g. `ui_storage` (names as in the `shard:` list of `validate-format2.yml`: `storage_usb`, `synthesis_midi`, `ui_storage`, `effects`, `cpu_dual`, `engines_samples`, `sanitizers`, `web_target`) | measured 2026-12-04: `ui_storage` 2 min; `cpu_dual` about 6 min, `sanitizers` about 5 min, `web_target` about 2.5 min (earlier runs) | intermediate check of one change |
+| `tools/ci.sh quick` | metadata checks + `storage_usb`, `synthesis_midi`, `ui_storage`, `effects` | 4 to 5 min | once before handing work over |
+| `tools/ci.sh pr` | all 8 shards (`host fast`, 30 fuzz seeds per profile) | about 16 to 17 min | before a pull request |
+| `tools/ci.sh release` | `host all` (full fuzz seeds) | longest | before a release |
+
+It also works inside a git worktree: `docker_validate.sh` alone cannot (the container cannot see a worktree's `.git`), so `ci.sh` copies the current tree (committed, changed and new files) into a scratch clone in `build/ci-clone` and runs there. It needs Docker and an initialised `firmware/engines`. A run over the wrapper's 600 s time budget is reported as a warning, not as a failure. Exit codes: `0` passed, `1` failed, `2` wrong usage, `3` not run (Docker down or `firmware/engines` empty).
+
 Measured 2026-11-04 on an Apple-silicon Mac (Docker with 9.7 GB): `action` 4 minutes (the CI: 5.5 to 8), the eight host shards one after the other about 20 minutes
 (the CI runs them in parallel: 11 to 16). **Not possible there:** the three ThreadSanitizer tests of the `cpu_dual` shard (ThreadSanitizer cannot map its
 shadow memory under the x86-64 emulation: "unexpected memory mapping"); the script skips them on Apple silicon (`FORCE_TSAN=1` tries anyway) and they stay a CI job. The release

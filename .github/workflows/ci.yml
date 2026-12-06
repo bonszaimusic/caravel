@@ -2,7 +2,7 @@
 name: Source and release metadata
 on:
   push:
-    branches: [main, release/0.13.0]
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -17,6 +17,12 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+      - name: Shared UI isolated regression matrix
+        run: python3 tests/uxl_shared_pages_test.py
+      - name: Shared CHORUS renderer geometry and bounds
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined,bounds -fno-sanitize-recover=all -Ifirmware/src tests/uxl_chorus_renderer_test.c -lm -o /tmp/uxl-chorus-renderer
+          /tmp/uxl-chorus-renderer
       - name: Check publication media and report gate
         run: |
           python3 tools/validate_report_060.py --self-test

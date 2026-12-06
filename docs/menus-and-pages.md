@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2026 bonszaimusic -->
 # Pages, groups and the settings menu
 
-Caravel shows more of a page at once and changes a few gestures. Hardware acceptance on a real FM-1 is pending.
+Caravel shows more of a page at once and changes a few gestures. The pages below were accepted on an FM-1 with Caravel 2.0.0.
 
 ## Two parameter groups on one screen
 

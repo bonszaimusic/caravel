@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# PHYS in Caravel 1.0
+# PHYS in Caravel 2.0
 
-Caravel **1.0.0 candidate** · BUILD / PLAY controls.
+Caravel **2.0** · BUILD / PLAY controls.
 
 > **In 60 seconds** In BUILD, hold EDIT, choose PHYS / MARIMBA or PLUCK, and play short notes. In PLAY / SOUND, K1–K4 adjust STRC, BRIT, DAMP and POS.
 
@@ -19,12 +19,12 @@ PHYS chooses **one** model per voice; these are not four layers sounding simulta
 
 | MODEL | What it does | First experiment |
 | --- | --- | --- |
-| **MODAL** | A bank of resonators for bells, bars and struck metal | Choose MARIMBA; move STRC to change the relationship of the partials |
+| **MODAL** | A bank of ten resonators (12 before 2.0) for bells, bars and struck metal | Choose MARIMBA; move STRC to change the relationship of the partials |
 | **STRNG** | A plucked, feedback-based string | Choose PLUCK; try BRIT and DAMP before adding FX |
 | **MEMB** | A struck membrane with a drumhead-like spectrum | Start from HAND DRUM; compare HARM and BEND |
 | **SYMP** | A plucked string exciting three sympathetic strings | Choose HARP; compare CHRD and SYMP amount |
 
-The **MEMB** model is part of PHYS. It does not imply that the removed standalone DRUM engine is included in the 1.0 profile.
+The **MEMB** model is part of PHYS. It does not imply that the removed standalone DRUM engine is included in the profile.
 
 ## 3. Learn the common controls
 
