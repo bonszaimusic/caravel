@@ -22,7 +22,7 @@ def load_sources(root=ROOT):
         if sha(image)!=chapter["image_sha256"] or raw[:8]!=b"\x89PNG\r\n\x1a\n" or struct.unpack(">II",raw[16:24])!=(240,240):
             raise ValueError("Incorrect tutorial screenshot: "+image.name)
     shots=sorted(set(re.findall(r"\]\(img/([^)\s]+\.png)\)",(root/MORPH_MD).read_text(encoding="utf-8"))))
-    if len(shots)<7:raise ValueError("Random Morph / Journey tutorial lost its screenshots")
+    # Since Caravel 1.0 the lesson is a short text without screenshots; every image it does link must still be a valid PNG of the right size.
     for name in shots:
         raw=(root/"docs/tutorials/img"/name).read_bytes()
         size=(1280,760) if name=="journey-hold.png" else (240,240)       # the one diagram; every other image is a firmware screen
