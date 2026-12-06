@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "_comment": "Pins of the Pages job. legacy: the 1.x release that is rebuilt from its own tag for the /v1/ archive. docs: per 2.x release, the commit the guides are published from (descends from the release commit, differs from it only in documentation files); a release without an entry publishes the guides of its own tag. Changing a pin is a reviewed commit, never an implicit effect of pushing documentation.",
+  "legacy": {
+    "version": "1.2.2",
+    "tag": "v1.2.2",
+    "commit": "6b7b9774d7e9f5eda04d19e99f86a6f32de73dd6"
+  },
+  "docs": {
+    "2.0.0": "29f19ca36afe992d2e3537cd3dbb635584aeca68"
+  }
+}

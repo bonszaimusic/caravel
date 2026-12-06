@@ -16,7 +16,8 @@ import dual_site
 import frozen_classic
 
 
-class DualSiteTests(unittest.TestCase):
+class SiteFixtures(unittest.TestCase):
+    """Synthetic sites; no test methods of its own."""
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -35,11 +36,11 @@ class DualSiteTests(unittest.TestCase):
         (root / "index.html").write_text(f'<main><span class="pill">v{version}</span></main>')
         inst = {"version": version, "pkg": "../../firmware/" + fw, "sha256": digest,
                 "size": len(payload), "release_verified": True}
-        if version.startswith("1."):
+        if not version.startswith("0."):
             inst["breaking"] = True
         # This is the actual 1.x HTML/JS template, not a made-up string marker.
         # Only generated package metadata is synthetic in this test harness.
-        extra = (ROOT / "tests/fixtures/installer_1x_guard.html").read_text(encoding="utf-8") if version.startswith("1.") else ""
+        extra = (ROOT / "tests/fixtures/installer_1x_guard.html").read_text(encoding="utf-8") if not version.startswith("0.") else ""
         (root / "webapp/installer/index.html").write_text(json.dumps(inst) + extra)
         (root / "webapp/editor/index.html").write_text("editor " + version)
         (root / "emulator/index.html").write_text(f'<small class="version">v{version}</small>')
@@ -50,7 +51,7 @@ class DualSiteTests(unittest.TestCase):
         (root / "previously-unlisted.txt").write_bytes(b"preserve old root downloads")
         return root
 
-    def build(self, old, new, out):
+    def manifest(self, old):
         # Pin the synthetic fixture exactly; production always uses the checked-in inventory.
         manifest = self.root / "fixture-manifest.json"
         files = [{"path": p.relative_to(old).as_posix(), "size": p.stat().st_size,
@@ -58,8 +59,16 @@ class DualSiteTests(unittest.TestCase):
                  for p in old.rglob("*") if p.is_file() and not p.is_symlink()]
         manifest.write_text(json.dumps({"schema_version": 1, "version": "0.13.0",
                             "source_commit": frozen_classic.COMMIT, "files": files}))
-        dual_site.build(old, new, out, manifest)
+        return manifest
 
+    def build(self, old, new, out):
+        dual_site.build(old, new, out, self.manifest(old))
+
+    def build_current(self, old, v1, current, out):
+        dual_site.build_current(old, v1, current, out, self.manifest(old))
+
+
+class DualSiteTests(SiteFixtures):
     def test_classic_only_keeps_legacy_links(self):
         source = self.site("0.13.0")
         out = self.root / "site"
@@ -207,6 +216,103 @@ class DualSiteTests(unittest.TestCase):
         for out in (existing, old / "inside"):
             with self.assertRaises(ValueError):
                 self.build(old, None, out)
+
+
+class CurrentLineTests(SiteFixtures):
+    """2.x at the default URLs, 1.x as the /v1/ archive, frozen Classic."""
+
+    def trio(self):
+        classic, v1, current = self.site("0.13.0"), self.site("1.2.2"), self.site("2.0.0")
+        (v1 / "tutorials/old-only").mkdir()
+        (v1 / "tutorials/old-only/index.html").write_text("only in 1.x")
+        (v1 / "emulator/academy-receipt.json").write_text("{}")
+        (classic / "tutorials/classic-only").mkdir()
+        (classic / "tutorials/classic-only/index.html").write_text("only in classic")
+        return classic, v1, current
+
+    def run_current(self, classic, v1, current, out):
+        with patch.object(dual_site, "verify_generation_behavior", return_value={"result": "PASS"}):
+            self.build_current(classic, v1, current, out)
+
+    def test_current_is_default_v1_is_archive_classic_stays_frozen(self):
+        classic, v1, current = self.trio()
+        out = self.root / "result"
+        self.run_current(classic, v1, current, out)
+        for name in ("emulator/felucca.wasm", "webapp/installer/index.html", "firmware/SHA256SUMS"):
+            self.assertEqual((out / name).read_bytes(), (current / name).read_bytes())
+            self.assertEqual((out / "v1" / name).read_bytes(), (v1 / name).read_bytes())
+        self.assertEqual((out / "classic/firmware/caravel-0.13.0.fwsc").read_bytes(),
+                         (classic / "firmware/caravel-0.13.0.fwsc").read_bytes())
+        self.assertEqual((out / "0.13/emulator/felucca.wasm").read_bytes(), (classic / "emulator/felucca.wasm").read_bytes())
+        self.assertIn("v2.0.0", (out / "index.html").read_text())
+        self.assertIn('href="/caravel/v1/webapp/installer/"', (out / "index.html").read_text())   # recovery installer lives in the archive
+        self.assertIn('href="/caravel/0.13/"', (out / "index.html").read_text())
+        self.assertIn('id="archive-note"', (out / "v1/index.html").read_text())
+        self.assertIn("Caravel 1.2.2", (out / "v1/index.html").read_text())
+        self.assertNotIn("archive-note", (out / "classic/index.html").read_text())
+        versions = json.loads((out / "versions.json").read_text())
+        self.assertEqual((versions["default"]["version"], versions["v1"]["version"], versions["0.13"]["version"]),
+                         ("2.0.0", "1.2.2", "0.13.0"))
+        chooser = (out / "versions/index.html").read_text()
+        for needle in ('<base href="/caravel/">', 'href="v1/"', 'href="0.13/"', 'href="./"', "Caravel 2.0.0", "Caravel 1.2.2"):
+            self.assertIn(needle, chooser)
+
+    def test_old_root_urls_of_both_older_generations_keep_working(self):
+        classic, v1, current = self.trio()
+        out = self.root / "result"
+        self.run_current(classic, v1, current, out)
+        # version-unique 1.x download: byte-identical at the old root path
+        self.assertEqual((out / "firmware/caravel-1.2.2.fwsc").read_bytes(), (v1 / "firmware/caravel-1.2.2.fwsc").read_bytes())
+        self.assertEqual((out / "firmware/caravel-0.13.0.fwsc").read_bytes(), (classic / "firmware/caravel-0.13.0.fwsc").read_bytes())
+        # old-only pages redirect into their archive, query and hash kept
+        self.assertIn("/caravel/v1/tutorials/old-only/", (out / "tutorials/old-only/index.html").read_text())
+        self.assertIn("location.search+location.hash", (out / "tutorials/old-only/index.html").read_text())
+        self.assertIn("/caravel/0.13/tutorials/classic-only/", (out / "tutorials/classic-only/index.html").read_text())
+        # a v1 runtime file that only the archive has is NOT copied into the current emulator directory
+        self.assertFalse((out / "emulator/academy-receipt.json").exists())
+        self.assertTrue((out / "v1/emulator/academy-receipt.json").is_file())
+        # shared paths mean the current release
+        self.assertEqual((out / "tutorials/a/index.html").read_text(), "deep link 2.0.0")
+        self.assertEqual((out / "v1/tutorials/a/index.html").read_text(), "deep link 1.2.2")
+
+    def test_inputs_are_checked_for_their_generation(self):
+        classic, v1, current = self.trio()
+        with self.assertRaisesRegex(ValueError, "1.x site"):
+            self.run_current(classic, current, current, self.root / "a")
+        with self.assertRaisesRegex(ValueError, "2.x site"):
+            self.run_current(classic, v1, v1, self.root / "b")
+        installer = current / "webapp/installer/index.html"
+        original = installer.read_text()
+        installer.write_text(original.replace('"sha256": "', '"sha256": "bad'))
+        with self.assertRaises(ValueError):
+            self.run_current(classic, v1, current, self.root / "c")
+        installer.write_text(original)
+
+    def test_2x_installer_keeps_the_breaking_update_guard(self):
+        classic, v1, current = self.trio()
+        path = current / "webapp/installer/index.html"
+        original = path.read_text()
+        for invalid in (original.replace('"breaking": true', '"breaking": false'),
+                        original.replace('id="brk-backup"', 'id="deleted-backup"'),
+                        original.replace('!brkReady()', 'false')):
+            self.assertNotEqual(invalid, original)
+            path.write_text(invalid)
+            with self.assertRaises(ValueError):
+                self.run_current(classic, v1, current, self.root / "out")
+        path.write_text(original)
+
+    def test_generation_behavior_is_not_replaced_by_keywords(self):
+        classic, v1, current = self.trio()
+        with self.assertRaisesRegex(ValueError, "generation behavior"):
+            self.build_current(classic, v1, current, self.root / "out")
+
+    def test_refuse_overwrite_and_overlap(self):
+        classic, v1, current = self.trio()
+        existing = self.root / "existing"
+        existing.mkdir()
+        for out in (existing, current / "inside"):
+            with self.assertRaises(ValueError):
+                self.run_current(classic, v1, current, out)
 
 
 if __name__ == "__main__":

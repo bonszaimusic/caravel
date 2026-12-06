@@ -311,93 +311,51 @@ class SiteReleaseTest(unittest.TestCase):
 
     def test_pages_workflow_pins_tag_and_verifies_before_build(self):
         text = (ROOT / ".github/workflows/pages.yml").read_text()
+        script = (ROOT / "web/pages_site.sh").read_text()
         self.assertIn("ref: ${{ steps.release.outputs.tag }}", text)
+        self.assertIn("ref: ${{ steps.release.outputs.legacy_tag }}", text)
         self.assertIn("github.event.repository.private == false", text)
-        self.assertIn("--release-dir", text)
-        self.assertIn("--check-only", text)
-        self.assertIn("--emulator build/emu", text)
-        self.assertLess(text.index("--check-only"), text.index("build.generate()"))
-        self.assertNotIn("sh build.sh", text)
-        self.assertNotIn("fw-AC79_AIoT_SDK.git", text)
+        # the verified inputs, the release-dir mode and the emulator binding live in the build script
+        self.assertIn("--release-dir", script)
+        self.assertIn("--check-only", script)
+        self.assertIn("--emulator build/emu", script)
+        self.assertLess(script.index("--check-only"), script.index("build.generate()"))
+        self.assertLess(script.index("--check-only"), script.index("sh web/emu/build.sh"))
+        for name, source in (("workflow", text), ("pages_site.sh", script), ("legacy", (ROOT / "web/legacy_v1_site.sh").read_text())):
+            self.assertNotIn("sh build.sh", source, name)
+            self.assertNotIn("fw-AC79_AIoT_SDK.git", source, name)
         # Check only syntax: no workflow scripts or network/device operations execute.
         for block in workflow_blocks().values():
             result = subprocess.run(["bash", "-n"], input=block, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ("web/pages_site.sh", "web/legacy_v1_site.sh"):
+            result = subprocess.run(["sh", "-n", str(ROOT / name)], text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, name + result.stderr)
+
+    def test_the_emulator_is_labelled_with_the_release_and_built_by_the_release_tag(self):
+        script = (ROOT / "web/pages_site.sh").read_text()
+        self.assertIn('EMU_VERSION="v$VER" EMU_PREVIEW=0 sh web/emu/build.sh', script)
+        # the build runs inside the release tag's own checkout (cd "$cur"), never with main's tooling
+        build_block = script[script.index('cd "$cur"'):script.index(")\npython3 \"$content/web/v2_docs.py\"")]
+        self.assertIn("web/emu/build.sh", build_block)
+        self.assertNotIn("$content/web/emu/", script)
+
+
+def script_python(path, nth=0):
+    """The embedded `python3 - <<'PY'` heredocs of a shell script."""
+    blocks = re.findall(r"python3 - <<'PY'\n(.*?)\nPY\n", Path(path).read_text(), re.S)
+    return compile(blocks[nth], str(path), "exec")
 
 
 class PagesBehaviorTest(unittest.TestCase):
-    def download_inventory(self, manifest):
-        script = workflow_python('Download the complete selected release inventory')
-        with tempfile.TemporaryDirectory(prefix='caravel-pages-download-') as temp:
-            commands = []
-            def download(command, *, check):
-                self.assertTrue(check)
-                commands.append(command)
-                if len(commands) == 1:
-                    (Path(temp) / 'release/SHA256SUMS').write_bytes(manifest)
-            with mock.patch.dict(os.environ, {'RUNNER_TEMP': temp, 'RELEASE_TAG': 'v0.7.0',
-                                             'GH_REPO': 'fixture/caravel'}), \
-                    mock.patch.object(subprocess, 'run', side_effect=download):
-                exec(script, {})
-            return commands
+    """The release gate (web/pages_plan.py) and the header step of the build script."""
 
-    def test_pages_downloads_only_manifest_members_and_keeps_extra_assets_out(self):
-        names = ['caravel-0.7.0.fwsc', 'LICENSE', 'caravel-0.7.0-source.tar.gz']
-        commands = self.download_inventory(b''.join(b'0' * 64 + b'  ' + n.encode() + b'\n' for n in names))
-        self.assertEqual(len(commands), 2)
-        self.assertEqual(commands[0][-2:], ['--pattern', 'SHA256SUMS'])
-        self.assertEqual(commands[1][-6:], [arg for n in names for arg in ('--pattern', n)])
-        self.assertNotIn('Caravel-0.7.0-Emulator.html', commands[1])
-        self.assertNotIn('Caravel-0.7.0-FM1-Testpaket.zip', commands[1])
+    @staticmethod
+    def published_release(tag="v2.0.0"):
+        return {"tagName": tag, "isDraft": False, "isPrerelease": False, "publishedAt": "2026-12-06T00:00:00Z"}
 
-    def test_pages_rejects_unsafe_empty_duplicate_and_self_referencing_manifests(self):
-        for manifest in [b'', b'not a checksum\n', *[
-                b'0' * 64 + b'  ' + name + b'\n' for name in
-                [b'../secret', b'/tmp/file', b'file*', b'file?', b'file[0]', b'SHA256SUMS']],
-                (b'0' * 64 + b'  LICENSE\n') * 2]:
-            with self.subTest(manifest=manifest), self.assertRaises(SystemExit):
-                self.download_inventory(manifest)
-
-    def test_pages_uses_the_complete_070_profile_without_changing_older_releases(self):
-        block = workflow_blocks()['Match the selected engine and effects profile']
-        for version, expected in [('0.1.0', []), ('0.6.0', ['CARAVEL_REVERB_MINIMAL', 'FELUCCA_SLICE']),
-                                  ('0.7.0', ['CARAVEL_ACTION_BANKS', 'FELUCCA_RANDOM_MORPH',
-                                             'CARAVEL_REVERB_MINIMAL', 'CARAVEL_STASIS_EXPAND', 'FELUCCA_SLICE']),
-                                  ('0.7.1', ['CARAVEL_ACTION_BANKS', 'FELUCCA_RANDOM_MORPH',
-                                             'CARAVEL_REVERB_MINIMAL', 'CARAVEL_STASIS_EXPAND', 'FELUCCA_SLICE']),
-                                  ('0.7.2', ['CARAVEL_ACTION_BANKS', 'FELUCCA_RANDOM_MORPH',
-                                             'CARAVEL_REVERB_MINIMAL', 'CARAVEL_STASIS_EXPAND', 'FELUCCA_SLICE']),
-                                  ('0.8.0', ['CARAVEL_ACTION_BANKS', 'FELUCCA_RANDOM_MORPH',
-                                             'CARAVEL_REVERB_MINIMAL', 'CARAVEL_STASIS_EXPAND', 'FELUCCA_SLICE']),
-                                  ('0.9.0', ['CARAVEL_ACTION_BANKS', 'FELUCCA_RANDOM_MORPH',
-                                             'CARAVEL_REVERB_MINIMAL', 'CARAVEL_STASIS_EXPAND', 'FELUCCA_SLICE']),
-                                  ('0.10.0', ['CARAVEL_ACTION_BANKS', 'FELUCCA_RANDOM_MORPH',
-                                              'CARAVEL_REVERB_MINIMAL', 'CARAVEL_STASIS_EXPAND', 'FELUCCA_SLICE']),
-                                  ('0.10.1', ['CARAVEL_ACTION_BANKS', 'FELUCCA_RANDOM_MORPH',
-                                              'CARAVEL_REVERB_MINIMAL', 'CARAVEL_STASIS_EXPAND', 'FELUCCA_SLICE']),
-                                  ('0.11.0', ['CARAVEL_ACTION_BANKS', 'FELUCCA_RANDOM_MORPH',
-                                              'CARAVEL_REVERB_MINIMAL', 'CARAVEL_STASIS_EXPAND', 'FELUCCA_SLICE']),
-                                  ('0.12.0', ['CARAVEL_ACTION_BANKS', 'FELUCCA_RANDOM_MORPH',
-                                              'CARAVEL_REVERB_MINIMAL', 'CARAVEL_STASIS_EXPAND', 'FELUCCA_SLICE']),
-                                  ('0.13.0', ['CARAVEL_ACTION_BANKS', 'FELUCCA_RANDOM_MORPH',
-                                              'CARAVEL_REVERB_MINIMAL', 'CARAVEL_STASIS_EXPAND', 'FELUCCA_SLICE',
-                                              'CARAVEL_ELASTIC_P1', 'CARAVEL_ELASTIC_PLAYABLE'])]:
-            with self.subTest(version=version), tempfile.TemporaryDirectory() as temp:
-                env_file = Path(temp) / 'env'
-                env_file.touch()
-                result = subprocess.run(['bash', '-e'], input=block, text=True, capture_output=True,
-                                        cwd=ROOT, env={**os.environ, 'VER': version, 'GITHUB_ENV': str(env_file)})
-                self.assertEqual(result.returncode, 0, result.stderr)
-                text = env_file.read_text()
-                for flag in expected:
-                    self.assertIn(flag, text)
-                if not expected:
-                    self.assertEqual(text, '')
-                if version == '0.6.0':
-                    self.assertNotIn('CARAVEL_ACTION_BANKS', text)
-
-    def release_gate(self, metadata, *, version="1.1.0", event_tag="", error=None, gh_expected=True):
-        script = workflow_python("Select and validate the exact release tag")
+    def gate(self, metadata, *, version="2.0.0", event_tag="", error=None):
+        pages_plan = load("pages_plan_under_test", ROOT / "web/pages_plan.py")
         with tempfile.TemporaryDirectory(prefix="caravel-pages-gate-") as temp:
             env_file, output_file = Path(temp) / "env", Path(temp) / "output"
             env_file.write_text("")
@@ -405,82 +363,74 @@ class PagesBehaviorTest(unittest.TestCase):
             env = {"INPUT_VERSION": version, "TAG": event_tag, "GH_REPO": "fixture/caravel",
                    "GITHUB_ENV": str(env_file), "GITHUB_OUTPUT": str(output_file)}
             result = subprocess.CompletedProcess([], 0, json.dumps(metadata), "")
-            with mock.patch.dict(os.environ, env), mock.patch.object(
-                    subprocess, "run", return_value=result, side_effect=error) as gh:
+            argv = ["pages_plan.py", "--pins", str(ROOT / "web/pages_pins.json")]
+            with mock.patch.dict(os.environ, env), mock.patch.object(sys, "argv", argv), \
+                    mock.patch.object(pages_plan.subprocess, "run", return_value=result, side_effect=error) as gh, \
+                    contextlib.redirect_stdout(io.StringIO()):
                 try:
-                    exec(script, {})
-                except BaseException:
-                    self.assertEqual(env_file.read_text(), "")
-                    self.assertEqual(output_file.read_text(), "")
-                    raise
+                    pages_plan.main()
                 finally:
-                    if not gh_expected:
-                        gh.assert_not_called()
-                    else:
-                        gh.assert_called_once_with(
-                            ["gh", "release", "view", "v1.1.0", "--repo", "fixture/caravel",
-                         "--json", "tagName,isDraft,isPrerelease,publishedAt"],
-                        check=True, capture_output=True, text=True)
+                    self.last_gh = gh
             return env_file.read_text(), output_file.read_text()
 
-    @staticmethod
-    def published_release():
-        return {"tagName": "v1.1.0", "isDraft": False, "isPrerelease": False,
-                "publishedAt": "2026-10-19T00:00:00Z"}
-
     def test_release_gate_accepts_published_exact_tag_for_manual_and_release_events(self):
-        for version, event_tag in (("1.1.0", ""), ("", "v1.1.0")):
+        for version, event_tag in (("2.0.0", ""), ("", "v2.0.0")):
             with self.subTest(version=version, event_tag=event_tag):
-                env, output = self.release_gate(self.published_release(), version=version, event_tag=event_tag)
-                self.assertEqual(output, "tag=v1.1.0\n")
-                self.assertEqual(env, "VER=1.1.0\nRELEASE_TAG=v1.1.0\nEMU_VERSION=v1.1.0\n")
+                env, output = self.gate(self.published_release(), version=version, event_tag=event_tag)
+                self.assertIn("tag=v2.0.0\n", output)
+                self.assertIn("legacy_tag=v1.2.2\n", output)
+                self.assertTrue(env.startswith("VER=2.0.0\nRELEASE_TAG=v2.0.0\nEMU_VERSION=v2.0.0\n"))
+                self.last_gh.assert_called_once_with(
+                    ["gh", "release", "view", "v2.0.0", "--repo", "fixture/caravel", "--json", "tagName,isDraft,isPrerelease,publishedAt"],
+                    check=True, capture_output=True, text=True)
         text = (ROOT / ".github/workflows/pages.yml").read_text()
-        query = text.index('["gh", "release", "view"')
-        self.assertLess(query, text.index("uses: actions/checkout"))
-        self.assertLess(query, text.index("- name: Download the complete selected release inventory"))
+        # the gate runs before any release checkout or download
+        self.assertLess(text.index("pages_plan.py"), text.index("path: build/current"))
+        self.assertLess(text.index("pages_plan.py"), text.index("download_release.py"))
 
     def test_release_gate_rejects_draft_unpublished_prerelease_and_wrong_tag(self):
         for field, value in (("isDraft", True), ("isPrerelease", True), ("publishedAt", None),
-                             ("publishedAt", ""), ("tagName", "v0.2.0"), ("tagName", "1.1.0")):
+                             ("publishedAt", ""), ("tagName", "v0.2.0"), ("tagName", "2.0.0")):
             with self.subTest(field=field, value=value):
-                metadata = {**self.published_release(), field: value}
                 with self.assertRaisesRegex(SystemExit, "published, non-draft and non-prerelease"):
-                    self.release_gate(metadata)
+                    self.gate({**self.published_release(), field: value})
         for field in self.published_release():
             with self.subTest(missing=field):
                 metadata = self.published_release()
                 del metadata[field]
                 with self.assertRaises(SystemExit):
-                    self.release_gate(metadata)
+                    self.gate(metadata)
 
-    def test_release_gate_rejects_legacy_release_without_even_querying_github(self):
-        for legacy in ("0.13.0", "0.7.0", "0.1.0"):
+    def test_release_gate_rejects_older_generations_without_even_querying_github(self):
+        for legacy in ("1.2.2", "1.0.0", "0.13.0", "0.7.0", "0.1.0"):
             with self.subTest(legacy=legacy):
-                with self.assertRaisesRegex(SystemExit, "Refusing a legacy-only Pages deployment"):
-                    self.release_gate(self.published_release(), version=legacy, gh_expected=False)
+                with self.assertRaisesRegex(SystemExit, "default site is the current 2.x line"):
+                    self.gate(self.published_release(), version=legacy)
+                self.last_gh.assert_not_called()
 
     def test_release_gate_fails_closed_when_gh_cannot_find_release(self):
         error = subprocess.CalledProcessError(1, ["gh", "release", "view"], stderr="release not found")
-        with self.assertRaises(subprocess.CalledProcessError):
-            self.release_gate(self.published_release(), error=error)
+        with self.assertRaises(SystemExit):
+            self.gate(self.published_release(), error=error)
 
     def test_header_step_prints_all_mmio_diagnostics_and_fails(self):
-        script = workflow_python("Generate headers from the selected source (no target binary rebuild)")
-        for diagnostics in ([], ["src/test.c:1: MMIO violation", "loader/test.c:2: another violation"]):
-            with self.subTest(diagnostics=diagnostics):
-                build = mock.Mock()
-                build.mmio_check.return_value = diagnostics
-                output = io.StringIO()
-                with mock.patch.dict(sys.modules, {"build": build}), contextlib.redirect_stderr(output), \
-                        mock.patch.object(sys, "path", sys.path.copy()):
-                    if diagnostics:
-                        with self.assertRaisesRegex(SystemExit, "MMIO checks failed"):
+        for path in ("web/pages_site.sh", "web/legacy_v1_site.sh"):
+            script = script_python(ROOT / path)
+            for diagnostics in ([], ["src/test.c:1: MMIO violation", "loader/test.c:2: another violation"]):
+                with self.subTest(path=path, diagnostics=diagnostics):
+                    build = mock.Mock()
+                    build.mmio_check.return_value = diagnostics
+                    output = io.StringIO()
+                    with mock.patch.dict(sys.modules, {"build": build}), contextlib.redirect_stderr(output), \
+                            mock.patch.object(sys, "path", sys.path.copy()):
+                        if diagnostics:
+                            with self.assertRaisesRegex(SystemExit, "MMIO checks failed"):
+                                exec(script, {})
+                        else:
                             exec(script, {})
-                    else:
-                        exec(script, {})
-                build.generate.assert_called_once_with()
-                build.mmio_check.assert_called_once_with()
-                self.assertEqual(output.getvalue(), "".join(d + "\n" for d in diagnostics))
+                    build.generate.assert_called_once_with()
+                    build.mmio_check.assert_called_once_with()
+                    self.assertEqual(output.getvalue(), "".join(d + "\n" for d in diagnostics))
 
 
 if __name__ == "__main__":

@@ -36,5 +36,9 @@ jobs:
           node web/generation_storage_test.mjs
           python3 tests/v1_docs_test.py
           python3 tests/academy_overlay_test.py
+          python3 tests/v2_docs_test.py
+          python3 tests/emulator_academy_test.py
+          python3 tests/installer_texts_test.py
+          python3 tests/pages_plan_test.py
           python3 tests/tutorial_pages_test.py
           python3 web/tutorial_pages.py --check-readme

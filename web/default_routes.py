@@ -56,15 +56,15 @@ def namespace_html_links(root: Path, namespace: str) -> int:
     return count
 
 
-def _archive_url(rel: Path) -> str:
+def _archive_url(rel: Path, archive: str = "0.13") -> str:
     parts = rel.parts
     # Directory-indexed URLs keep their familiar trailing slash.
     if parts[-1] == "index.html":
         parts = parts[:-1]
-    return BASE + "0.13/" + "/".join(quote(part, safe="") for part in parts) + ("/" if parts else "")
+    return BASE + archive + "/" + "/".join(quote(part, safe="") for part in parts) + ("/" if parts else "")
 
 
-def redirect_html(target: str) -> str:
+def redirect_html(target: str, label: str = "Caravel Classic 0.13.0") -> str:
     """A same-origin, static Pages redirect preserving queries and fragments."""
     uri = json.dumps(target).replace("<", "\\u003c")
     safe = html.escape(target, quote=True)
@@ -72,14 +72,16 @@ def redirect_html(target: str) -> str:
             '<meta name="robots" content="noindex">\n'
             f'<meta http-equiv="refresh" content="0;url={safe}">\n'
             f'<script>location.replace({uri}+location.search+location.hash)</script>\n'
-            f'<p>Moved to <a href="{safe}">Caravel Classic 0.13.0</a>.</p>\n')
+            f'<p>Moved to <a href="{safe}">{html.escape(label)}</a>.</p>\n')
 
 
-def preserve_old_root_urls(classic: Path, stage: Path) -> tuple[int, int]:
-    """Keep non-colliding Classic downloads, redirect old-only HTML deep links.
+def preserve_old_root_urls(classic: Path, stage: Path, archive: str = "0.13",
+                           label: str = "Caravel Classic 0.13.0",
+                           copy_prefixes: tuple | None = None) -> tuple[int, int]:
+    """Keep non-colliding old downloads, redirect old-only HTML deep links.
 
     A path shared by both generations MUST use the current version at root.
-    Explicit /0.13/ and /classic/ always serve the archived original.
+    The explicit archive path (/0.13/, /classic/, /v1/) always serves the original.
     """
     files = redirects = 0
     for src in classic.rglob("*"):
@@ -93,9 +95,12 @@ def preserve_old_root_urls(classic: Path, stage: Path) -> tuple[int, int]:
             if dst.is_dir():
                 raise ValueError(f"classic file collides with current directory: {rel}")
             continue
+        if (copy_prefixes is not None and src.suffix.lower() not in (".html", ".htm")
+                and rel.parts[0] not in copy_prefixes):
+            continue
         dst.parent.mkdir(parents=True, exist_ok=True)
         if src.suffix.lower() in (".html", ".htm"):
-            dst.write_text(redirect_html(_archive_url(rel)), encoding="utf-8")
+            dst.write_text(redirect_html(_archive_url(rel, archive), label), encoding="utf-8")
             redirects += 1
         else:
             shutil.copyfile(src, dst)
@@ -160,6 +165,92 @@ def activate(classic: Path, modern: Path, stage: Path) -> tuple[int, int]:
     namespace_html_links(stage / "0.13", "0.13")
     add_versions_link(stage / "index.html")
     return preserve_old_root_urls(classic, stage)
+
+
+def add_current_nav(path: Path, current: str) -> None:
+    """The landing of the current (2.x) site: an explicit way to the 1.x archive, Classic and the recovery installer."""
+    content = path.read_text(encoding="utf-8")
+    nav = ('<nav aria-label="Caravel generations" style="margin:2rem auto;padding:1rem;'
+           'border:1px solid #aa852f;border-radius:8px">'
+           f'<strong>Caravel {current}</strong> · '
+           '<a href="/caravel/versions/">All versions</a> · '
+           '<a href="/caravel/v1/">Caravel 1.x archive (1.2.2, with the Academy lessons)</a> · '
+           '<a href="/caravel/v1/webapp/installer/">Recovery installer (UBOOT mode for M-Flasher)</a> · '
+           '<a href="/caravel/0.13/">Classic 0.13.0 and old backups</a>'
+           '</nav>')
+    if 'href="/caravel/versions/"' in content:
+        return
+    if "</main>" in content:
+        content = content.replace("</main>", nav + "\n</main>", 1)
+    elif "</body>" in content:
+        content = content.replace("</body>", nav + "\n</body>", 1)
+    else:
+        raise ValueError("current landing has no </main> or </body> for version navigation")
+    path.write_text(content, encoding="utf-8")
+
+
+def add_archive_note(path: Path, archived: str, current: str) -> None:
+    """The landing of the archived 1.x site: say that it is an archive and point to the current release."""
+    content = path.read_text(encoding="utf-8")
+    note = ('<aside id="archive-note" style="margin:1rem auto;padding:.8rem 1rem;border:1px solid #aa852f;'
+            'border-radius:8px;max-width:960px">'
+            f'<strong>Archive: Caravel {archived}.</strong> Caravel {current} is the current release: '
+            '<a href="/caravel/">current site</a> · <a href="/caravel/versions/">All versions</a>.</aside>')
+    if 'id="archive-note"' in content:
+        return
+    if "<main>" in content:
+        content = content.replace("<main>", "<main>\n" + note, 1)
+    elif "</body>" in content:
+        content = content.replace("</body>", note + "\n</body>", 1)
+    else:
+        raise ValueError("archived landing has no <main> or </body> for the archive note")
+    path.write_text(content, encoding="utf-8")
+
+
+def activate_current(classic: Path, v1: Path, current: Path, stage: Path) -> dict:
+    """Make the verified current (2.x) site the default; keep 1.x under /v1/ and Classic under /classic/ and /0.13/.
+
+    /classic/ and /v1/ are already staged by dual_site.build_current. Old root URLs of BOTH older generations stay
+    reachable: version-unique downloads byte-identical, old-only HTML pages as redirects into their archive.
+    """
+    for src in (classic, v1, current):
+        for reserved in NAMESPACES:
+            if (src / reserved).exists():
+                raise ValueError(f"site collides with generation namespace: {src / reserved}")
+    if not (stage / "classic").is_dir() or not (stage / "v1").is_dir():
+        raise ValueError("missing complete version namespaces")
+    for entry in current.iterdir():
+        dest = stage / entry.name
+        if dest.exists():
+            raise ValueError(f"default route collides with reserved path: {entry.name}")
+        if entry.is_dir():
+            shutil.copytree(entry, dest)
+        elif entry.is_file():
+            shutil.copyfile(entry, dest)
+        else:
+            raise ValueError(f"unsupported site entry: {entry}")
+    shutil.copytree(classic, stage / "0.13")
+    if (stage / "0.13/release.html").exists():
+        raise ValueError("Classic alias release.html collision")
+    (stage / "0.13/index.html").rename(stage / "0.13/release.html")
+    (stage / "0.13/index.html").write_text(
+        (stage / "classic/index.html").read_text(encoding="utf-8"), encoding="utf-8")
+    namespace_html_links(stage / "classic", "classic")
+    namespace_html_links(stage / "0.13", "0.13")
+    add_current_nav(stage / "index.html", _version_of(current))
+    # The 1.x generation first (its root files are the newer ones), then Classic.
+    v1_files, v1_redirects = preserve_old_root_urls(v1, stage, "v1", "Caravel 1.x archive",
+                                                   copy_prefixes=("firmware", "performance"))
+    cl_files, cl_redirects = preserve_old_root_urls(classic, stage)
+    return {"v1_files": v1_files, "v1_redirects": v1_redirects,
+            "classic_files": cl_files, "classic_redirects": cl_redirects}
+
+
+def _version_of(site: Path) -> str:
+    match = re.search(r'<span class="pill">v([0-9][^<]*)</span>', (site / "index.html").read_text(encoding="utf-8"))
+    if not match:
+        raise ValueError("current landing has no version pill")
+    return match[1]
 
 
 def version_chooser(html_page: str) -> str:

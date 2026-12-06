@@ -1,37 +1,27 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 bonszaimusic
-# Deployment is separately authorized. Build only from the selected published
-# release tag, with its verified package/source/notices; never relabel main.
+# Deployment is separately authorized. Build only from selected published release tags, with their verified
+# package/source/notices; never relabel main.
+#
+# The site: the CURRENT release (2.x) at the root, the 1.x site as the /v1/ archive (rebuilt from its pinned tag with that
+# tag's own tooling), frozen Classic under /classic/ and /0.13/. main only contributes the composition scripts, the guides
+# of a pinned documentation commit and the pins (web/pages_pins.json); it never builds a release.
+# Triggers: a published release, or a manual run. A push to main does NOT run this workflow: a push can never deploy by
+# itself. Run it manually with deploy=false first (full build and every check, nothing is published), then with deploy=true.
 name: Pages
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'docs/performance/**'
-      - 'web/performance_pages.py'
-      - 'tests/performance_site_test.py'
-      - 'docs/faq.md'
-      - 'web/index_pkg.html'
-      - 'web/faq_links.py'
-      - 'tests/faq_links_test.py'
-      - 'docs/tutorials/**'
-      - 'docs/audio/tutorials/**'
-      - 'web/tutorial_pages.py'
-      - 'web/stasis_pages.py'
-      - 'tests/tutorial_pages_test.py'
-      - '.github/workflows/pages.yml'
-      - 'web/dual_site.py'
-      - 'web/default_routes.py'
-      - 'tests/dual_site_test.py'
-      - 'tests/default_routes_test.py'
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       version:
-        description: 'Existing verified release version, without v (e.g. 0.1.0)'
+        description: 'Existing verified release version, without v (2.x, e.g. 2.0.0)'
         required: true
+      deploy:
+        description: 'Deploy to GitHub Pages (false: build and verify only)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -51,214 +41,69 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Select and validate the exact release tag
+      - name: Read the pins (main)
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          path: build/site-content
+          fetch-depth: 0 # the pinned documentation commit and the W2 source URL of the 1.x archive need real history
+          persist-credentials: false
+      - name: Select the release (2.x only) and validate its exact tag
         id: release
         env:
           INPUT_VERSION: ${{ inputs.version }}
           TAG: ${{ github.event.release.tag_name || '' }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          python3 - <<'PY'
-          import json, os, re, subprocess
-          version = os.environ.get("INPUT_VERSION") or os.environ.get("TAG", "").removeprefix("v")
-          if not version:
-              version = subprocess.run(
-                  ["gh", "release", "view", "--repo", os.environ["GH_REPO"],
-                   "--json", "tagName", "--jq", ".tagName"],
-                  check=True, capture_output=True, text=True).stdout.strip().removeprefix("v")
-          if not re.fullmatch(r"[0-9]\.[0-9]{1,2}(?:\.[0-9]){0,2}(?:-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)?", version):
-              raise SystemExit("Invalid release version")
-          if not version.startswith("1."):
-              raise SystemExit("Refusing a legacy-only Pages deployment: defaults must stay on current 1.x. Classic is bundled from the frozen archive.")
-          tag = "v" + version
-          result = subprocess.run(
-              ["gh", "release", "view", tag, "--repo", os.environ["GH_REPO"],
-               "--json", "tagName,isDraft,isPrerelease,publishedAt"],
-              check=True, capture_output=True, text=True)
-          metadata = json.loads(result.stdout)
-          if (metadata.get("tagName") != tag or metadata.get("isDraft") is not False
-                  or metadata.get("isPrerelease") is not False or not metadata.get("publishedAt")):
-              raise SystemExit("Selected release must match the exact tag and be published, non-draft and non-prerelease")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              print("tag=v" + version, file=output)
-          with open(os.environ["GITHUB_ENV"], "a") as output:
-              print("VER=" + version, file=output)
-              print("RELEASE_TAG=v" + version, file=output)
-              print("EMU_VERSION=v" + version.lower(), file=output)
-          PY
-      - uses: actions/checkout@v6
+        run: python3 build/site-content/web/pages_plan.py --pins build/site-content/web/pages_pins.json
+      - name: Check out the release tag (builds the current site with its own tooling)
+        uses: actions/checkout@v6
         with:
           ref: ${{ steps.release.outputs.tag }}
+          path: build/current
           submodules: recursive
           persist-credentials: false
+      - name: Check out the pinned 1.x tag (builds the /v1/ archive with its own tooling)
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.release.outputs.legacy_tag }}
+          path: build/legacy
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The 1.x checkout is the pinned commit
+        run: test "$(git -C build/legacy rev-parse HEAD)" = "$LEGACY_COMMIT"
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Download the complete selected release inventory
+      - name: Download both complete release inventories (and the frozen Classic archive of the 1.x release)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          # Extra standalone emulators/test ZIPs are separate release downloads,
-          # not members of the strict, flat firmware SHA256SUMS inventory.
-          python3 - <<'PY'
-          import os, pathlib, re, subprocess
-          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'release'
-          root.mkdir()
-          command = ['gh', 'release', 'download', os.environ['RELEASE_TAG'],
-                     '--repo', os.environ['GH_REPO'], '--dir', str(root)]
-          subprocess.run(command + ['--pattern', 'SHA256SUMS'], check=True)
-          names = []
-          for line in (root / 'SHA256SUMS').read_bytes().splitlines(keepends=True):
-              match = re.fullmatch(rb'[0-9a-f]{64}  ([A-Za-z0-9][A-Za-z0-9._-]*)\n', line)
-              if not match:
-                  raise SystemExit('Invalid or unsafe release manifest entry')
-              name = match[1].decode('ascii')
-              if name == 'SHA256SUMS' or name in names:
-                  raise SystemExit('Duplicate or self-referencing release manifest entry')
-              names.append(name)
-          if not names:
-              raise SystemExit('Empty release manifest')
-          subprocess.run(command + [arg for name in names for arg in ('--pattern', name)], check=True)
-          PY
-      - name: Verify checksums, source identity, notices and binary record
-        run: |
-          python3 web/make_site.py "$RUNNER_TEMP/release/caravel-$VER.fwsc" "$VER" site \
-            --release-dir "$RUNNER_TEMP/release" --check-only
+          python3 build/site-content/web/download_release.py "$RELEASE_TAG" "$GH_REPO" "$RUNNER_TEMP/release"
+          python3 build/site-content/web/download_release.py "$LEGACY_TAG" "$GH_REPO" "$RUNNER_TEMP/release-legacy" \
+            --extra Caravel-0.13.0-frozen-site.zip
       - name: Install header-generation dependencies
         run: python -m pip install Pillow fonttools
-      - name: Restore the verified frozen Classic snapshot for 1.x
-        if: startsWith(env.VER, '1.')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          gh release download "$RELEASE_TAG" --repo "$GH_REPO" \
-            --pattern Caravel-0.13.0-frozen-site.zip --dir "$RUNNER_TEMP"
-          python3 web/frozen_classic.py --archive "$RUNNER_TEMP/Caravel-0.13.0-frozen-site.zip" \
-            --out "$RUNNER_TEMP/classic-frozen"
-      - name: Match the selected engine and effects profile
-        run: |
-          if [ "$VER" = 0.6.0 ] || [ "$VER" = 0.7.0 ] || [ "$VER" = 0.7.1 ] || [ "$VER" = 0.7.2 ] || [ "$VER" = 0.8.0 ] || [ "$VER" = 0.9.0 ] || [ "$VER" = 0.10.0 ] || [ "$VER" = 0.10.1 ] || [ "$VER" = 0.11.0 ] || [ "$VER" = 0.12.0 ] || [ "$VER" = 0.13.0 ]; then
-            echo 'CARAVEL_REVERB_MINIMAL=1' >> "$GITHUB_ENV"
-            echo 'FELUCCA_SLICE=0' >> "$GITHUB_ENV"
-            echo 'EMU_CFLAGS=-DCARAVEL_REVERB_MINIMAL=1 -DFELUCCA_SLICE=0' >> "$GITHUB_ENV"
-          fi
-          if [ "$VER" = 0.7.0 ] || [ "$VER" = 0.7.1 ] || [ "$VER" = 0.7.2 ] || [ "$VER" = 0.8.0 ] || [ "$VER" = 0.9.0 ] || [ "$VER" = 0.10.0 ] || [ "$VER" = 0.10.1 ] || [ "$VER" = 0.11.0 ] || [ "$VER" = 0.12.0 ] || [ "$VER" = 0.13.0 ]; then
-            echo 'EMU_CFLAGS=-DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0' >> "$GITHUB_ENV"
-          fi
-          # Only after a published, verified 0.13.0 tag is selected: build
-          # the corresponding ELASTIC-enabled emulator, not a generic 0.12 one.
-          if [ "$VER" = 0.13.0 ]; then
-            echo 'EMU_CFLAGS=-DCARAVEL_ACTION_BANKS=1 -DFELUCCA_RANDOM_MORPH=1 -DCARAVEL_REVERB_MINIMAL=1 -DCARAVEL_STASIS_EXPAND=1 -DFELUCCA_SLICE=0 -DCARAVEL_ELASTIC_P1=1 -DCARAVEL_ELASTIC_PLAYABLE=1' >> "$GITHUB_ENV"
-          fi
-      - name: Generate headers from the selected source (no target binary rebuild)
-        run: |
-          python3 - <<'PY'
-          import sys
-          sys.path.insert(0, "tools")
-          import build
-          build.generate()
-          diagnostics = build.mmio_check()
-          for diagnostic in diagnostics:
-              print(diagnostic, file=sys.stderr)
-          if diagnostics:
-              raise SystemExit("MMIO checks failed")
-          PY
       - name: Install Emscripten
         run: |
           git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
           "$RUNNER_TEMP/emsdk/emsdk" install 3.1.64
           "$RUNNER_TEMP/emsdk/emsdk" activate 3.1.64
-      - name: Build the selected-source emulator and verified site
+      - name: Build, verify and compose the site (2.x default, 1.x archive, frozen Classic)
         run: |
           . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
-          EMU_PREVIEW=0 sh web/emu/build.sh
-          # A tag cut from main carries the Academy bundle step of build.sh; the verified emulator is the file set of
-          # make_site.py. The Academy data is added by the overlay step below (from main), not by this build.
-          rm -f build/emu/tutorial_data.mjs
-          python3 web/make_site.py "$RUNNER_TEMP/release/caravel-$VER.fwsc" "$VER" site \
-            --release-dir "$RUNNER_TEMP/release" --emulator build/emu
-          if [ "$VER" = 0.6.0 ]; then python3 web/stasis_pages.py --check-site site; fi
-      - name: Read current performance website content
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
-          path: build/site-content
-          fetch-depth: 0 # W2 source URL must pin its actual public code commit
-          persist-credentials: false
-      - name: Academy overlay (browser files from main, firmware from the release tag; only when main marks released stages)
-        if: startsWith(env.VER, '1.')
-        run: |
-          . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
-          python3 build/site-content/web/academy_overlay.py --tag-tree . --main-tree build/site-content --site site --version "$VER"
-      - name: Add performance downloads without changing release artifacts
-        if: env.VER == '0.6.0' || env.VER == '0.7.0' || env.VER == '0.7.1' || env.VER == '0.7.2' || env.VER == '0.8.0' || env.VER == '0.9.0' || env.VER == '0.10.0' || env.VER == '0.10.1' || env.VER == '0.11.0' || env.VER == '0.12.0' || env.VER == '0.13.0'
-        run: |
-          python3 build/site-content/tests/performance_site_test.py
-          python3 build/site-content/tests/tutorial_pages_test.py
-          python3 build/site-content/web/performance_pages.py --site site
-      - name: Add current troubleshooting links without changing release artifacts
-        if: ${{ !startsWith(env.VER, '1.') }}
-        run: |
-          python3 build/site-content/tests/faq_links_test.py
-          python3 build/site-content/web/faq_links.py --site site
-      - name: Test generation URL routing and archive isolation
-        if: startsWith(env.VER, '1.')
-        run: |
-          python3 build/site-content/tests/default_routes_test.py
-          python3 build/site-content/tests/dual_site_test.py
-      - name: Compose generation-isolated 1.x and frozen Classic
-        if: startsWith(env.VER, '1.')
-        run: |
-          mv site build/v1-base-site
-          python3 build/site-content/web/v1_docs.py --source . --commit "$(git rev-parse HEAD)" \
-            --site build/v1-base-site --out "$RUNNER_TEMP/v1-site" --published
-          node build/site-content/web/check_generation_site.mjs "$RUNNER_TEMP/v1-site"
-          python3 build/site-content/web/dual_site.py --classic "$RUNNER_TEMP/classic-frozen" --v1 "$RUNNER_TEMP/v1-site" --out site
-      - name: Verified W2 recovery installer only (no firmware build)
-        if: startsWith(env.VER, '1.')
-        run: |
-          set -eu
-          # Pin the publisher code and BOTH reviewed installer source blobs.
-          test "$(git hash-object build/site-content/web/hotfix_w2/apply.py)" = 'f8d804c34cea40bc1b2c74361ecdf7356bc75838'
-          test "$(git hash-object build/site-content/web/hotfix_w2/index_pkg.html)" = '9dd110983422993a0fcd1f651bf8c9720bacb195'
-          test "$(git hash-object build/site-content/web/hotfix_w2/fm1ota.js)" = '7be5eec30718cce6615c63a388a9deb40c3e1251'
-          python3 build/site-content/tests/hotfix_w2_test.py
-          python3 build/site-content/web/hotfix_w2/apply.py \
-            --site site --source build/site-content --tagged . --version "$VER" \
-            --release "$RUNNER_TEMP/release" \
-            --rollback "$RUNNER_TEMP/w2-rollback-site" \
-            --receipt "$RUNNER_TEMP/w2-qa.json"
-          # W2 patches /v1/ only. The default installer must use identical,
-          # verified W2 content (no fallback to the original 1.1 installer).
-          test -f site/webapp/installer/index.html
-          cp site/v1/webapp/installer/index.html site/webapp/installer/index.html
-          cmp site/v1/webapp/installer/index.html site/webapp/installer/index.html
-          # Existing full 1.x release, OTA, generation and emulator guards remain binding.
-          python3 - <<'PY'
-          from pathlib import Path
-          import os, sys
-          sys.path.insert(0, 'build/site-content/web')
-          from dual_site import verify_site
-          print('W2 post-overlay verify:', verify_site(Path('site/v1'), os.environ['VER']))
-          print('W2 default verify:', verify_site(Path('site'), os.environ['VER']))
-          PY
-          node build/site-content/web/check_generation_site.mjs site/v1
-          node build/site-content/web/check_generation_site.mjs site
-      - name: Preserve original site for W2 rollback before deployment
-        if: startsWith(env.VER, '1.')
-        uses: actions/upload-artifact@v4
-        with:
-          name: caravel-v${{ env.VER }}-pre-W2-rollback-${{ github.run_id }}
-          retention-days: 30
-          if-no-files-found: error
-          path: ${{ runner.temp }}/w2-rollback-site
+          sh build/site-content/web/pages_site.sh build/site-content build/current "$RUNNER_TEMP/release" "$VER" "$DOCS_COMMIT" \
+            build/legacy "$RUNNER_TEMP/release-legacy" "$RUNNER_TEMP/release-legacy-extra/Caravel-0.13.0-frozen-site.zip" "$LEGACY_VER" \
+            site "$RUNNER_TEMP/pages-work"
       - uses: actions/configure-pages@v5
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy }}
       - uses: actions/upload-pages-artifact@v3
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy }}
         with:
           path: site
       - name: Deploy
         id: deploy
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy }}
         uses: actions/deploy-pages@v4

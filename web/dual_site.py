@@ -9,6 +9,10 @@ verified. No deployment or GitHub write occurs here.
 
   python3 web/dual_site.py --classic site-013 --out site-dual
   python3 web/dual_site.py --classic site-013 --v1 site-100 --out site-dual
+  python3 web/dual_site.py --classic site-013 --v1 site-122 --current site-200 --out site-dual   # 2.x default, 1.x archive
+
+With --current the verified 2.x site is the default (root), the verified 1.x site is the archive under /v1/ and the frozen
+Classic site stays under /classic/ and /0.13/.
 """
 import argparse
 import hashlib
@@ -34,10 +38,10 @@ def verify_generation_behavior(root: Path) -> dict:
     result = subprocess.run(["node", str(Path(__file__).with_name("check_generation_site.mjs")), str(root)],
                             capture_output=True, text=True, timeout=30)
     if result.returncode:
-        raise ValueError("1.x generation behavior check failed: " + result.stderr[-1500:])
+        raise ValueError("generation behavior check failed: " + result.stderr[-1500:])
     proof = json.loads(result.stdout)
     if proof.get("result") != "PASS":
-        raise ValueError("1.x generation behavior not verified")
+        raise ValueError("generation behavior not verified")
     return proof
 
 
@@ -52,7 +56,7 @@ def verify_site(root: Path, version: str) -> dict:
     for name in REQUIRED_PAGES:
         if not (root / name).is_file():
             raise ValueError(f"missing site artifact: {name}")
-    if not re.fullmatch(r"(?:0\.13\.0|1\.[0-9]+\.[0-9]+)", version):
+    if not re.fullmatch(r"(?:0\.13\.0|[1-9]\.[0-9]+\.[0-9]+)", version):
         raise ValueError(f"unsupported release generation: {version}")
     landing = (root / "index.html").read_text(encoding="utf-8")
     installer = (root / "webapp/installer/index.html").read_text(encoding="utf-8")
@@ -80,15 +84,15 @@ def verify_site(root: Path, version: str) -> dict:
         raise ValueError("package digest does not match SHA256SUMS")
     if not (root / "emulator/felucca.wasm").read_bytes().startswith(b"\0asm\x01\0\0\0"):
         raise ValueError("invalid emulator WASM")
-    if version.startswith("1."):
-        # Verify the actual breaking-update guard, not incidental localized prose.
+    if not version.startswith("0."):
+        # Every release from 1.0 on (FORMAT 2) carries the breaking-update guard. Verify the actual breaking-update guard, not incidental localized prose.
         # Runtime simulated-MIDI behavior is covered by web/test_breaking_behavior.mjs.
         controls = ('id="breaking"', 'id="brk-understand"',
                     'id="brk-backup"')
         if not re.search(r'"breaking"\s*:\s*true\b', installer):
-            raise ValueError("1.x installer missing breaking=true metadata")
+            raise ValueError("installer missing breaking=true metadata")
         if any(control not in installer for control in controls):
-            raise ValueError("1.x installer missing breaking-update acknowledgement controls")
+            raise ValueError("installer missing breaking-update acknowledgement controls")
         guards = (
             r'const\s+breaking\s*=\s*!!meta\.breaking',
             r'const\s+brkReady\s*=\s*\(\)\s*=>\s*!breaking\s*\|\|\s*\(\s*\$\("brk-understand"\)\.checked\s*&&\s*\$\("brk-backup"\)\.checked\s*\)',
@@ -97,7 +101,7 @@ def verify_site(root: Path, version: str) -> dict:
             r'if\s*\(breaking\)[^{]*\{.*?captureBackup\(.*?confirm\(t\("brkConfirm"\)\).*?await up\.install\(image,\s*meta\.product,\s*step(?:\s*,\s*\{[^}]*\})?\s*\)',
         )
         if not all(re.search(expr, installer, re.S) for expr in guards):
-            raise ValueError("1.x installer missing functional breaking-update guard")
+            raise ValueError("installer missing functional breaking-update guard")
         verify_generation_behavior(root)
     return {"version": version, "sha256": digest, "bytes": len(payload)}
 
@@ -164,6 +168,34 @@ a{{color:#ffbd58}}
 {note}
 <p><a href="https://github.com/bonszaimusic/caravel/releases">GitHub Releases</a> · <a href="https://github.com/bonszaimusic/caravel">Source and documentation</a></p>
 </main></body></html>\n'''
+
+
+def landing_current(newer: dict, older: dict) -> str:
+    """The generation chooser of a site whose default is the 2.x release (1.x archive, frozen Classic)."""
+    base = landing(True)
+    start = base.index('<main>')
+    end = base.index('</main>')
+    cards = f'''<main><h2>Choose your firmware generation</h2><div class="grid">
+<a class="card" href="0.13/"><small>LEGACY / CLASSIC · NO LONGER MAINTAINED</small><strong>Caravel 0.13.0</strong>
+<span>Original HOME / ACTION workflow and legacy engines</span>
+<span><strong>No longer maintained · nicht mehr gepflegt</strong><br>Frozen at 0.13.0; no further fixes or builds. Downloads remain available.</span>
+<span>Installer · Emulator · Editor · Tutorials</span></a>
+<a class="card" href="v1/"><small>ARCHIVE</small><strong>Caravel {older["version"]}</strong>
+<span>The 1.x line: PLAY / BUILD, CAPTURE and FORMAT 2</span>
+<span>Installer · Emulator with the Academy lessons · Editor · Tutorials</span></a>
+<a class="card" href="./"><small>CURRENT</small><strong>Caravel {newer["version"]}</strong>
+<span>New screens, PLAY sets, relative WET/DRY, lower CPU</span>
+<span>Installer · Emulator · Editor · Guides</span></a></div>
+<div class="warning"><strong>Caravel 2.x and 1.x share FORMAT 2.</strong>
+<p>Projects of 1.x open in 2.x. 2.x has no AFTERBURNER: the AFTERBURNER values of a 1.x project are ignored and saving with 2.x writes AFTERBURNER = OFF. Keep a backup made with your 1.x editor before upgrading.
+FORMAT 2 cannot open projects or backups of Classic 0.13.0.</p></div>
+<p>Default links such as <a href="emulator/">/emulator/</a>, <a href="webapp/installer/">/webapp/installer/</a> and
+<a href="tutorials/">/tutorials/</a> serve Caravel {newer["version"]}. The complete 1.x site is under <a href="v1/">/v1/</a>,
+the frozen 0.13.0 site under <a href="0.13/">/0.13/</a> (and the older <a href="classic/">/classic/</a> alias).
+Version-unique old download URLs remain available.</p>
+<p><a href="https://github.com/bonszaimusic/caravel/releases">GitHub Releases</a> · <a href="https://github.com/bonszaimusic/caravel">Source and documentation</a></p>
+'''
+    return base[:start] + cards + base[end:]
 
 
 def classic_landing() -> str:
@@ -257,14 +289,73 @@ def build(classic: Path, modern: Path | None, out: Path,
     print(f"Dual site verified: Classic {CLASSIC}; v1 {newer['version'] if newer else 'not published'}; {out}")
 
 
+def _site_version(site: Path, pattern: str, what: str) -> str:
+    installer = (site / "webapp/installer/index.html").read_text(encoding="utf-8")
+    match = re.search(r'"version": "(' + pattern + r')"', installer)
+    if not match:
+        raise ValueError(what)
+    return match[1]
+
+
+def build_current(classic: Path, v1: Path, current: Path, out: Path,
+                  classic_manifest: Path = frozen_classic.MANIFEST) -> None:
+    """2.x at the default URLs, the verified 1.x site as /v1/, the frozen Classic site as /classic/ and /0.13/."""
+    frozen_classic.verify(classic, classic_manifest)
+    classic, v1, current = (path.resolve(strict=True) for path in (classic, v1, current))
+    out = out.absolute()
+    if out.exists() or out.is_symlink():
+        raise ValueError("output already exists: refuse overwrite")
+    out = out.resolve()
+    if any(out == src or out.is_relative_to(src) or src.is_relative_to(out) for src in (classic, v1, current)):
+        raise ValueError("output cannot contain or overlap input site")
+    klass = verify_site(classic, CLASSIC)
+    older = verify_site(v1, _site_version(v1, r"1\.[0-9]+\.[0-9]+", "v1 input must be a published 1.x site"))
+    newer = verify_site(current, _site_version(current, r"[2-9]\.[0-9]+\.[0-9]+", "current input must be a published 2.x site"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".caravel-dual-", dir=out.parent) as temporary:
+        stage = Path(temporary) / "site"
+        shutil.copytree(classic, stage / "classic")
+        if (classic / "release.html").exists():
+            raise ValueError("Classic release.html collides with preserved original landing")
+        (stage / "classic/index.html").rename(stage / "classic/release.html")
+        (stage / "classic/index.html").write_text(classic_landing(), encoding="utf-8")
+        shutil.copytree(v1, stage / "v1")
+        rewrite_v1_links(stage / "v1")
+        default_routes.add_archive_note(stage / "v1/index.html", older["version"], newer["version"])
+        # The archive keeps working exactly as before; verify it again after the link rewrite and the note.
+        if verify_site(stage / "v1", older["version"]) != older:
+            raise ValueError("archived 1.x release identity diverges")
+        preserved = default_routes.activate_current(classic, v1, current, stage)
+        installed = verify_site(stage, newer["version"])
+        if installed != newer:
+            raise ValueError("default 2.x release identity diverges")
+        (stage / "versions").mkdir()
+        (stage / "versions/index.html").write_text(
+            default_routes.version_chooser(landing_current(newer, older)), encoding="utf-8")
+        versions = {"classic": {"path": "classic/", **klass},
+                    "0.13": {"path": "0.13/", **klass},
+                    "v1": {"path": "v1/", **older},
+                    "default": {"path": "", **newer}}
+        (stage / "versions.json").write_text(json.dumps(versions, indent=2) + "\n", encoding="utf-8")
+        stage.rename(out)
+    print(f"Site verified: default {newer['version']}; v1 archive {older['version']}; Classic {CLASSIC}; "
+          f"preserved old root URLs {preserved}; {out}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--classic", type=Path, required=True)
     parser.add_argument("--v1", type=Path)
+    parser.add_argument("--current", type=Path, help="verified 2.x site: default at the root; --v1 becomes the /v1/ archive")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     try:
-        build(args.classic, args.v1, args.out)
+        if args.current is not None:
+            if args.v1 is None:
+                parser.error("--current needs --v1 (the archived 1.x site)")
+            build_current(args.classic, args.v1, args.current, args.out)
+        else:
+            build(args.classic, args.v1, args.out)
     except (ValueError, OSError, UnicodeError) as error:
         parser.exit(1, f"dual-site verification failed: {error}\n")
 

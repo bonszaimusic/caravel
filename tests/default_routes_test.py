@@ -149,6 +149,35 @@ class DefaultRoutesTests(unittest.TestCase):
         self.assertEqual(before, {(p.relative_to(self.old).as_posix()): p.read_bytes() for p in self.old.rglob('*') if p.is_file()})
         self.assertEqual(modern, {(p.relative_to(self.new).as_posix()): p.read_bytes() for p in self.new.rglob('*') if p.is_file()})
 
+    def test_archive_redirects_name_their_archive(self):
+        self.put(self.old, "tutorials/only-here/index.html", "page")
+        self.put(self.old, "emulator/receipt.json", "{}")
+        self.put(self.old, "firmware/caravel-1.2.2.fwsc", b"pkg")
+        files, redirects = default_routes.preserve_old_root_urls(
+            self.old, self.stage, "v1", "Caravel 1.x archive", copy_prefixes=("firmware",))
+        self.assertEqual((files, redirects), (1, 1))
+        page = (self.stage / "tutorials/only-here/index.html").read_text()
+        self.assertIn("/caravel/v1/tutorials/only-here/", page)
+        self.assertIn("Caravel 1.x archive", page)
+        self.assertEqual((self.stage / "firmware/caravel-1.2.2.fwsc").read_bytes(), b"pkg")
+        self.assertFalse((self.stage / "emulator/receipt.json").exists())   # runtime files stay in the archive
+        self.assertEqual(default_routes._archive_url(pathlib.Path("a/index.html")), "/caravel/0.13/a/")
+
+    def test_current_landing_and_archive_notes_are_added_once(self):
+        landing = self.put(self.stage, "index.html", '<main><span class="pill">v2.0.0</span></main>')
+        default_routes.add_current_nav(landing, "2.0.0")
+        default_routes.add_current_nav(landing, "2.0.0")
+        text = landing.read_text()
+        self.assertEqual(text.count('href="/caravel/versions/"'), 1)
+        for link in ('/caravel/v1/"', '/caravel/v1/webapp/installer/"', '/caravel/0.13/"'):
+            self.assertIn(link, text)
+        archive = self.put(self.stage, "v1/index.html", "<main>1.x</main>")
+        default_routes.add_archive_note(archive, "1.2.2", "2.0.0")
+        default_routes.add_archive_note(archive, "1.2.2", "2.0.0")
+        self.assertEqual(archive.read_text().count('id="archive-note"'), 1)
+        with self.assertRaises(ValueError):
+            default_routes.add_archive_note(self.put(self.stage, "bad.html", "none"), "1.2.2", "2.0.0")
+
 
 if __name__ == "__main__":
     unittest.main()
