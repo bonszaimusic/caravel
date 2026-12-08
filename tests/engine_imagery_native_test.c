@@ -86,6 +86,54 @@ static unsigned hash_panel(const uint16_t *f)
     for (unsigned y = 68; y < 148u; y++) for (unsigned x = 8; x < 232u; x++) h = (h ^ f[y * 240u + x]) * 16777619u;
     return h;
 }
+/* MIXER (owner 2026-12-07): every row, the selected one too, carries the picture of its own track's engine */
+static void mixer_frame(int play, unsigned sel, const unsigned eng[4], int bg_on, uint16_t *dst)
+{
+    for (unsigned t = 0; t < 4u; t++) { set_engine_of(&trk[t], (uint8_t)eng[t]); trk[t].engine = trk[t].eng_req; trk[t].xf_on = 0; }
+    mx_context(); song.sel = (uint8_t)sel;
+    unsigned page = 0;
+    while (page < NPAGES && strcmp(PAGES[page].title, "MIXER")) page++;
+    if (play) { uxl.play = 1; uxl.area = UXL_MIX; uxl_group_set(UXL_MIX, UXL_EXTRA_BASE + page); }
+    else { uxl.play = 0; ui.home = 0; ui.page = (uint8_t)page; ui.fam_last[PAGES[page].fam] = (uint8_t)page; }
+    uxl_eng_bg_off = (uint8_t)!bg_on;
+    ui.force = 1; ui.hot_t = uxl.hot_t = 0; ui.msg_t = 0;
+    if (play) uxl_draw_play(); else ui_draw();
+    lcd_sync(); uxl_eng_bg_off = 0;
+    CHECK(!strcmp(cur_page()->title, "MIXER"), "mixer: page %s", cur_page()->title);
+    grab(dst);
+}
+static void mixer_rows(unsigned pal, int plain)
+{
+    static const unsigned SETS[3][4] = {{0, ENGI_SEM, ENGI_DRONE, ENGI_ENSEMBLE}, {ENGI_HADES, ENGI_PHYS, ENGI_ENSEMBLE, 0}, {ENGI_DRONE, ENGI_DRONE, ENGI_HADES, ENGI_SEM}};
+    static uint16_t own[240 * 240], off[240 * 240], uni[240 * 240];
+    for (int play = 0; play < 2; play++)
+        for (unsigned set = 0; set < 3u; set++)
+            for (unsigned sel = 0; sel < 4u; sel++) {
+                const int y0 = play ? 33 : 53, pitch = play ? 30 : 33, h = play ? 29 : 30;
+                mixer_frame(play, sel, SETS[set], 1, own); mixer_frame(play, sel, SETS[set], 0, off);
+                unsigned covered = 0, outside = 0;
+                for (int y = 0; y < 240; y++) for (int x = 0; x < 240; x++) {
+                    unsigned k = (unsigned)(y * 240 + x);
+                    if (own[k] == off[k]) continue;
+                    if (y < y0 || y >= y0 + 4 * pitch || (y - y0) % pitch >= h) outside++;
+                    else if (off[k] != __builtin_bswap16((uint16_t)T_SURF) && off[k] != (uint16_t)T_SURF) covered++;
+                }
+                CHECK(!outside && !covered, "mixer %s pal %u set %u sel %u: %u pixels outside the rows, %u drawn pixels covered", play ? "PLAY" : "BUILD", pal, set, sel, outside, covered);
+                for (unsigned t = 0; t < 4u; t++) {
+                    const unsigned all[4] = {SETS[set][t], SETS[set][t], SETS[set][t], SETS[set][t]};
+                    mixer_frame(play, sel, all, 1, uni);
+                    unsigned differ = 0, pic = 0;                       /* x200..225: right of the faders, background only */
+                    for (int y = y0 + (int)t * pitch; y < y0 + (int)t * pitch + h; y++) for (int x = 200; x < 226; x++) {
+                        unsigned k = (unsigned)(y * 240 + x);
+                        differ += own[k] != uni[k]; pic += own[k] != off[k];
+                    }
+                    CHECK(!differ, "mixer %s pal %u set %u sel %u: row %u is not drawn for its own engine (%u pixels)", play ? "PLAY" : "BUILD", pal, set, sel, t + 1u, differ);
+                    CHECK(plain ? !pic : pic > 0u, "mixer %s pal %u set %u sel %u row %u: %u picture pixels", play ? "PLAY" : "BUILD", pal, set, sel, t + 1u, pic);
+                }
+                if (pal == UI_DEFAULT_INDEX && sel == 0u) { char n[64]; snprintf(n, sizeof n, "mixer_%s_%u", play ? "play" : "build", set); dump_ppm(n, own); }
+                frames_done++;
+            }
+}
 int main(void)
 {
     web_nor_erase(); web_boot(); web_test_build(); settle_ms(2800);
@@ -115,6 +163,7 @@ int main(void)
                 if (pal == UI_DEFAULT_INDEX && !strcmp(PAGES[i].title, "EDIT 1")) { char n[64]; snprintf(n, sizeof n, "build_%s", ENAME[e]); dump_ppm(n, frame_on); }
             }
         }
+        mixer_rows(pal, plain);
         /* an engine without a picture draws the very same frame */
         use_engine(ENGI_FM6); sound_context();
         render(1, 0, 1); grab(frame_on); render(1, 0, 0); grab(frame_off);

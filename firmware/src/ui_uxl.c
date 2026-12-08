@@ -14,6 +14,13 @@
 #endif
 #endif
 #if CARAVEL_UX_LAYERS
+/* PLAY's LOOP page under SEQ (ui_loop_page.h): drawn with the SPACE PLAY painters, so the condition is theirs (the shipped
+ * build); other builds keep SEQ as pause / hold to clear. */
+#if CARAVEL_UX_CAPTURE && CARAVEL_FX_ARCH_V2 && CARAVEL_STASIS2 && !FELUCCA_FM4 && FXA_SHM_PAGES && defined(CARAVEL_SHIMMER_OFF) && CARAVEL_SHIMMER_OFF
+#define UXL_LOOP_PAGE 1
+#else
+#define UXL_LOOP_PAGE 0
+#endif
 #if !FELUCCA_FM4
 /* Configured track role, independent of the bus/EXT readiness. Bit 11 is left. */
 static const uint16_t TRACK_ROLE_MASK[5][12] = {
@@ -304,6 +311,7 @@ static struct {
     uint8_t cap_view, cap_auto;         /* CAPTURE: its view while REC is held; frames of the view after an action */
     uint8_t rec_viewed, seq_fired;      /* the view was shown in this REC press (no capture on release); SEQ held 700 ms cleared the loop */
     uint8_t rec_knob_used;             /* K1/K2 REC gesture always consumes the release/tap */
+    uint8_t loop, loop_card;            /* the LOOP page is open (SEQ tapped); SEQ held: its actions */
     uint32_t rec_t, seq_t;              /* REC / SEQ pressed since (fm1_ms | 1) */
     uint8_t mom;                        /* MOMENTARY in PLAY: the arcs (bit k) turned with LFO held, to go back when it is let go */
     int16_t mom_v[4];                   /* .. their values before */
@@ -1438,6 +1446,18 @@ static void uxl_ev_a4(int is_long)      /* A4: a tap and a hold (RANDOM, JOURNEY
     ui.force = 1;
 }
 /* LFO held in PLAY: D5 E5 F5 G5 (the four white keys in a row, they light) are the verbs 1..4 (E67; E66's buttons are dropped) */
+#if CARAVEL_STASIS2
+/* PLAY SENDS while the reverb is STASIS: FX held makes D5 E5 F5 the STASIS actions (FRZ, NEW held long, REL) on that
+ * page, as LFO does with the verbs; no FX map opens there. G5 is silent. The map on other pages keeps its own cells. */
+static const uint8_t UXL_SK_KEY[3] = {21, 23, 24};
+static volatile uint8_t uxl_sts_page;           /* uxl_sts_here(), kept for the key interrupt (set by layer_masks) */
+#if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
+static int uxl_sts_here(void);                  /* with the page code, below */
+#else
+static int uxl_sts_here(void) { return 0; }     /* no PLAY pages in this build */
+#endif
+static int uxl_sts_keys(void) { return uxl_sts_page && (fm1_in.buttons & (1u << panel.btn[B_FX])); }
+#endif
 static uint32_t uxl_vk_mask(void)               /* the four keys as bits of the key state */
 {
     uint32_t i, m = 0;
@@ -1445,10 +1465,37 @@ static uint32_t uxl_vk_mask(void)               /* the four keys as bits of the 
         m |= 1u << action_keys[i];
     return m;
 }
-static int uxl_swallow(uint32_t k)              /* PLAY, LFO held: these four keys are verbs, never notes (also called from the audio side) */
+#if UXL_LOOP_PAGE
+/* the LOOP page is what the screen shows: opened by SEQ, or while SEQ or REC is held */
+static int uxl_lp_here(void)
+{
+    return uxl.play && (uxl.loop || uxl.loop_card || uxl.cap_view) && !uxl.lvl && !uxl.pv;
+}
+#endif
+/* LFO held, where it has something to do. In PLAY not on GLO, ARP, SAVE, HOME's levels or the LOOP page (SEQ, REC): there
+ * no verbs, no momentary turns, and D..G go on playing. */
+static int uxl_lfo_down(void)
+{
+    if (!(fm1_in.buttons & (1u << panel.btn[B_LFO]))) return 0;
+    if (!uxl.play) return 1;
+#if UXL_BUILD_PAGE_SETS
+    if (uxl.area == UXL_SAVE) return 0;
+#endif
+#if UXL_LOOP_PAGE
+    if (uxl_lp_here()) return 0;
+#endif
+    return !uxl.lvl && uxl.area != UXL_MIX && uxl.area != UXL_ARP;
+}
+static int uxl_swallow(uint32_t k)              /* PLAY, SEQ or LFO held: these four keys are verbs, never notes (also called from the audio side) */
 {
     uint32_t i;
-    if (!uxl.play || !(fm1_in.buttons & (1u << panel.btn[B_LFO])))
+#if CARAVEL_STASIS2
+    if (uxl_sts_keys())
+        for (i = 0; i < 4u; i++)
+            if (action_keys[i] == k)
+                return 1;
+#endif
+    if (!uxl.play || !(uxl_lfo_down() || (fm1_in.buttons & (uint32_t)UXL_LOOP_PAGE << panel.btn[B_SEQ])))
         return 0;
     for (i = 0; i < 4u; i++)
         if (action_keys[i] == k)
@@ -1463,7 +1510,7 @@ static void uxl_ev_poll(void)
     static uint8_t owner,verb,area,group;
 #endif
     uint32_t edge = fm1_in.notes & ~prev, i, bit = 1u << action_keys[3];
-    int lfo = uxl.play && (fm1_in.buttons & (1u << panel.btn[B_LFO]));
+    int lfo = uxl.play && uxl_lfo_down();
     prev = fm1_in.notes;
 #if CARAVEL_UX_SHARED_PAGES
     if(t_a4&&(owner!=song.sel||verb!=uxl.ev||area!=uxl.area||group!=uxl_group_now()||!uxl_free()||ui.layer||uxl.pv||uxl.lvl||uxl.cap_view||!uxl.play)){
@@ -2086,9 +2133,12 @@ static void uxl_stasis_poll(void)
     uint32_t edge = fm1_in.notes & ~prev;
     prev = fm1_in.notes;
 #if CARAVEL_STASIS2
-    uint32_t active = uxl.play && ui.ly == LAYER_FX &&
+    const int page = uxl_sts_keys();
+    const int map = !page && uxl.play && ui.ly == LAYER_FX &&
         (fm1_in.buttons & (1u << panel.btn[B_FX])) && song.g[G_RTYPE]==3u;
-    if(!active || !(fm1_in.notes & (1u << UXL_SV_KEY[1]))) {
+    const uint8_t *const key = page ? UXL_SK_KEY : UXL_SV_KEY;
+    uint32_t active = map || page;
+    if(!active || !(fm1_in.notes & (1u << key[1]))) {
         if(uxl_new_held || uxl_new_fired)ui.force=1;
         uxl_new_at=0u;uxl_new_held=uxl_new_fired=uxl_new_step=0u;
     }
@@ -2097,13 +2147,13 @@ static void uxl_stasis_poll(void)
         fx_map_sync(); /* restores ordinary FX map when TYPE leaves STASIS */
     }
     if(!active)return;
-    if(edge & (1u << UXL_SV_KEY[0]))action_stasis(0u);
-    if(edge & (1u << UXL_SV_KEY[2]))action_stasis(3u);
-    if(edge & (1u << UXL_SV_KEY[1])){
+    if(edge & (1u << key[0]))action_stasis(0u);
+    if(edge & (1u << key[2]))action_stasis(3u);
+    if(edge & (1u << key[1])){
         uxl_new_at=fm1_ms;
         uxl_new_held=1u;
         uxl_new_fired=uxl_new_step=0u;
-        ui_message("C5: HOLD FOR NEW SOURCE");
+        ui_message(page ? "E5: HOLD FOR NEW SOURCE" : "C5: HOLD FOR NEW SOURCE");
         ui.force=1;
     }
     if(uxl_new_held && !uxl_new_fired){
@@ -2127,7 +2177,7 @@ static void uxl_stasis_poll(void)
 #endif
 }
 static uint8_t uxl_rst_done;                           /* knobs already reset during this ENV hold (one reset per knob and hold) */
-static void uxl_hold_no_tap_poll(void)               /* BUILD: ENV or LFO held (0.4 s) or used with a key is no page tap when it is let go (the page used to
+static void uxl_hold_no_tap_poll(void)               /* PLAY and BUILD: ENV or LFO held (0.4 s) or used with a key is no page tap when it is let go (the page used to
                                                       * go round to the next one, with its own picture, each time the owner held LFO to try the verbs) */
 {
     static uint32_t t0[2], prev;
@@ -2138,7 +2188,7 @@ static void uxl_hold_no_tap_poll(void)               /* BUILD: ENV or LFO held (
         uxl_rst_done = 0;
     for (i = 0; i < 2u; i++) {
         uint32_t bit = 1u << panel.btn[BTN[i]];
-        if (!uxl.play && (fm1_in.buttons & bit)) {
+        if (fm1_in.buttons & bit) {
             if (!t0[i])
                 t0[i] = fm1_ms | 1u;
             if (fm1_ms - (t0[i] & ~1u) >= 400u || edge)
@@ -2148,6 +2198,21 @@ static void uxl_hold_no_tap_poll(void)               /* BUILD: ENV or LFO held (
         }
     }
 }
+#if UXL_LOOP_PAGE
+static void uxl_loop_open(void)
+{
+    uxl.loop = 1;
+    uxl.lvl = 0;
+    uxl.hot_t = 0;
+    uxl.hint_until = 0;
+    ui.force = 1;
+}
+static void uxl_loop_close(void)
+{
+    uxl.loop = 0;
+    ui.force = 1;
+}
+#endif
 static void uxl_panic_poll(void)
 {
     uxl_hold_no_tap_poll();
@@ -2184,13 +2249,60 @@ static void uxl_panic_poll(void)
                 uxl_cap_rec();
             uxl.rec_viewed = 0;
         }
+#if UXL_LOOP_PAGE
+        {   /* SEQ tapped: the LOOP page. Held, or with D E G: the actions, as long as it is held. Holding alone changes nothing */
+            static uint32_t kprev;
+            const uint32_t edge = fm1_in.notes & ~kprev;
+            kprev = fm1_in.notes;
+            if (uxl.play && (fm1_in.buttons & seq)) {
+                if (!uxl.seq_t) {
+                    uxl.seq_t = fm1_ms | 1u;
+                    uxl.seq_fired = 0;
+                }
+                if (uxl_free() && !uxl.loop_card && ((edge & uxl_vk_mask()) || fm1_ms - (uxl.seq_t & ~1u) >= 350u)) {
+                    uxl.loop_card = 1;
+                    uxl.seq_fired = 1;
+                    uxl.lvl = 0;
+                    ui.force = 1;
+                }
+                if (uxl.loop_card && uxl_free()) {
+                    const uint32_t owner = cap_selected();
+                    if (edge & (1u << action_keys[0]))
+                        uxl_cap_loop();
+                    if ((edge & (1u << action_keys[1])) && !cap_post(CAP_OP_UNDO, owner, 0u))
+                        ui_message("CAPTURE BUSY");
+                    if (edge & (1u << action_keys[3])) {
+                        cap_view_t v;
+                        cap_view(owner, &v);              /* (before the post: the audio context may clear at once) */
+                        if (!cap_post(CAP_OP_WIPE, owner, 0u))
+                            ui_message("CAPTURE BUSY");
+                        else if (v.ln)
+                            undo_loop = (uint8_t)(owner + 1u);
+                    }
+                }
+            } else {
+                if (uxl.seq_t && uxl.play && !uxl.seq_fired && uxl_free())
+                    uxl_loop_open();
+                uxl.seq_t = 0;
+                if (uxl.loop_card) {
+                    uxl.loop_card = 0;
+                    ui.force = 1;
+                }
+            }
+        }
+#else
         if (uxl.play && (fm1_in.buttons & seq) ) {       /* SEQ held 700 ms: the loop and the live notes are wiped */
             if (!uxl.seq_t)
                 uxl.seq_t = fm1_ms | 1u;
             else if (!uxl.seq_fired && fm1_ms - (uxl.seq_t & ~1u) >= 700u) {
                 uxl.seq_fired = 1;
-                if (!cap_post(CAP_OP_WIPE, cap_selected(), 0u))
+                uint32_t owner = cap_selected();
+                cap_view_t v;
+                cap_view(owner, &v);                      /* (before the post: the audio context may clear at once) */
+                if (!cap_post(CAP_OP_WIPE, owner, 0u))
                     ui_message("CAPTURE BUSY");
+                else if (v.ln)
+                    undo_loop = (uint8_t)(owner + 1u);
                 ui.force = 1;
             }
         } else {
@@ -2199,6 +2311,7 @@ static void uxl_panic_poll(void)
             uxl.seq_fired = 0;
             uxl.seq_t = 0;
         }
+#endif
     }
 #endif
     {   /* EDIT in PLAY is a plain button (its hold layer is shut): a tap, the SOUND area */
@@ -2398,6 +2511,13 @@ static uint32_t uxl_view_resolve(uint32_t area,uint32_t rank)
 
 static void uxl_area_tap(uint32_t area)
 {
+#if UXL_LOOP_PAGE
+    if (uxl.loop) {                                     /* the LOOP page goes; the area's own button only closes it */
+        uxl_loop_close();
+        if (area == uxl.area)
+            return;
+    }
+#endif
     if (area == uxl.area) {
         if (uxl_view_ng(area) > 1u) {
 #if CARAVEL_UX_SHARED_PAGES
@@ -2416,6 +2536,10 @@ static void uxl_area_tap(uint32_t area)
 }
 static void uxl_select(int32_t s)       /* SELECT in PLAY: the group within the area */
 {
+#if UXL_LOOP_PAGE
+    if (uxl.loop)                                       /* one page: SELECT never leaves it, nor turns the one below */
+        return;
+#endif
     uxl.hint_until=0;
     uint32_t ng = uxl_view_ng(uxl.area);
     if (ng > 1u) {
@@ -2519,7 +2643,7 @@ static void uxl_knob(uint32_t k, int32_t s)
             uxl_env_reset(k, target);
             return;
         }
-        if (desc && (fm1_in.buttons & (1u << panel.btn[B_LFO]))) {
+        if (desc && uxl_lfo_down()) {
             if (!uxl_mom_remember(target, hp_get(target))) return;
             hp_set(target, param_turn(desc, hp_get(target), s), 0);
         }
@@ -2588,14 +2712,14 @@ static void uxl_knob(uint32_t k, int32_t s)
         const param_desc_t *typed=fx_arch_ui_id_desc(id);
         if(!typed||!fx_arch_ui_available(id))return;
 #if FXA_SHM_PAGES
-        if((fm1_in.buttons&(1u<<panel.btn[B_LFO]))&&fx_arch_ui_legacy_lock(id,fx_arch_legacy_hall)){
+        if(uxl_lfo_down()&&fx_arch_ui_legacy_lock(id,fx_arch_legacy_hall)){
             ui_message("AUTO DAMP: NORMAL TURN");return;
         }
 #endif
 #if FELUCCA_HOME_PERF
         hp_last_valid=0;
 #endif
-        if((fm1_in.buttons&(1u<<panel.btn[B_LFO]))&&
+        if(uxl_lfo_down()&&
            !uxl_mom_remember((hp_ref_t){.kind=UXL_KFXA,.id=(uint16_t)id,.track=(uint8_t)owner,.engine=255},fx_arch_get(id,owner)))return;
         fx_arch_ui_turn(id,owner,typed,accel(EN_K1+k,s,typed->fmt==F_ENUM?0:typed->max-typed->min));
         uxl.hot_k=(uint8_t)k;uxl.hot_t=40;
@@ -2606,10 +2730,10 @@ static void uxl_knob(uint32_t k, int32_t s)
     if (tg[k].kind == UXL_KTONE) {
         if (song.g[G_RTYPE] != 3u) { ui_message("SET REVERB STASIS"); return; }
 #if CARAVEL_UX_SHARED_PAGES
-        if ((fm1_in.buttons & (1u << panel.btn[B_LFO])) &&
+        if (uxl_lfo_down() &&
             !uxl_mom_remember((hp_ref_t){.kind=UXL_KTONE}, stasis_tone)) return;
 #else
-        if ((fm1_in.buttons & (1u << panel.btn[B_LFO])) && !(uxl.mom & (1u << k))) {   /* LFO held: it goes back when LFO is let go */
+        if (uxl_lfo_down() && !(uxl.mom & (1u << k))) {   /* LFO held: it goes back when LFO is let go */
             uxl.mom |= (uint8_t)(1u << k);
             uxl.mom_v[k] = stasis_tone;
             uxl.mom_r[k].kind = UXL_KTONE;
@@ -2639,10 +2763,10 @@ static void uxl_knob(uint32_t k, int32_t s)
         }
 #endif
 #if CARAVEL_UX_SHARED_PAGES
-        if ((fm1_in.buttons & (1u << panel.btn[B_LFO])) &&
+        if (uxl_lfo_down() &&
             !uxl_mom_remember((hp_ref_t){.kind=UXL_KSTASIS,.id=tg[k].id}, uxl_stasis_get(tg[k].id))) return;
 #else
-        if ((fm1_in.buttons & (1u << panel.btn[B_LFO])) && !(uxl.mom & (1u << k))) {
+        if (uxl_lfo_down() && !(uxl.mom & (1u << k))) {
             uxl.mom |= (uint8_t)(1u << k);
             uxl.mom_v[k] = uxl_stasis_get(tg[k].id);
             uxl.mom_r[k].kind = UXL_KSTASIS;
@@ -2657,7 +2781,7 @@ static void uxl_knob(uint32_t k, int32_t s)
 #endif
     if (tg[k].kind == UXL_KCHORD || tg[k].kind == UXL_KLEFT) {
         if (!harmony_on) { ui_message("HARMONY OFF"); return; }
-        if (tg[k].kind == UXL_KCHORD) harmony_command = (uint8_t)(H_J0 + (uint32_t)((((int32_t)uxl_hc_target() + s) % 4 + 4) % 4));   /* (s: the detents of this frame) */
+        if (tg[k].kind == UXL_KCHORD) harmony_command = (uint8_t)(H_J0 + (uint32_t)((((int32_t)uxl_hc_target() + s) % (int32_t)hcount() + (int32_t)hcount()) % (int32_t)hcount()));   /* (s: the detents of this frame) */
         else harmony_command = s > 0 ? H_LONG : H_SHORT;
         uxl.hot_k = (uint8_t)k;
         uxl.hot_t = 40;
@@ -2666,10 +2790,10 @@ static void uxl_knob(uint32_t k, int32_t s)
     }
     if (tg[k].kind == UXL_KFILT) {                      /* FILTER edits P_FILT; other FX macros keep their current live behavior */
 #if CARAVEL_UX_SHARED_PAGES
-        if ((fm1_in.buttons & (1u << panel.btn[B_LFO])) &&
+        if (uxl_lfo_down() &&
             !uxl_mom_remember((hp_ref_t){.kind=UXL_KFILT,.id=(uint16_t)(tg[k].id & 3u),.track=(uint8_t)song.sel}, tg[k].id ? perf_k[tg[k].id & 3u] : TSEL->p[P_FILT])) return;
 #else
-        if ((fm1_in.buttons & (1u << panel.btn[B_LFO])) && !(uxl.mom & (1u << k))) {   /* LFO held: MOMENTARY, as for every other arc */
+        if (uxl_lfo_down() && !(uxl.mom & (1u << k))) {   /* LFO held: MOMENTARY, as for every other arc */
             uxl.mom |= (uint8_t)(1u << k);
             uxl.mom_r[k].kind = UXL_KFILT;
             uxl.mom_r[k].id = (uint16_t)(tg[k].id & 3u);
@@ -2697,7 +2821,7 @@ static void uxl_knob(uint32_t k, int32_t s)
     d = hp_desc(r);
     if (!d)
         return;
-    if (fm1_in.buttons & (1u << panel.btn[B_LFO])) {    /* LFO held: MOMENTARY, the value goes back when LFO is let go */
+    if (uxl_lfo_down()) {    /* LFO held: MOMENTARY, the value goes back when LFO is let go */
 #if CARAVEL_UX_SHARED_PAGES
         if (!uxl_mom_remember(r, hp_get(r))) return;
 #if CARAVEL_UX_EVOLVE
@@ -2876,7 +3000,7 @@ static void uxl_area_from_page(void)             /* going to PLAY: the area of t
     if (ui.home)
         return;
 #if UXL_BUILD_PAGE_SETS
-    if (pls_active(&play_sets) != 1u) {
+    if (pls_active(&play_sets) != 1u || pg->fam == FAM_SCL) {
         for (unsigned area = 0; area < UXL_N; area++) {
             if (UXL_FAM[area] != pg->fam) continue;
             uint8_t extras[NPAGES];
@@ -2886,7 +3010,7 @@ static void uxl_area_from_page(void)             /* going to PLAY: the area of t
                 if (area == UXL_HARM) {
                     unsigned step = pg->graph == GR_LINK ? (link_setup_row ? 7u : 0u) :
                         pg->graph == GR_SCALE ? 1u : pg->graph == GR_CHORD ? (chord_ext_row ? 3u : 2u) :
-                        4u + (unsigned)clamp(harmony_edit_dur, 0, 2);
+                        4u + (unsigned)clamp(harmony_edit_dur, 0, 1);
                     if (extras[i] != UXL_EXTRA_HARM + step) continue;
                 }
                 uxl.area = (uint8_t)area;
@@ -3112,6 +3236,9 @@ static void uxl_toggle(void)            /* HOME held: BUILD <-> PLAY, only with 
     ui.force = 1;
     uxl.cap_view = 0;
     uxl.cap_auto = 0;
+#if UXL_LOOP_PAGE
+    uxl.loop = uxl.loop_card = 0;
+#endif
     if(uxl.play)ui.msg_t=0;             /* the entry help, not a redundant PLAY message */
     else ui_message("BUILD");
 }
@@ -3141,7 +3268,7 @@ static void uxl_cap_rec(void)                       /* REC tapped: the live note
     if (!cap_post(CAP_OP_REC, cap_selected(), CAP_BARS[cap_li[cap_selected()]]))     /* (the audio context answers, uxl_cap_poll says it) */
         ui_message("CAPTURE BUSY");
 }
-static void uxl_cap_loop(void)                      /* SEQ tapped: the loop pauses or goes on */
+static void uxl_cap_loop(void)                      /* the loop pauses or goes on */
 {
     if (!cap_post(CAP_OP_TOGGLE, cap_selected(), 0u))
         ui_message("CAPTURE BUSY");
@@ -3150,16 +3277,71 @@ static void uxl_cap_poll(void)                      /* what the audio context di
 {
     static const char *const M[] = {0, "CAPTURED", "OVERDUB", "NOTHING TO CAPTURE", "NOTHING TO ADD", "LOOP FULL", "LOOP PAUSED",
                                     "LOOP RUNS", "NO LOOP", "NO CLOCK: PRESS PLAY", "CLEARED",
-                                    "QUANT: NEXT LOOP", "QUANT OFF: NEXT", "QUANT COLLISION: OFF"};
+                                    "QUANT: NEXT LOOP", "QUANT OFF: NEXT", "LOOP RESTORED"};
     uint32_t c;
     while ((c = cap_result()) != CAPR_NONE) {
         if (c < sizeof M / sizeof M[0])
-            ui_message(M[c]);
+            ui_message(c == CAPR_CLEARED && undo_loop == cap_selected() + 1u ? "SAVE HOLD: UNDO" : M[c]);
         if (c == CAPR_PAUSED || c == CAPR_RUNS)
             uxl.cap_auto = 150;
         ui.force = 1;
     }
 }
+#if UXL_LOOP_PAGE
+/* the LOOP page's knobs, also with REC held. With a loop: K1 PLAY, K2 QUANT, K3 FROM, K4 SPEED (nothing is removed from
+ * the take, a change is heard from the next bar line); without one K1 is the LENGTH of the next take. */
+static void uxl_cap_knob(uint32_t k, int32_t s)
+{
+    const uint32_t owner = cap_selected();
+    const int32_t dir = s > 0 ? 1 : -1;
+    uint32_t len_u, op = 0, val = 0;
+    cap_view_t v;
+    if (!s || k > 3u) return;
+    if (fm1_in.buttons & (1u << panel.btn[B_REC])) {
+        /* Even a turn BEFORE the 350ms view threshold must never arm a REC tap
+         * or a layer-tap overdub when the button is released. */
+        uxl.rec_knob_used = 1u;
+        uxl.rec_viewed = 1u;
+        uxl.cap_view = 1u;
+        ui.rec_t0 |= 2u;  /* btn_hold() consumes the corresponding release */
+        ui.pg_down &= (uint16_t)~(1u << panel.btn[B_REC]);
+    }
+    ui.force = 1u;
+    cap_view(owner, &v);
+    if (!v.ln) {
+        if (k == 0u)
+            cap_li[owner] = (uint8_t)clamp((int32_t)cap_li[owner] + dir, 0, 5);
+        else
+            ui_message("CAPTURE LOOP FIRST");
+        return;
+    }
+    len_u = (uint32_t)v.bars << 12;
+    if (k == 0u) {                                      /* PLAY: all of it, then halves down to 1/4 bar */
+        uint32_t max = 0, at;
+        while (max < 7u && cap_win_u(max + 1u) < len_u) max++;
+        at = v.wl && v.wl <= max ? v.wl : max + 1u;
+        at = (uint32_t)clamp((int32_t)at + dir, 1, (int32_t)max + 1);
+        val = at > max ? 0u : at;
+        if (val != v.wl) op = CAP_OP_PLAY;
+    } else if (k == 1u) {
+        val = (uint32_t)clamp((int32_t)v.requested + dir, 0, 5);
+        if (val != v.requested) op = CAP_OP_QUANT;
+    } else if (k == 2u) {
+        const uint32_t w = cap_win_u(v.wl);
+        if (!w || w >= len_u) {
+            ui_message("SHORTEN PLAY FIRST");
+            return;
+        }
+        val = cap_from_fit((uint32_t)clamp((int32_t)v.fr + dir * (int32_t)(w >= 4096u ? 4u : w >> 10), 0, 127), v.wl, len_u);
+        if (val != v.fr) op = CAP_OP_FROM;
+    } else {
+        val = (uint32_t)((int32_t)v.rot + dir) & ((len_u >> 9) - 1u);   /* ROTATE: round and round in eighths */
+        op = CAP_OP_ROTATE;
+    }
+    if (op && !cap_post(op, owner, val))
+        ui_message("CAPTURE BUSY");
+}
+#else
 static void uxl_cap_knob(uint32_t k, int32_t s)   /* REC held: K1 LENGTH unchanged, K2 post-CAPTURE QUANT */
 {
     uint32_t owner = cap_selected();
@@ -3193,6 +3375,7 @@ static void uxl_cap_knob(uint32_t k, int32_t s)   /* REC held: K1 LENGTH unchang
     ui.force = 1u;
 }
 #endif
+#endif
 /* the layer buttons' taps (FX SEL EDIT GLO SEQ REC) */
 static void uxl_layer_tap(uint32_t l)
 {
@@ -3204,8 +3387,12 @@ static void uxl_layer_tap(uint32_t l)
         case LAYER_GLO: uxl_area_tap(UXL_MIX); break;
 #if CARAVEL_UX_CAPTURE
         case LAYER_SEQ:
+#if UXL_LOOP_PAGE
+            if (!uxl.seq_fired) uxl_loop_open();
+#else
             if (uxl.seq_fired) { uxl.seq_fired = 0; break; }
             uxl_cap_loop();
+#endif
             break;
         default:
             if (uxl.rec_knob_used) {
@@ -3245,6 +3432,12 @@ static int uxl_layer_blocked(uint32_t l)
 }
 static void uxl_home_tap(void)
 {
+#if UXL_LOOP_PAGE
+    if (uxl.play && uxl.loop) {                         /* the way back from the LOOP page */
+        uxl_loop_close();
+        return;
+    }
+#endif
     if (uxl.play) {                                     /* PLAY: HOME tapped shows how the levels are switched (the SOUND area is EDIT's) */
         uxl.lvl = !uxl.lvl;
         uxl.lvl_t = fm1_ms;
@@ -3264,16 +3457,17 @@ static void uxl_text_r(int32_t xr, int32_t y, const aafont_t *f, const char *s, 
 {
     cv_text(xr - text_w(f, s), y, f, s, fg);
 }
-/* ---- HARMONY position: which chord of the four sounds, which comes next, in how many bars (BUILD's route map and PLAY's HARM area).
+/* ---- HARMONY position: which chord of the progression sounds, which comes next, in how many bars (BUILD's route map and PLAY's HARM area).
  * Read only; no state is stored. harmony_bar counts whole bars from the start; the fraction comes from the bar clock. */
-typedef struct { uint8_t ok, cur, nxt, left, extra, hold, len, elapsed; uint16_t prog; uint8_t dur[4]; } uxl_hc_t;   /* len: this chord's bars as they now stand (elapsed + left) */   /* prog: 0..1000, the elapsed part of the current chord */
+typedef struct { uint8_t ok, n, cur, nxt, left, extra, hold, len, elapsed; uint16_t prog; uint8_t dur[HARM_MAX]; } uxl_hc_t;   /* len: this chord's bars as they now stand (elapsed + left) */   /* prog: 0..1000, the elapsed part of the current chord */
 static void uxl_hc_get(uxl_hc_t *h)
 {
     uint32_t total = 0, i, bar, idx, start, frac;
     h->ok = 0;
     if (!harmony_on)
         return;
-    for (i = 0; i < 4u; i++) {
+    h->n = (uint8_t)hcount();
+    for (i = 0; i < h->n; i++) {
         h->dur[i] = (uint8_t)(1u << hdur_get(i));
         total += h->dur[i];
     }
@@ -3282,7 +3476,7 @@ static void uxl_hc_get(uxl_hc_t *h)
     start = harmony_chord_start(idx);
     frac = (perf_bars_q16 - harmony_phase) & 0xFFFFu;
     h->cur = (uint8_t)idx;
-    h->nxt = (uint8_t)((idx + 1u) & 3u);
+    h->nxt = (uint8_t)((idx + 1u) % h->n);
     h->extra = harmony_extra;
     h->hold = harmony_hold && harmony_pending != H_RESUME;
     h->left = (uint8_t)(start + h->dur[idx] - bar + harmony_extra);
@@ -3294,7 +3488,7 @@ static void uxl_hc_get(uxl_hc_t *h)
 static void uxl_hc_name(char *b, uint32_t idx, uint32_t cap)
 {
     char t[16];
-    chord_name(t, (uint8_t)hroot_live(idx), harmony_mask_root(idx));
+    harmony_card_name(idx, t, 1);                       /* (chord_name takes tones relative to the root) */
     str_cpy(b, t, cap);
 }
 /* the short form for the small places: the root, and "m" for a minor chord (the quality is shown in full in PLAY) */
@@ -3302,7 +3496,7 @@ static void uxl_hc_short(char *b, uint32_t idx, uint32_t minor)
 {
     char t[16];
     uint32_t n = 1u;
-    chord_name(t, (uint8_t)hroot_live(idx), harmony_mask_root(idx));
+    harmony_card_name(idx, t, 1);
     if (t[1] == '#' || t[1] == 'b') n = 2u;
     memcpy(b, t, n);
     b[n] = 0;
@@ -3311,8 +3505,8 @@ static void uxl_hc_short(char *b, uint32_t idx, uint32_t minor)
 /* the chord the selector shows: the one a jump is going to (queued or pending), else the one sounding */
 static uint32_t uxl_hc_target(void)
 {
-    uint32_t c = harmony_command >= H_J0 && harmony_command <= H_J3 ? harmony_command : harmony_pending;
-    return c >= H_J0 && c <= H_J3 ? c - H_J0 : harmony_chord_at(harmony_bar);
+    uint32_t c = harmony_command >= H_J0 && harmony_command <= H_J7 ? harmony_command : harmony_pending;
+    return c >= H_J0 && c - H_J0 < hcount() ? c - H_J0 : harmony_chord_at(harmony_bar);
 }
 static uint32_t uxl_hc_sig(void)                            /* the readout changes 8 times per chord at most */
 {
@@ -3320,23 +3514,23 @@ static uint32_t uxl_hc_sig(void)                            /* the readout chang
     uxl_hc_get(&h);
     return h.ok ? 1u + (uint32_t)h.cur * 7u + (uint32_t)h.left * 31u + (uint32_t)(h.prog >> 7) * 131u + (uint32_t)h.hold * 977u + (uint32_t)harmony_pending * 53u : 0u;
 }
-/* PLAY: a 2 px line at the foot of the header, the four chords of the progression side by side (their length in bars), the current one filling
+/* PLAY: a 2 px line at the foot of the header, the chords of the progression side by side (their length in bars), the current one filling
  * as it plays, the next one lit: where the harmony is and when the next chord comes, in every area of PLAY. */
 static void uxl_disc(int32_t cx, int32_t cy, int32_t r, uint16_t c);
 static void uxl_hc_paint_bar(void)
 {
     uxl_hc_t h;
-    uint32_t i, tot = 0, len[4];
+    uint32_t i, tot = 0, len[HARM_MAX];
     int32_t x = 4, w = 232;
     uxl_hc_get(&h);
     if (!h.ok)
         return;
-    for (i = 0; i < 4u; i++) {                          /* the current chord at its length as it now stands (LEFT turned) */
+    for (i = 0; i < h.n; i++) {                         /* the current chord at its length as it now stands (LEFT turned) */
         len[i] = i == h.cur && !h.hold ? h.len : h.dur[i];
         tot += len[i];
     }
-    for (i = 0; i < 4u; i++) {
-        int32_t sw = (int32_t)(len[i] * (uint32_t)(w - 6) / tot);
+    for (i = 0; i < h.n; i++) {
+        int32_t sw = (int32_t)(len[i] * (uint32_t)(w - 2 * ((int32_t)h.n - 1)) / tot);
         if (i == h.cur) {                               /* the actual position: the elapsed part light blue on the orange rest of the chord, the pearl at its end */
             int32_t fill = sw * (int32_t)h.prog / 1000, px = x + fill;
             cv_rect(x, 25, sw, 3, T_THEME);                         /* (y25..27: under the two name rows, whose letters end at y23) */
@@ -3364,7 +3558,7 @@ static void uxl_hc_paint_play(void)
         return;
     }
     str_cpy(b, "NEXT ", sizeof b);
-    uxl_hc_short(a, harmony_pending >= H_J0 && harmony_pending <= H_J3 ? harmony_pending - H_J0 : h.nxt, 1u);
+    uxl_hc_short(a, harmony_pending >= H_J0 && harmony_pending - H_J0 < h.n ? (uint32_t)(harmony_pending - H_J0) : h.nxt, 1u);
     str_cpy(b + str_len(b), a, sizeof b - str_len(b));
     str_cpy(b + str_len(b), " ", sizeof b - str_len(b));
     fmt_int(b + str_len(b), (int32_t)h.left);
@@ -3804,6 +3998,20 @@ static uxl_chorus_view_t uxl_b_filter_route;
 static uint8_t uxl_b_throw,uxl_b_dry_live;
 #else
 #define UXL_SPACE_PLAY_B 0
+#endif
+#if CARAVEL_STASIS2
+static int uxl_sts_here(void)
+{
+#if UXL_SPACE_PLAY_B
+    return uxl.play && song.g[G_RTYPE] == 3u && uxl.area == UXL_SPACE && uxl_group_now() == 0u &&
+#if CARAVEL_UX_CAPTURE
+           !uxl.cap_view && !uxl.loop &&
+#endif
+           !uxl.lvl && !uxl.pv && (!ui.ly || ui.ly == LAYER_FX) && !ui.layer && !ui.lock && uxl_free();
+#else
+    return 0;
+#endif
+}
 #endif
 static int uxl_chorus_page(const page_t *pg)
 {
@@ -4333,7 +4541,7 @@ static int uxl_strip_play_has_current(void)
 }
 static int uxl_strip_play_shown(void)
 {
-    return uxl_strip_play_has_current() && !(fm1_in.buttons&(1u<<panel.btn[B_LFO]));
+    return uxl_strip_play_has_current() && !uxl_lfo_down();
 }
 static __attribute__((noinline)) void uxl_strip_play(int32_t y)
 {
@@ -4504,7 +4712,7 @@ static uxl_chorus_view_t uxl_chorus_state(int play)
         for(k=0;k<4u;k++)uxl_delay_frame.raw[k]=(uint8_t)clamp(song.g[UXL_DELAY_IDS[k]],GP[UXL_DELAY_IDS[k]].min,GP[UXL_DELAY_IDS[k]].max);
     }
 #if FXA_SHM_PAGES
-    else if(uxl_chorus_frame_on==6u||uxl_chorus_frame_on==7u){
+    else if(!CARAVEL_SHIMMER_OFF&&(uxl_chorus_frame_on==6u||uxl_chorus_frame_on==7u)){   /* the SHIMMER pages are never shown with SHIMMER off */
         memset(uxl_shm_raw,0,sizeof uxl_shm_raw);
         for(k=0;k<4u;k++){
             unsigned id=255u;
@@ -4663,6 +4871,7 @@ static void uxl_chorus_body(void)
     }
 #if CARAVEL_FX_ARCH_V2 && CARAVEL_STASIS2 && !FELUCCA_FM4
     if(uxl_chorus_frame_on==2u){
+#if !UXL_SPACE_PLAY_B
         char values[4][24];
         const char *formatted[4];
         const uint32_t ids[4]={P_DIST,P_CHOR,P_WET,P_WMIX};
@@ -4676,6 +4885,7 @@ static void uxl_chorus_body(void)
             }
             formatted[k]=values[k];
         }
+#endif
         fmt_named=named;
 #if UXL_SPACE_PLAY_B
 #if CARAVEL_STASIS2
@@ -4683,7 +4893,9 @@ static void uxl_chorus_body(void)
 #endif
         if(UXL_B_STYLE){uxl_b_sends(&v,&uxl_sends_frame);return;}
 #endif
+#if !UXL_SPACE_PLAY_B
         uxl_sends_paint(&v,&uxl_sends_frame,formatted);
+#endif
         return;
     }
 #if CARAVEL_UX_BUILD_FX_PLAY_STYLE && CARAVEL_STASIS_EXPAND && defined(CARAVEL_STASIS_SCOPE_V6) && CARAVEL_STASIS_SCOPE_V6
@@ -4779,7 +4991,7 @@ static void uxl_chorus_body(void)
     }
 #endif
 #if FXA_SHM_PAGES
-    if(uxl_chorus_frame_on==6u||uxl_chorus_frame_on==7u){
+    if(!CARAVEL_SHIMMER_OFF&&(uxl_chorus_frame_on==6u||uxl_chorus_frame_on==7u)){
         char values[4][24];
         const char *formatted[4]={0};
         uint8_t arc[4]={0};
@@ -4803,6 +5015,7 @@ static void uxl_chorus_body(void)
         return;
     }
     if(uxl_chorus_frame_on==8u){
+#if !UXL_SPACE_PLAY_B
         char values[3][24];
         const char *formatted[3];
         for(uint32_t k=0;k<3u;k++){
@@ -4815,24 +5028,31 @@ static void uxl_chorus_body(void)
             }
             formatted[k]=values[k];
         }
+#endif
         fmt_named=named;
 #if UXL_SPACE_PLAY_B
         if(UXL_B_STYLE){uxl_b_reverb(&v,uxl_reverb_raw,uxl_reverb_legacy);return;}
 #endif
+#if !UXL_SPACE_PLAY_B
         uxl_reverb_paint(&v,uxl_reverb_raw,formatted,uxl_reverb_legacy);
+#endif
         return;
     }
     if(uxl_chorus_frame_on==9u){
+#if !UXL_SPACE_PLAY_B
         char feed[16],dry[16];
         param_format(&ST_FEED_DESC,v.feed,feed,&unit);
         if(unit&&*unit)str_cpy(feed+str_len(feed),unit,sizeof feed-str_len(feed));
         param_format(&TP[P_DRY],v.dry,dry,&unit);
         if(unit&&*unit)str_cpy(dry+str_len(dry),unit,sizeof dry-str_len(dry));
+#endif
         fmt_named=named;
 #if UXL_SPACE_PLAY_B
         if(UXL_B_STYLE){uxl_b_mode(&v);return;}
 #endif
+#if !UXL_SPACE_PLAY_B
         uxl_mode_paint(&v,feed,dry);
+#endif
         return;
     }
 #endif
@@ -4860,6 +5080,7 @@ static void uxl_chorus_body(void)
         return;
     }
 #endif
+#if !UXL_SPACE_PLAY_B
     param_format(&GP[G_CRATE],v.rate,rate,&unit);
     if(unit && *unit) {
         str_cpy(rate+str_len(rate)," ",sizeof rate-str_len(rate));
@@ -4867,11 +5088,14 @@ static void uxl_chorus_body(void)
     }
     param_format(&GP[G_CDEPTH],v.depth,depth,&unit);
     if(unit && *unit) str_cpy(depth+str_len(depth),unit,sizeof depth-str_len(depth));
+#endif
     fmt_named=named;
 #if UXL_SPACE_PLAY_B
     if(UXL_B_STYLE){uxl_b_chorus(&v);return;}
 #endif
+#if !UXL_SPACE_PLAY_B
     uxl_chorus_paint(&v,rate,depth);
+#endif
 }
 static uint32_t uxl_chorus_sig(int play)
 {
@@ -4980,6 +5204,7 @@ static void uxl_chorus_track_name(const char *name)
 #endif
 #if UXL_SPACE_PLAY_B
 #if CARAVEL_UX_CAPTURE
+#if !UXL_LOOP_PAGE
 /* the capture chip text of track i: its loop length ("2 BARS"), "PAUSE" while the loop is paused, "FULL" when the ring is full.
  * wait = 1 for the framed states. Shared by the header and the capture strip. Returns the view of the track. */
 static unsigned uxl_cap_chip_label(uint32_t i, cap_view_t *v, char chip[8], int *wait)
@@ -4995,6 +5220,7 @@ static unsigned uxl_cap_chip_label(uint32_t i, cap_view_t *v, char chip[8], int 
     else if (v->st == 2u) str_cpy(chip, "PAUSE", 8u);
     return nb;
 }
+#endif
 #endif
 /* The colour of each symbol is the colour of that engine's panel picture (uxl_pcp_eng_bg): ANALOG amber, SEM blue, HADES red, PHYS green, DRONE teal, ENSEMB violet.
  * The sound of the selected track as a small symbol in its own colour (owner 2026-12-05: on every PLAY page, where the header has no room
@@ -5081,7 +5307,7 @@ static void uxl_set_head(int build)
         if (mute)
             cv_rect(x - 2, 12, 23, 2, rec ? T_INK : T_TEXT);
     }
-#if CARAVEL_UX_CAPTURE
+#if CARAVEL_UX_CAPTURE && !UXL_LOOP_PAGE
     if (!build) {                                   /* rule 8: the capture chip with the loop length in every PLAY header (x104..) */
         char chip[8];
         int wait;
@@ -5334,8 +5560,8 @@ static void uxl_paint_widget(void)
         y = BY + BH - 3 - ((int32_t)e->note - lo) * (BH - 6) / (hi - lo);
         cv_rect(x0, y, x1 - x0 < 2 ? 2 : x1 - x0, 3, T_THEME);
     }
-    if (st == 1u && len) {                               /* the running loop's notes in the band, the other colour: this pass and the one before */
-        uint32_t ph = CAP_U((now - v.o) % (len << 4));
+    if (st == 1u && len && !v.wla) {           /* the running loop's notes in the band, the other colour: this pass and the one before (the whole loop only) */
+        uint32_t ph = cap_head(&v, now);
         for (k = 0; k < v.ln; k++) {
             const cap_ev_t *e = &cap_loop[i][k];
             uint32_t j, d = len, r, age0;
@@ -5368,7 +5594,7 @@ static void uxl_paint_widget(void)
         && !midi_below_scope
 #endif
        ) { /* Keep original MIDI ring only outside STASIS audio scope. */
-        uint32_t ph = CAP_U(st == 1u ? (now - v.o) % (len << 4) : v.o);
+        uint32_t ph = cap_head(&v, now);
         for (k = 0; k < v.ln; k++) {
             const cap_ev_t *e = &cap_loop[i][k];
             int32_t x, y, ang;
@@ -5844,7 +6070,7 @@ static void uxl_inter_draw(void)
 static void uxl_paint_evolve(uint32_t ev)
 {
 #if CARAVEL_UX_SHARED_PAGES
-    if(!(fm1_in.buttons&(1u<<panel.btn[B_LFO]))){
+    if(!uxl_lfo_down()){
         char nm[4][16],val[4][24];uint8_t old=action_bank;
         for(uint32_t k=0;k<4u;k++)uxl_ev_cap(UXL_EVB[ev],k,nm[k],val[k]);
         action_bank=old;
@@ -5881,7 +6107,7 @@ static void uxl_paint_evolve(uint32_t ev)
 static void uxl_paint_ev_legend(uint32_t ev)    /* in the circle: the four verbs, numbered like the four lit keys (D5 E5 F5 G5) while LFO is held */
 {
     uint32_t b = UXL_EVB[ev], i, ev_k = ev;
-    int held = (fm1_in.buttons & (1u << panel.btn[B_LFO])) != 0;
+    int held = uxl_lfo_down();
     for (i = 0; i < 4u; i++) {
         char ln[20];
         static const char *const BN[4] = {"1 ", "2 ", "3 ", "4 "};
@@ -5967,7 +6193,7 @@ static void uxl_paint_ev_row(uint32_t ev)       /* the row under the circle: the
     if (b == 0u || b == ACT_BANK_JOURNEY || b == ACT_BANK_ELASTIC || ep.on)       /* (no pair: the page already says NO PAIR, once per view) */
         cv_free_text(4 + UXL_RING_INSET, 198, &AF_S, st, T_TEXT, T_BG, b == 0u || b == ACT_BANK_JOURNEY ? 168 : 232 - 3 * UXL_RING_INSET);
 #if CARAVEL_UX_SHARED_PAGES
-    if(!(fm1_in.buttons&(1u<<panel.btn[B_LFO])))return;   /* the status row only (the HOLD chip of the page names the gesture) */
+    if(!uxl_lfo_down())return;   /* the status row only (the HOLD chip of the page names the gesture) */
 #endif
     if (b == 0u || b == ACT_BANK_JOURNEY)
         for (i = 0; i < 4u; i++) {
@@ -6346,34 +6572,32 @@ static void uxl_lvl_poll(uint32_t pressed, uint32_t notes)
  * row says which pages SELECT turns through. */
 static void uxl_chorus_play_footer(void)
 {
-    if(fm1_in.buttons&(1u<<panel.btn[B_LFO])) {
+#if UXL_SPACE_PLAY_B
+    uxl_strip_play(UXL_STRIP_Y);
+    if (uxl_lfo_down()) {       /* LFO held: the action keys, where every page has them */
         uint32_t bank=UXL_EVB[uxl.ev<UXL_EVN?uxl.ev:0u];
-        char text[4][20];
-        const char *label[4];
-        int32_t x[4];
+        const char *vb[4];
+        int pr=-1;
         for(uint32_t i=0;i<4u;i++) {
-            const char *name=action_labels[bank][i];
-            if(bank==2u&&i==1u)name="50%";
-#if CARAVEL_ELASTIC_P1
-            if(bank==ACT_BANK_ELASTIC&&i==1u)name=(uxl.el_bg&(1u<<song.sel))?"SPR BG":"SPR ON";
+            vb[i]=uxl_pc_word(action_labels[bank][i]);
+            if(pr<0&&(fm1_in.notes&(1u<<action_keys[i])))pr=(int)i;
+        }
+        uxl_pc_hold_kb(68,"LFO",4,vb,1,0,pr);
+    }
+#else
+    if (uxl_lfo_down()) {
+        uint32_t bank=UXL_EVB[uxl.ev<UXL_EVN?uxl.ev:0u];
+        for(uint32_t i=0;i<4u;i++)
+            cv_free_text(4+(int32_t)i*59,UXL_CHO_ACTION_Y,&AF_S,action_labels[bank][i],
+                         (fm1_in.notes&(1u<<action_keys[i]))?T_ACCENT:T_TEXT,T_BG,55);
+    } else uxl_strip_play(UXL_STRIP_Y);
 #endif
-            text[i][0]=(char)('1'+i);text[i][1]=' ';text[i][2]=0;
-            str_cpy(text[i]+2,name,sizeof text[i]-2u);
-            label[i]=text[i];
-        }
-        int fit=uxl_chorus_action_positions(label,x);
-        for(uint32_t i=0;i<4u;i++) {
-            uint16_t col=(fm1_in.notes&(1u<<action_keys[i]))?T_ACCENT:T_TEXT;
-            if(fit)cv_text(x[i],UXL_CHO_ACTION_Y,&AF_S,label[i],col);
-            else cv_free_text(4+(int32_t)i*59,UXL_CHO_ACTION_Y,&AF_S,label[i],col,T_BG,55);
-        }
-    } else uxl_strip_play(UXL_STRIP_Y);   /* the same row: it yields to the held LFO's actions */
     /* Globals G_CRATE/G_CDEPTH are excluded by hp_rm_safe and by the
      * track-only ELASTIC path. Do not suggest they are being modulated. */
     if(ui.msg_t && uxl_chorus_notice(ui.msg))
         cv_free_text(4,UXL_CHO_MESSAGE_Y,&AF_S,ui.msg,T_TEXT,T_BG,232);
     else if(!ui.msg_t && uxl_start_help())
-        cv_free_text(4,UXL_CHO_MESSAGE_Y,&AF_S,uxl_start_help()==1u?"HOME 1s: BUILD / REC+K1: LEN":"SEQ700: CLEAR / FX HOLD: STASIS",T_TEXT,T_BG,232);
+        cv_free_text(4,UXL_CHO_MESSAGE_Y,&AF_S,uxl_start_help()==1u?"HOME 1s: BUILD / REC+K1: LEN":UXL_LOOP_PAGE ? "SEQ: LOOP / FX HOLD: STASIS" : "SEQ700: CLEAR / FX HOLD: STASIS",T_TEXT,T_BG,232);
     else if(!ui.msg_t){
         char writer[32];if(uxl_writer_line(1,writer))cv_free_text(4,UXL_CHO_MESSAGE_Y,&AF_S,writer,T_TEXT,T_BG,232);
     }
@@ -6604,12 +6828,12 @@ static void uxl_paint(void)
 #endif
     if (ev >= 0) {
 #if CARAVEL_UX_SHARED_PAGES
-        if(fm1_in.buttons&(1u<<panel.btn[B_LFO]))uxl_paint_ev_legend((uint32_t)ev);
+        if (uxl_lfo_down())uxl_paint_ev_legend((uint32_t)ev);
 #else
         uxl_paint_ev_legend((uint32_t)ev);
 #endif
     }
-    else if (fm1_in.buttons & (1u << panel.btn[B_LFO])) uxl_paint_ev_legend(uxl.ev);   /* LFO held in any area: the verbs of the verb shown last */
+    else if (uxl_lfo_down()) uxl_paint_ev_legend(uxl.ev);   /* LFO held in any area: the verbs of the verb shown last */
     else
 #endif
 #if CARAVEL_UX_CAPTURE
@@ -6648,7 +6872,7 @@ static void uxl_paint(void)
         uxl_text_c(120, 112, &AF_S, "OCT+ LOAD", T_THEME);
         uxl_text_c(120, 128, &AF_S, "OCT- CANCEL", T_MID);
     }
-#if CARAVEL_UX_CAPTURE
+#if CARAVEL_UX_CAPTURE && !UXL_PCP      /* with the column layout REC held shows its cards (uxl_pcp_rec) */
     else if (uxl.cap_view && !pcp) {                  /* REC held: owner LENGTH + post-CAPTURE QUANT */
         static const char *const Q[6] = {"OFF", "1/16", "1/8", "1/4", "1/2", "1/1"};
         uint32_t i, track = cap_selected(), on = cap_li[track], mode;
@@ -6808,7 +7032,7 @@ static void uxl_paint(void)
     else if (uxl_noeff_row) uxl_noeff_row = 0;                  /* a NO EFFECT frame is drawn in this row (uxl_pcp_foot) */
     else if (uxl_start_help())
         cv_free_text(4,198+footer_shift,&AF_S,uxl_start_help()==1u ? "HOME 1s: BUILD / REC+K1: LEN" :
-            "SEQ700: CLEAR / FX HOLD: STASIS",T_TEXT,T_BG,232);
+            UXL_LOOP_PAGE ? "SEQ: LOOP / FX HOLD: STASIS" : "SEQ700: CLEAR / FX HOLD: STASIS",T_TEXT,T_BG,232);
 #if CARAVEL_STASIS2 && !FELUCCA_FM4 && CARAVEL_UX_BUILD_FX_PLAY_STYLE && defined(CARAVEL_STASIS_SCOPE_V6) && CARAVEL_STASIS_SCOPE_V6
     else if (uxl_path_help())
         cv_free_text(4,198+footer_shift,&AF_S,"MATCH LINE STYLES",T_TEXT,T_BG,232);
@@ -6887,8 +7111,13 @@ static uint32_t uxl_cap_sig(void)
     /* Retain the exact legacy expression for A2 binary parity. */
 #define UXL_CAP_PHASE_TICK (perf_bars_q16 >> 11)
 #endif
-    cap_view(cap_selected(), &v);
-    return 7919u + (song.playing ? UXL_CAP_PHASE_TICK * 31u : 0u) +
+    uint32_t i = cap_selected();
+    cap_view(i, &v);
+    /* The beat runs the note band. With nothing in it (no loop, no take, no recent note) it stands: else every PLAY page
+     * went out whole 16 times a second while playing, and flickered. */
+    const int moving = song.playing && (uxl.cap_view || v.st || v.ln ||
+                                        (v.rn && cap_age(perf_bars_q16, cap_view_ring(&v, i, v.rn - 1u)->t) <= (uint32_t)CAP_BARS[cap_li[i]] << 12));
+    return 7919u + (moving ? UXL_CAP_PHASE_TICK * 31u : 0u) +
            v.st * 17u + v.rn * 3u + v.ln * 13u + v.quant * 43u +
            v.requested * 79u + v.quant_pending * 97u +
            cap_li[cap_selected()] * 5u + (uint32_t)song.playing +
@@ -6924,7 +7153,7 @@ static uint32_t uxl_play_sig(void)
     if (uxl_chorus_frame_on) {
         s=s*33u+uxl_chorus_sig(1);
         s=s*33u+(uint32_t)perf_held+(uint32_t)perf_latched+(uint32_t)perf_kill;
-        s=s*33u+!!(fm1_in.buttons&(1u<<panel.btn[B_LFO]));
+        s=s*33u+!!uxl_lfo_down();
 #if CARAVEL_ACTION_BANKS
         s=s*33u+harmony_shift_pending;
 #endif
@@ -6941,7 +7170,8 @@ static uint32_t uxl_play_sig(void)
 #if CARAVEL_STASIS2 && !FELUCCA_FM4 && CARAVEL_UX_BUILD_FX_PLAY_STYLE && defined(CARAVEL_STASIS_SCOPE_V6) && CARAVEL_STASIS_SCOPE_V6
     s = s*33u+uxl_path_help();
 #endif
-    for(k=0;k<4u;k++) s=s*33u+hroot_get(k)+hdur_get(k)*17u;
+    for(k=0;k<hcount();k++) s=s*33u+hroot_get(k)+hdur_get(k)*17u+hscale_get(k)*131u;
+    s=s*33u+hcount();
     s = s * 33u + harmony_on + harmony_bar * 7u + (uint32_t)song.g[G_RTYPE] * 131u + uxl_hc_sig() * 977u;
 #if CARAVEL_ACTION_BANKS
     s = s * 33u + harmony_pending + harmony_hold * 17u + (uint32_t)(int32_t)harmony_shift * 977u;
@@ -6958,7 +7188,7 @@ static uint32_t uxl_play_sig(void)
         int ev=uxl_ev_group();
         if(ev>=0)s=s*33u+uxl_ev_runtime_sig((uint32_t)ev);
 #endif
-        s = s * 33u + (fm1_in.buttons & (1u << panel.btn[B_LFO])) + (fm1_in.notes & uxl_vk_mask());
+        s = s * 33u + uxl_lfo_down() + (fm1_in.notes & uxl_vk_mask());
         s = s * 33u + hp_rm.state * 7u + hp_j.on * 3u + hp_j.paused * 5u + hp_j.phase * 9u + hp_j.cur * 11u + hp_j.wait * 13u + action_snap_slot * 17u + uxl.el_bg * 19u + hp_rm.scope * 23u + hp_rm.shape * 29u + hp_rm.bars * 31u + hp_rm.depth * 37u;
         for (k = 0; k < HP_RM_SNAP_SLOTS; k++)
             s = s * 33u + hp_rm_snapshot_count(song.sel, k);
@@ -7064,9 +7294,45 @@ static void uxl_tremor_tick(void)
     cv_blit(0, 0);
     uxl_trem_shown = uxl_trem_lvl ? 1u : 0u;
 }
+#if UXL_LOOP_PAGE
+#include "ui_loop_page.h"
+#endif
+/* the timers a drawn PLAY frame counts down */
+static void uxl_play_timers(void)
+{
+    if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {
+        str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
+        ui.msg2[0] = 0;
+        ui.msg_t = 60;
+    }
+    if (uxl.cap_auto && !uxl.cap_view && --uxl.cap_auto == 0)
+        ui.force = 1;
+    if (uxl.hot_t) {
+        uxl.hot_t--;
+        if (!uxl.hot_t) ui.force = 1;
+    }
+    if (ui.bpm_t)
+        ui.bpm_t--;
+    ui.force = 0;           /* one forced repaint, not one per frame while the arc is hot (the K knobs lagged: 2 strips = ~80 ms of SPI per frame) */
+}
 static void uxl_draw_play(void)
 {
     uxl_noeff_row = 0;
+#if UXL_LOOP_PAGE
+    {
+        static uint8_t up;
+        if (uxl_lp_here()) {
+            if (!up) ui.force = 1;
+            up = 1;
+            uxl_chorus_frame_on = 0u;
+            uxl_lp_draw();
+            uxl_play_timers();
+            return;
+        }
+        if (up) ui.force = 1;                           /* the page below paints all of itself again */
+        up = 0;
+    }
+#endif
 #if UXL_BUILD_PAGE_SETS
     if (!uxl.lvl && !uxl.pv && !uxl.cap_view && uxl_group_now() >= UXL_EXTRA_BASE) {
         uxl_extra_draw();
@@ -7116,20 +7382,7 @@ static void uxl_draw_play(void)
 #if CARAVEL_UX_SHARED_PAGES
     uxl_memo_end();
 #endif
-    if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {
-        str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
-        ui.msg2[0] = 0;
-        ui.msg_t = 60;
-    }
-    if (uxl.cap_auto && !uxl.cap_view && --uxl.cap_auto == 0)
-        ui.force = 1;
-    if (uxl.hot_t) {
-        uxl.hot_t--;
-        if (!uxl.hot_t) ui.force = 1;
-    }
-    if (ui.bpm_t)
-        ui.bpm_t--;
-    ui.force = 0;           /* one forced repaint, not one per frame while the arc is hot (the K knobs lagged: 2 strips = ~80 ms of SPI per frame) */
+    uxl_play_timers();
 }
 
 /* BUILD's HOME: the four tracks, the selected one framed */
@@ -7163,19 +7416,20 @@ static void uxl_draw_overview(void)
                 const engine_t *e = ENGINES[tr->eng_req % NENGINES];
                 int32_t y = (int32_t)(t - half * 2u) * 42;                 /* (the band starts at 28: the strip's rows 24..27 stay out of it; rows 42 apart: room for the HOME pill below) */
                 int sel = t == song.sel;
-                cv_rrect(3, y, 234, 38, 6, sel ? T_SEL : T_SURF, T_BG);
+                const uint16_t rb = sel ? T_SEL : T_SURF;       /* (the row's colour: its text blends against it) */
+                cv_rrect(3, y, 234, 38, 6, rb, T_BG);
                 nb[0] = 'T';
                 nb[1] = (char)('1' + t);
                 nb[2] = 0;
-                cv_text(10, y + 10, &AF_M, nb, sel ? T_INK : T_THEME);
+                cv_text_on(10, y + 10, &AF_M, nb, sel ? T_INK : T_THEME, rb);
                 sound_name(tr, pn);
-                cv_text(40, y + 2, &AF_M, e->name, sel ? T_INK : T_TEXT);
-                cv_text(40, y + 20, &AF_S, pn, sel ? T_INK : T_MID);
+                cv_text_on(40, y + 2, &AF_M, e->name, sel ? T_INK : T_TEXT, rb);
+                cv_text_on(40, y + 20, &AF_S, pn, sel ? T_INK : T_MID, rb);
                 cv_rect(150, y + 28, 82, 5, sel ? T_MID : T_LINE);   /* (the selected card is orange: its bar needs a track of its own) */
                 cv_rect(150, y + 28, 82 * tr->p[P_LEVEL] / 127, 5, tr->p[P_MUTE] ? T_DIM : sel ? T_INK : T_THEME);
                 if (tr->p[P_MUTE]) {
                     cv_rrect(194, y + 3, 38, 17, 4, sel ? T_INK : T_TEXT, sel ? T_SEL : T_SURF);
-                    uxl_text_c(213, y + 4, &AF_S, "MUTE", sel ? T_SEL : T_INK);
+                    cv_text_on(213 - text_w(&AF_S, "MUTE") / 2, y + 4, &AF_S, "MUTE", sel ? T_SEL : T_INK, sel ? T_INK : T_TEXT);
                 }
 #if CARAVEL_UX_EVOLVE
                 {   /* what runs on the track: its loop, a morph, a journey, springs, a pair (E68) */
@@ -7771,7 +8025,7 @@ static void uxl_hm_paint(const dual_t *dd, uint32_t row, uint32_t view)
             chord_name(b + 4, ei.root, ei.mask);
         }
         uxl_text_c(120, 158, &AF_S, b, ei.have_chord ? T_TEXT : T_DIM);
-    } else if (dd && dd->kind == DK_LINK && row && harm_role(TSEL) == HROLE_EXT)
+    } else if (dd && dd->kind == DK_LINK && row && harm_retrig_bits(TSEL))
         uxl_text_c(120, 158, &AF_S, "K4: RETRIG", T_MID);
     else
     {
@@ -7801,11 +8055,12 @@ static uint32_t uxl_strip_scl(uint8_t step[8],uint32_t *at)
     step[n++]=0;
     if(harm_has_key(TSEL))step[n++]=1;
     if(mode==HROLE_CHORD && TSEL->p[P_CHRD]!=CH_BUS)step[n++]=2;
-    if(mode==HROLE_EXT){step[n++]=3;step[n++]=7;}
-    step[n++]=4;step[n++]=5;step[n++]=6;
+    if(mode==HROLE_EXT)step[n++]=3;
+    if(harm_retrig_bits(TSEL))step[n++]=7;
+    step[n++]=4;step[n++]=5;
     uint32_t now=pg->graph==GR_LINK?(link_setup_row?7u:0u):pg->graph==GR_SCALE?1u:
         pg->graph==GR_CHORD?(chord_ext_row?3u:2u):
-        pg->graph==GR_HARMONY?4u+(uint32_t)clamp(harmony_edit_dur,0,2):0u;
+        pg->graph==GR_HARMONY?4u+(uint32_t)clamp(harmony_edit_dur,0,1):0u;
     *at=n;                 /* not a step of this role: no strip, the title stays */
     for(uint32_t i=0;i<n;i++)if(step[i]==now)*at=i;
     return n;
@@ -7858,7 +8113,7 @@ static uint32_t uxl_build_area(uint32_t fam)
 }
 static int uxl_build_member(uint32_t area, uint32_t i)
 {
-    if (area >= UXL_N) return 0;
+    if (area >= UXL_N || area == UXL_SEQ) return 0;     /* PLAY has no key to the step pages (SEQ there pauses the loop) */
     uint32_t group = uxl_build_group(area, i);
     if (group == UXL_VIEW_EMPTY) {
         if (area >= UXL_SEQ && pls_active(&play_sets) == 1u)
@@ -7935,7 +8190,9 @@ static unsigned uxl_extra_order(unsigned area, uint8_t *out)
 {
     if (area >= UXL_N) return 0;
     int compact = uxl.play && pls_active(&play_sets) == 1u;
-    int lean_all = area == UXL_SOUND;                  /* LEAN keeps every engine-specific page of SOUND (owner 2026-12-05) */
+    /* LEAN keeps every engine-specific page of SOUND (owner 2026-12-05) and every harmony page: without them harmony cannot be
+     * switched on in PLAY (owner 2026-12-07) */
+    int lean_all = area == UXL_SOUND || area == UXL_HARM;
     if (compact && area < UXL_SEQ && !lean_all) return 0;
     if (area == UXL_HARM) {
         uint8_t steps[8]; unsigned at;
@@ -7973,7 +8230,7 @@ static unsigned uxl_extra_page(unsigned group)
 static const char *uxl_extra_name(unsigned group)
 {
     static const char *const harm[] = {"HARM", "KEY", "CHORD SHAPE", "EXT DETAILS",
-        "GLOBAL HARMONY", "HARMONY CHORDS", "HARMONY DURATION", "EXT RETRIG"};
+        "GLOBAL HARMONY", "PROGRESSION", "PROGRESSION", "RETRIG"};
     if (group >= UXL_EXTRA_HARM && group < UXL_EXTRA_HARM + 8u) return harm[group - UXL_EXTRA_HARM];
     unsigned page = uxl_extra_page(group);
     if (page >= NPAGES) return "";
@@ -8001,7 +8258,8 @@ static void uxl_extra_enter(unsigned group)
         unsigned step = group - UXL_EXTRA_HARM;
         link_setup_row = step == 7u;
         chord_ext_row = step == 3u;
-        harmony_edit_dur = step >= 4u && step <= 6u ? (uint8_t)(step - 4u) : 0u;
+        if (harmony_edit_dur != (step == 5u)) harmony_del = 0;   /* (every knob turn in PLAY comes through here) */
+        harmony_edit_dur = step == 5u;
     }
 }
 static int uxl_build_order_turn(uint32_t fam, int32_t dir, int wrap)
@@ -8068,7 +8326,7 @@ static uint32_t uxl_strip_build_names(const char *name[UXL_STRIP_NAMES],uint32_t
 #endif
 {
     static const char *const SCL[8][2]={{"HARM","HARM"},{"KEY","KEY"},{"CHORD SHAPE","SHAPE"},{"EXT DETAILS","EXT"},
-        {"GLOBAL HARMONY","GLOBAL"},{"HARMONY CHORDS","CHORDS"},{"HARMONY DURATION","DUR"},{"EXT RETRIG","RETRIG"}};
+        {"GLOBAL HARMONY","GLOBAL"},{"PROGRESSION","PROG"},{"PROGRESSION","PROG"},{"RETRIG","RETRIG"}};
     uint8_t list[NPAGES], step[8];
     int scl=cur_page()->fam==FAM_SCL;
     uint32_t n=scl?uxl_strip_scl(step,at):uxl_strip_family(list,at);
@@ -8081,7 +8339,7 @@ static uint32_t uxl_strip_build_names(const char *name[UXL_STRIP_NAMES],uint32_t
         name[i]=p<0||p>=(int32_t)n?"":scl?SCL[step[p]][full?0:1]:uxl_strip_page_name(list[p],full);
 #if UXL_SPACE_PLAY_B
         if (badges && p >= 0 && p < (int32_t)n &&
-            (scl ? pls_active(&play_sets) != 1u || step[p] == 5u : uxl_build_member(area, list[p])))
+            (scl || uxl_build_member(area, list[p])))                    /* every harmony page is in every set */
             *badges |= 1u << i;
 #endif
     }
@@ -8515,8 +8773,6 @@ static void uxl_ring_build_paint(const dual_t *dd, uint32_t act, const page_t *c
             if (dd && dd->kind == DK_LINK && !act && k == 0u)
                 str_cpy(val, d->names[harm_role(TSEL)], sizeof val);
 #endif
-            if (dd && dd->kind == DK_HARMONY && !act && harmony_edit_dur != 0u)
-                unit = harmony_card_text(k, val);
             fmt_named = nm;
         }
         if (dd && dd->kind == DK_CHEXT && act)                          /* CHORD EXT: its own text (K4: the notes the follower takes) */
@@ -8621,7 +8877,7 @@ static void uxl_ring_build_paint(const dual_t *dd, uint32_t act, const page_t *c
         for (row = 0; row < (dd ? 2u : 1u); row++) {
             const char *nm = dd ? (row ? dd->bot : dd->top) : cur_page()->title;
             if (dd && row && dd->kind == DK_LINK)
-                nm = harm_role(TSEL) == HROLE_EXT ? "EXT RETRIG" : "HARMONY";
+                nm = "RETRIG";
             else if (dd && row && dd->kind == DK_HARMONY)
                 nm = "DURATION";
             else if (dd && row && dd->kind == DK_CHEXT)
@@ -8639,6 +8895,28 @@ static void uxl_ring_build(void)
 {
     uint32_t bottom = 0, row, col, sig;
     const dual_t *dd = dual_page(cur_page()) ? dual_of(cur_page(), &bottom) : 0;
+    if (dd && dd->kind == DK_HARMONY && harmony_edit_dur) { /* PROGRESSION: its own body, one painter for PLAY and BUILD */
+        sig = harm_prog_sig() + (uint32_t)ui.page * 257u + (ui.msg_t ? str_hash(7u, ui.msg) : 0u);
+#if UXL_BUILD_PAGE_SETS
+        sig = sig * 33u + pls_active(&play_sets);
+#endif
+        if (!ui.force && ui.graph_sig == sig)
+            return;
+        ui.graph_sig = sig;
+        for (row = 0; row < 2u; row++) {
+            uint32_t y0 = row ? 148u : 28u;
+            cv_begin(240, row ? 92 : 120, T_BG); cv_bg = T_BG; cv_oy = -(int32_t)y0; uxl_y0 = (int32_t)y0;
+            harm_prog_paint();
+#if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
+#if UXL_BUILD_PAGE_SETS
+            if (!uxl_in_extra)                         /* inside PLAY the strip is PLAY's own (uxl_extra_draw) */
+#endif
+                uxl_strip_build(uxl_strip_build_y() ? uxl_strip_build_y() : UXL_STRIP_Y);
+#endif
+            cv_oy = 0; cv_blit(0, (int32_t)y0);
+        }
+        return;
+    }
 #if FXA_SHM_PAGES
     if(fx_arch_ui_page(cur_page())){dd=0;bottom=0;}
 #endif
@@ -8646,7 +8924,7 @@ static void uxl_ring_build(void)
     if (dd && dd->kind == DK_LINK)
         bottom = link_setup_row ? 1u : 0u;
     if (dd && dd->kind == DK_HARMONY)
-        bottom = harmony_edit_dur == 2u ? 1u : 0u; /* setup and chord roots use the top row; only duration uses the bottom */
+        bottom = 0u;
     sig = 0xB11D00u + bottom + (uint32_t)ui.page * 257u + song.sel * 31u + (uint32_t)uxl.inter * 7u + uxl.uset * 13u + (ui.hot_t ? 17u : 0u) + ui.hot_col +
           hp_rm.scope * 5u + (uint32_t)(uxl.uset & (1u << song.sel)) * 3u + (uint32_t)TSEL->eng_req * 101u;
     for (row = 0; row < (dd ? 2u : 1u); row++)
@@ -9145,7 +9423,8 @@ static void uxl_save_paint_c(const uxl_save_t *m)
             const int val[3]={(int)m->mlv[i]*bw/127,(int)(m->mpan[i]+64)*bw/127,(int)m->mrev[i]*bw/127};
             uint16_t bc=mu?T_DIM:T_ACCENT;
             if(r->sel)uxl_dc_outline(X0,y,RW,H,T_ACCENT,T_SURF);
-            else{cv_rrect(X0,y,RW,H,UXL_DC_R,T_SURF,T_BG);uxl_pcp_eng_bg(X0,y,RW,H);}
+            else cv_rrect(X0,y,RW,H,UXL_DC_R,T_SURF,T_BG);
+            uxl_pcp_eng_bg(trk[i].engine,X0+r->sel,y+r->sel,RW-2*r->sel,H-2*r->sel);   /* each row its own engine (owner 2026-12-07); inside the frame */
             cv_text(11+DX,y+TY,&AF_M,r->tag,mu?T_DIM:r->sel?T_ACCENT:T_MID);
             text_fit(f,sizeof f,r->name,&AF_M,76);
             cv_text(40+DX,y+1,&AF_M,f,mu?T_DIM:T_TEXT);
@@ -9169,7 +9448,7 @@ static void uxl_save_paint_c(const uxl_save_t *m)
         if(map){                                                      /* MACRO MAP: slot, parameter, amount from its centre */
             const int hotrow=r->sel&&m->hot==4u,bx=128+DX,bw=72;
             if(r->sel)uxl_dc_outline(X0,y,RW,H,T_ACCENT,T_SURF);
-            else{cv_rrect(X0,y,RW,H,UXL_DC_R,T_SURF,T_BG);uxl_pcp_eng_bg(X0,y,RW,H);}
+            else{cv_rrect(X0,y,RW,H,UXL_DC_R,T_SURF,T_BG);uxl_pcp_eng_bg(TSEL->engine,X0,y,RW,H);}
             cv_text(11+DX,y+TY,&AF_M,r->tag,r->sel?T_ACCENT:T_MID);
             text_fit(f,sizeof f,r->name,&AF_M,82);
             cv_text(30+DX,y+TY,&AF_M,f,r->used?T_TEXT:T_DIM);
@@ -9184,14 +9463,14 @@ static void uxl_save_paint_c(const uxl_save_t *m)
             }else cv_rect(bx,y+H/2,bw,1,T_LINE);
             continue;
         }
-        if(r->sel)cv_rrect(X0,y,RW,H,UXL_DC_R,vc,T_BG);
-        else cv_rrect(X0,y,RW,H,UXL_DC_R,bg,T_BG);
+        const uint16_t rb=r->sel?vc:bg;                               /* the row's colour: its text blends against it */
+        cv_rrect(X0,y,RW,H,UXL_DC_R,rb,T_BG);
         if(m->kind==1){                                               /* TOOLS: K tag, the action's name, its word at the right */
             const int32_t kx=X0+8+14,w=text_w(&AF_S,r->st)+14;
             char kt[3]={'K',(char)('1'+i),0};
             uxl_dc_outline(kx-14,y+5,28,17,r->sel?T_INK:ux_mix(T_BG,vc,70),r->sel?vc:bg);
             cv_text_on(kx-text_w(&AF_M,kt)/2,y+5+CAP_IN(M,17),&AF_M,kt,r->sel?T_INK:vc,r->sel?vc:bg);
-            cv_text(X0+48,y+TY,&AF_M,r->name,ink);
+            cv_text_on(X0+48,y+TY,&AF_M,r->name,ink,rb);
             if(r->sel){
                 cv_rrect(xr-w,y+TY-2,w,19,UXL_DC_R,m->ready?T_INK:ux_mix(vc,T_INK,35),vc);
                 cv_text_on(xr-w+7,y+TY+1,&AF_S,r->st,m->ready?vc:ux_mix(vc,T_INK,70),m->ready?T_INK:ux_mix(vc,T_INK,35));
@@ -9201,10 +9480,10 @@ static void uxl_save_paint_c(const uxl_save_t *m)
             }
             continue;
         }
-        if(m->smalltag)cv_text(11+DX,y+TY+2,&AF_S,r->tag,r->sel?T_INK:vc);
-        else cv_text(11+DX,y+TY,&AF_M,r->tag,r->sel?T_INK:r->used?vc:T_DIM);
+        if(m->smalltag)cv_text_on(11+DX,y+TY+2,&AF_S,r->tag,r->sel?T_INK:vc,rb);
+        else cv_text_on(11+DX,y+TY,&AF_M,r->tag,r->sel?T_INK:r->used?vc:T_DIM,rb);
         text_fit(f,sizeof f,r->name,&AF_M,xr-58-DX);
-        cv_text((m->smalltag?54:52)+DX,y+TY,&AF_M,f,r->sel?T_INK:r->used?T_TEXT:T_DIM);
+        cv_text_on((m->smalltag?54:52)+DX,y+TY,&AF_M,f,r->sel?T_INK:r->used?T_TEXT:T_DIM,rb);
     }
     if(m->kind==1)uxl_text_c(120,pl?186:200,&AF_S,"ERASES AND RESETS - OCT+ DOES IT",T_MID);
     if(m->kind!=1){                                                   /* K tag + name; a choice as a chip, the number while turned */
@@ -9234,7 +9513,7 @@ static void uxl_save_paint_c(const uxl_save_t *m)
         int32_t y=222;
         if(!(wa[0]=='-'||!wa[0]))cv_key_hint(6,y,KC_OCTUP,wa,m->ready?1:0,T_BG);
         if(m->edit)cv_key_hint(120-kh_w(KC_EDIT,"NAME")/2,y,KC_EDIT,"NAME",1,T_BG);
-        cv_key_hint(234-kh_w(KC_OCTDN,wb),y,KC_OCTDN,wb,1,T_BG);
+        if(!pl||wb[0]=='C')cv_key_hint(234-kh_w(KC_OCTDN,wb),y,KC_OCTDN,wb,1,T_BG);   /* (PLAY has no page to go BACK to) */
     }
 }
 #endif
@@ -9541,6 +9820,10 @@ static void uxl_layer_paint(uint32_t l)
             if (d && vp)
                 v = *vp;
             label = d ? d->label : "";
+            if (k < 2u && sel_key_shared()) {           /* the HARMONY key, as PLAY's cards say it */
+                v = (int32_t)(k ? sel_key_scale() : sel_key_root());
+                label = k ? "H SCL" : "H ROOT";
+            }
         }
         if (!d)
             continue;
@@ -9562,12 +9845,12 @@ static void uxl_layer_paint(uint32_t l)
     if (l == LAYER_SCL) {                                              /* the scale in the middle, its root under it */
         const param_desc_t *dr = page_desc(&UXL_LY_SCL, 0, 0);
         int16_t *vr = 0;
-        uint32_t sc = (uint32_t)TSEL->p[P_SCALE];
+        uint32_t sc = sel_key_scale();
         str_cpy(big, TP[P_SCALE].names[sc <= (uint32_t)TP[P_SCALE].max ? sc : 0u], sizeof big);
         dr = page_desc(&UXL_LY_SCL, 0, &vr);
         str_cpy(small, "ROOT ", sizeof small);
         if (dr && vr) {
-            param_format(dr, *vr, val, &unit);
+            param_format(dr, (int32_t)sel_key_root(), val, &unit);
             str_cpy(small + 5, val, sizeof small - 5u);
         }
     } else {                                                           /* the tempo, the transport's state */
@@ -9577,7 +9860,7 @@ static void uxl_layer_paint(uint32_t l)
     uxl_text_c(cx, cy - 14, &AF_M, big, l == LAYER_GLO ? T_THEME : T_TEXT);
     uxl_text_c(cx, cy + 6, &AF_S, small, T_MID);
     if (l == LAYER_SCL) {                                              /* the sixteen scales, four a row */
-        uint32_t i, sc = (uint32_t)TSEL->p[P_SCALE];
+        uint32_t i, sc = sel_key_scale();
         for (i = 0; i < 16u && i <= (uint32_t)TP[P_SCALE].max; i++)
             uxl_layer_field(6 + (int32_t)(i % 4u) * 58, 126 + (int32_t)(i / 4u) * 19, 54, TP[P_SCALE].names[i], i == sc, 0);
     } else {
@@ -9606,7 +9889,7 @@ static void uxl_layer_body(uint32_t l)
         const param_desc_t *d = l == LAYER_SCL ? page_desc(&UXL_LY_SCL, k, &vp) : 0;
         h = (h ^ (uint32_t)(l == LAYER_GLO ? trk[k].p[P_LEVEL] : (d && vp ? *vp : 0)) ^ ((uint32_t)trk[k].p[P_MUTE] << 12)) * 16777619u;
     }
-    e = l == LAYER_SCL ? (uint32_t)TSEL->p[P_SCALE] : perf_solo * 31u + (uint32_t)song.g[G_BPM] * 7u + (uint32_t)song.playing * 5u + (uint32_t)ui.ml.on * 3u +
+    e = l == LAYER_SCL ? sel_key_scale() + sel_key_root() * 64u + (uint32_t)sel_key_shared() * 1024u : perf_solo * 31u + (uint32_t)song.g[G_BPM] * 7u + (uint32_t)song.playing * 5u + (uint32_t)ui.ml.on * 3u +
         (uint32_t)seq_fill * 11u + (uint32_t)song.g[G_CLOCK] * 13u;
     h = (h ^ e ^ (l << 24) ^ (uint32_t)song.sel << 8) * 16777619u;
     if (!ui.force && h == last)
@@ -9659,9 +9942,7 @@ static void uxl_build_mark(void)
     cpg = uxl_ring_page() ? 0 : uxl_c_page();
     {
         const page_t *pg = cur_page();
-        int member = !ui.home && (uxl_build_member(uxl_build_area(pg->fam), ui.page) ||
-                                  (pg->fam == FAM_SCL && (pls_active(&play_sets) != 1u ||
-                                    (pg->graph == GR_HARMONY && harmony_edit_dur == 1u))));
+        int member = !ui.home && (pg->fam == FAM_SCL || uxl_build_member(uxl_build_area(pg->fam), ui.page));
         const char *title = ui.home ? "TRACKS" : pg->title;
         cv_begin(240, 28, T_BG);
         cv_bg = T_BG;
@@ -9880,7 +10161,8 @@ static void uxl_extra_draw(void)
     uint32_t lower = cv_lower_blits;
     uxl.play = 0;
     uxl_in_extra = 1u;
-    cv_clip_y0 = 28u; cv_clip_y1 = UXL_STRIP_Y;           /* the body reaches neither PLAY's head nor its strip and widget: they are never wiped, so nothing flashes */
+    const int own = cur_page()->fam == FAM_SAVE || cur_page()->fam == FAM_SEQ;   /* these have no PLAY strip: their lower rows (key hints, notes) are the body's */
+    cv_clip_y0 = 28u; cv_clip_y1 = own ? 240u : UXL_STRIP_Y;   /* the body reaches neither PLAY's head nor its strip and widget: they are never wiped, so nothing flashes */
     ui_draw_page((uint32_t)seq_counting());
     cv_clip_y0 = 0u; cv_clip_y1 = 240u;
     uxl_in_extra = 0u;
@@ -9891,8 +10173,12 @@ static void uxl_extra_draw(void)
     if (ui.menu || ui.confirm || name_on() || ui.uboot || ui.layer) return;
     cv_begin(240, 28, T_BG); cv_bg = T_BG;
     uxl_set_head(0);
-    if (cur_page()->fam == FAM_SAVE || cur_page()->fam == FAM_SEQ) {
-        cv_free_text(178, 5, &AF_S, cur_page()->title, T_TEXT, T_BG, 58);
+    if (own) {
+        if (ui.msg_t) {                                  /* a message takes the place of the sound's and the page's names, as in BUILD */
+            cv_rect(120, 0, 120, 28, T_BG);
+            cv_free_text(120, 5, &AF_S, ui.msg, T_TEXT, T_BG, 118);
+        } else
+            cv_free_text(178, 5, &AF_S, cur_page()->title, T_TEXT, T_BG, 58);
         cv_blit(0, 0);
         return;
     }
@@ -9910,6 +10196,8 @@ static void uxl_extra_draw(void)
         uxl_chorus_frame_on = (uint8_t)frame;
     }
     cv_oy = 0; cv_blit(0, UXL_STRIP_Y);
+    /* a capture write fell inside the widget: the strip again next frame, not the whole page */
+    if (ui.force) { ui.force = 0; uxl.sig = ~sig; }
 }
 #endif
 

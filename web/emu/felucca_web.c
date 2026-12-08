@@ -41,6 +41,7 @@ static uint8_t nor[
 ];            /* the SPI NOR (erased: 0xFF) */
 #define SMP_USER_XIP(k) ((const uint8_t *)nor + SMP_USER_BASE + (k) * SMP_USER_SIZE)   /* eng_sample.c */
 #define main hostsim_main
+#define CARAVEL_LAUNCH_STORE FELUCCA_PERF_HW
 #include "../../tests/hostsim.c"
 #undef main
 
@@ -830,7 +831,7 @@ EXPORT void web_test_harm_link(uint32_t t, uint32_t src) { if (t < NTRK && src <
 EXPORT void web_test_harm_csrc(uint32_t t, uint32_t src) { if (t < NTRK && src <= 5u) { trk[t].p[P_CSRC] = (int16_t)src; ui.force = 1; } }
 EXPORT void web_test_harm_bus(uint32_t t) { if (t < NTRK) { trk[t].p[P_CSRC] = 0; trk[t].p[P_CHRD] = CH_BUS; harmony_follow[t] = 1u; ui.force = 1; } }
 EXPORT uint32_t web_test_harm_key(uint32_t what) { return what == 0u ? harmony_key_root_eff() : what == 1u ? harmony_key_scale_eff() : what == 2u ? harmony_key_mode : harmony_chord_at(harmony_bar); }
-EXPORT void web_test_harm_prog(uint32_t i, uint32_t root, uint32_t dur) { if (i < 4u) { hroot_set(i, (uint8_t)root); hdur_set(i, (uint8_t)dur); ui.force = 1; } }
+EXPORT void web_test_harm_prog(uint32_t i, uint32_t root, uint32_t dur) { if (i < HARM_MAX) { if (i >= hcount()) harmony_count = (uint8_t)(i + 1u); hroot_set(i, (uint8_t)root); hdur_set(i, (uint8_t)dur); ui.force = 1; } }
 EXPORT uint32_t web_test_harm_linkget(uint32_t t) { return t < NTRK ? link_src[t] : 0u; }
 #if CARAVEL_UX_EVOLVE && CARAVEL_ELASTIC_P1
 EXPORT void web_test_el_arm(void) { uxl_el_arm_toggle(); }   /* (shots) PLAY's ELASTIC A1: arm / disarm the selected track */

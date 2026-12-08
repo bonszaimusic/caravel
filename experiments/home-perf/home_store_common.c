@@ -183,7 +183,14 @@ static uint32_t hp_signature(void)
 #if HP_SNAPSHOT_STORE
  ^hp_hash(hp_rm_snap,sizeof hp_rm_snap)^hp_hash(&ps,sizeof ps)
 #endif
- ^hp_hash(&hp,sizeof hp)^hp_hash(&p,sizeof p)^((uint32_t)trk[0].user|(uint32_t)trk[1].user<<8|(uint32_t)trk[2].user<<16|(uint32_t)trk[3].user<<24)
+ ^hp_hash(&hp,sizeof hp)^
+#if HP_SNAPSHOT_STORE && CARAVEL_UX_CAPTURE
+ cap_save_sig()^
+#endif
+#if HP_SP_KEPT
+ hp_sp_sig()^
+#endif
+ hp_hash(&p,sizeof p)^((uint32_t)trk[0].user|(uint32_t)trk[1].user<<8|(uint32_t)trk[2].user<<16|(uint32_t)trk[3].user<<24)
 #if HP_EL_PROJECT
  /* Settings changes also trigger the existing quiet 10s RESTORE LAST
   * autosave; never include live coil positions or continuous phase ticks. */

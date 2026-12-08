@@ -534,12 +534,14 @@ static uint32_t graph_signature(void)
         h = (h ^ (uint32_t)t->p[i]) * 16777619u;
     h ^= (uint32_t)TSEL->preset * 7u + (uint32_t)song.g[G_SLOT] * 13u + TSEL->user * 257u + up_gen * 7919u + ui.uslot * 104729u +
          ui.ppick * 1299709u;
+#if UI_OLD_SAVE_PAINT
     if (pg->graph == GR_SLOTS) {                     /* (a checksum over each slot) */
         for (i = 0; i < 4u; i++)
             h ^= (uint32_t)graph_project_used(i) << (20u + i);
         h += graph_pname_sig;
         h ^= project_ram_mask() * 2654435761u;
     }
+#endif
     if (pg->graph == GR_EVENTS)                      /* AUTOMATION: the rows, the one selected, + ADD's place, PLAY,
                                                       * QUANTIZE */
         h = (h ^ ev_sig()) * 16777619u;
@@ -1267,10 +1269,12 @@ static void draw_graph(void)
     const track_t *t = TSEL;
     uint16_t c = ACC;
     uint32_t sig;
+#if UI_OLD_SAVE_PAINT
     if (!ui.home && pg->graph == GR_TRK) {
         draw_tracks();
         return;
     }
+#endif
 #if !FELUCCA_HOME_PERF
     if (ui.home && home_tracks()) {                  /* MENU > HOME TRACKS (1.3) */
         draw_home_tracks();
@@ -1306,6 +1310,7 @@ static void draw_graph(void)
             else
                 graph_roll(t, c);
             break;
+#if UI_OLD_SAVE_PAINT
         case GR_BROWSE:
             cv_oy = 0;
             graph_browse();
@@ -1322,21 +1327,24 @@ static void draw_graph(void)
             cv_oy = 0;
             graph_pats();
             break;
+#endif
         case GR_EVENTS:
             cv_oy = 0;
             graph_events();
             break;
+#if UI_OLD_SAVE_PAINT
         case GR_TOOLS:
             cv_oy = 0;
             panel_note("TURN TO PICK", "[OCT+] CONFIRM", 0);
             break;
+#endif
 #if CARAVEL_REVERB_MINIMAL && !CARAVEL_STASIS2
         case GR_STLAYER:
             cv_oy = 0;
             panel_note(stasis_layer_status(), stasis_layer_can_cancel() ? "[OCT+] CANCEL" : "[OCT+] ADD / BLEND", 0);
             break;
 #endif
-#if CARAVEL_REVERB_MINIMAL && CARAVEL_STASIS_EXPAND
+#if CARAVEL_REVERB_MINIMAL && CARAVEL_STASIS_EXPAND && !UI_STGRAIN_RING
         case GR_STGRAIN:
             cv_oy = 0;
             #if CARAVEL_STASIS2

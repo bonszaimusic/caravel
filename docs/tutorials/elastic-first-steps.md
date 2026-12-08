@@ -3,7 +3,7 @@
 
 # ELASTIC: first steps
 
-Caravel **2.0** · BUILD / PLAY controls.
+Caravel **2.1** · BUILD / PLAY controls.
 
 > **In 60 seconds** Choose MOVE / ELASTIC, arm one intended target and begin with a small RANGE.
 
@@ -15,7 +15,7 @@ Enter PLAY by holding HOME one second, tap LFO for MOVE and browse to ELASTIC. I
 
 ## 2. Arm a target
 
-Use the displayed ELASTIC verbs with LFO held and D5/E5/F5/G5. Read the on-screen labels: the keys act on the shown group, rather than the old HOME ACTION bank. Arm only the targets you want to move.
+Use the displayed ELASTIC verbs with LFO held and the keys D E F G. Read the on-screen labels: the keys act on the shown group, rather than the old HOME ACTION bank. Arm only the targets you want to move.
 
 ## 3. Shape its motion
 
@@ -23,6 +23,6 @@ PULL sets the displacement, RETURN the return tendency, RANGE the allowed excurs
 
 ## 4. Keep the setup
 
-Project saving keeps the ELASTIC settings, including coupling choices, rather than a running spring's instantaneous position, phase or held gesture. The factory and current target values bound the sound; a wide RANGE can still make a large audible change.
+A project SAVE keeps, for every track, whether ELASTIC is on, which controls have a spring, each spring's PULL, RETURN, RANGE and BOUNCE, and whether they run in the background. LOAD, RESTORE LAST and the USB backup bring them back. A spring that swings for ever (RETURN INF) swings again after the load; the others come back at rest. Where a spring stood in its swing is not kept. A wide RANGE can make a large audible change.
 
 [Linked springs](elastic-linked-springs.md) · [Recipes](elastic-ambient-recipes.md) · [Performance](home-performance.md)

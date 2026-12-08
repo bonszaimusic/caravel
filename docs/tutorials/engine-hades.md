@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# HADES in Caravel 2.0
+# HADES in Caravel 2.1
 
-Caravel **2.0** · BUILD / PLAY controls.
+Caravel **2.1** · BUILD / PLAY controls.
 
 > **In 60 seconds** Choose HADES, start in MONO, and add one sub gently before drive and BODY.
 
@@ -19,6 +19,6 @@ A bass-focused saw/pulse voice with two phase-locked suboscillators, a resonant 
 
 ## 3. Play and save
 
-ENV controls attack, decay, sustain and release. ARP, HARMONY, CHORD EXT, FX and note CAPTURE are track facilities shared with the other engines. Use the track overview or MIX to balance levels; SAVE opens PROJECT. A CAPTURE loop is not saved with that project.
+ENV controls attack, decay, sustain and release. ARP, HARMONY, CHORD EXT, FX and note CAPTURE are track facilities shared with the other engines. Use the track overview or MIX to balance levels; SAVE opens PROJECT. The project keeps the CAPTURE loops too.
 
 [Engine reference](../engines/hades-engine.md) · [All six engines](../engines/overview.md) · [Basics](basics.md)

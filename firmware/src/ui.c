@@ -118,6 +118,12 @@ static void f2_draw(void);
 #ifndef CARAVEL_UX_LAYERS
 #define CARAVEL_UX_LAYERS 0
 #endif
+/* The painters from before 2.0 that nothing reaches in the current UI; comparison builds without it keep them.
+ * SAVE and MIXER: in BUILD uxl_save_page() draws those pages (draw_columns returns at once, draw_graph is not called), PLAY, HOME,
+ * the menu, the dialogs and NAME branch off before, and the layers' cards are HOME's, SEL's and SEQ's only.
+ * STASIS GRAIN / REGION: the ring page owns the whole screen. */
+#define UI_OLD_SAVE_PAINT (!(CARAVEL_UX_LAYERS && CARAVEL_UX_EVOLVE))
+#define UI_STGRAIN_RING (CARAVEL_UX_LAYERS && CARAVEL_UX_EVOLVE && CARAVEL_UX_BUILD_FX_PLAY_STYLE && CARAVEL_STASIS2 && CARAVEL_STASIS_EXPAND)
 #if CARAVEL_UX_EVOLVE
 static void uxl_ev_graph(void);
 static void uxl_ev_cards(void);
@@ -587,6 +593,18 @@ static int harm_has_key(const track_t *t)
     return role == HROLE_NOTES || (role == HROLE_CHORD && t->p[P_CHRD] != CH_BUS)
         || role == HROLE_CUSTOM;  /* legacy is always inspectable */
 }
+/* The RETRIG page (K4 of the second HARM row): the one bit of link_retrig that does something for this track, 0 no page.
+ * 1 (HARM, the bar's chord): EXT and a chord from HARMONY; 2 (SCALE): a key from another track. FOLLOW has bit 1 on HARM. */
+static uint32_t harm_retrig_bits(const track_t *t)
+{
+    uint32_t role = harm_role(t);
+    if (role == HROLE_EXT || (role == HROLE_CHORD && t->p[P_CHRD] == CH_BUS)) return 1u;
+    return harm_has_key(t) && link_src[trk_index(t)] ? 2u : 0u;
+}
+/* A bus / chord-from-HARM / EXT track has no key of its own: SEL's ROOT and SCALE are the HARMONY key, in PLAY and BUILD */
+static int sel_key_shared(void) { return CARAVEL_UX_LAYERS && !harm_has_key(TSEL); }
+static uint32_t sel_key_root(void) { return sel_key_shared() ? harmony_key_root_eff() : (uint32_t)TSEL->p[P_ROOT]; }
+static uint32_t sel_key_scale(void) { return sel_key_shared() ? harmony_key_scale_eff() : (uint32_t)TSEL->p[P_SCALE]; }
 static void harm_choose_role(track_t *t, uint32_t mode)
 {
     uint32_t k = trk_index(t);
@@ -839,7 +857,8 @@ static void page_entered(void)
     const page_t *pg = cur_page();
     if (!ui.home && pg->graph == GR_LINK) link_setup_row = 0;
     if (!ui.home && pg->graph == GR_CHORD) chord_ext_row = 0;        /* the CHORD KEYS row first */
-    if (!ui.home && str_eq(pg->title, "HARMONY")) harmony_edit_dur = 0;   /* first SCL tap opens durations */
+    if (!ui.home && str_eq(pg->title, "HARMONY")) harmony_edit_dur = 0;   /* first SCL tap opens the global setup */
+    harmony_del = 0;
     if (!ui.home && pg->graph == GR_EVENTS)      /* AUTOMATION: + ADD on the SEQ cursor's step */
         ev_enter();
     if (!ui.home && lock_page_ok(ui.page))
@@ -1130,7 +1149,7 @@ static void open_family(uint32_t fam)
 #endif
     if (fam == FAM_SCL) {
         if (!ui.home && cur_page()->fam == fam) {
-            scl_page_turn(1);  /* same button moves through visible HARM workflow */
+            scl_page_turn(0);  /* same button moves through visible HARM workflow */
         } else {
             for (uint32_t i = 0; i < NPAGES; i++)
                 if (PAGES[i].fam == fam && PAGES[i].graph == GR_LINK) {
@@ -1205,7 +1224,7 @@ static void home_tap(void)
 
 /* HARM-first navigation. KEY and shape pages appear only for relevant
  * effective roles; old mixed projects remain inspectable via CUSTOM. */
-static void scl_page_turn(int32_t dir)
+static void scl_page_turn(int32_t dir)   /* +1 / -1: SELECT, stops at the ends; 0: SEL tapped, the next one, round */
 {
     const page_t *pg = cur_page();
     uint8_t steps[8], count = 0;
@@ -1214,20 +1233,17 @@ static void scl_page_turn(int32_t dir)
     steps[count++] = 0; /* HARM */
     if (harm_has_key(TSEL)) steps[count++] = 1; /* KEY */
     if (mode == HROLE_CHORD && TSEL->p[P_CHRD] != CH_BUS) steps[count++] = 2; /* SHAPE */
-    if (mode == HROLE_EXT) {
-        steps[count++] = 3; /* EXT details */
-        steps[count++] = 7; /* RETRIG: spare K4 on the second HARM row */
-    }
+    if (mode == HROLE_EXT) steps[count++] = 3; /* EXT details */
+    if (harm_retrig_bits(TSEL)) steps[count++] = 7; /* RETRIG: spare K4 on the second HARM row */
     steps[count++] = 4; /* GLOBAL HARMONY ON/ROOT/SCALE on its own screen */
-    steps[count++] = 5; /* progression chord roots */
-    steps[count++] = 6; /* durations */
+    steps[count++] = 5; /* PROGRESSION */
     at = pg->graph == GR_LINK ? (link_setup_row ? 7 : 0) :
          pg->graph == GR_SCALE ? 1 :
          pg->graph == GR_CHORD ? (chord_ext_row ? 3 : 2) :
-         pg->graph == GR_HARMONY ? 4 + clamp(harmony_edit_dur, 0, 2) : 0;
+         pg->graph == GR_HARMONY ? 4 + clamp(harmony_edit_dur, 0, 1) : 0;
     for (uint32_t i = 0; i < count; i++)
         if (steps[i] == at) pos = (int32_t)i;
-    uint32_t next = steps[clamp(pos + (dir > 0 ? 1 : -1), 0, (int32_t)count - 1)];
+    uint32_t next = steps[!dir ? (uint32_t)(pos + 1) % count : (uint32_t)clamp(pos + (dir > 0 ? 1 : -1), 0, (int32_t)count - 1)];
     uint32_t graph = next == 0 || next == 7 ? GR_LINK :
                      next == 1 ? GR_SCALE : (next == 2 || next == 3) ? GR_CHORD : GR_HARMONY;
     if (at == (int32_t)next) return;
@@ -1240,10 +1256,11 @@ static void scl_page_turn(int32_t dir)
         }
         link_setup_row = next == 7;
         chord_ext_row = next == 3;
-        harmony_edit_dur = next >= 4u && next <= 6u ? (uint8_t)(next - 4u) : 0u;
+        harmony_edit_dur = next == 5u;
+        harmony_del = 0;
         ui_message(next == 0 ? "HARM" : next == 1 ? "KEY" :
-                   next == 2 ? "CHORD SHAPE" : next == 3 ? "EXT DETAILS" : next == 7 ? "EXT RETRIG" :
-                   next == 4 ? "GLOBAL HARMONY" : next == 5 ? "HARMONY CHORDS" : "HARMONY DURATION");
+                   next == 2 ? "CHORD SHAPE" : next == 3 ? "EXT DETAILS" : next == 7 ? "RETRIG" :
+                   next == 4 ? "GLOBAL HARMONY" : "PROGRESSION");
         ui.force = 1;
         return;
     }
@@ -1340,6 +1357,7 @@ static struct {
     uint8_t from;
     uint32_t t_ms;               /* time of the last load (the editor's SETs after it belong to it) */
 } undo __attribute__((section(".pool")));   /* (main loop only: off the audio code's .bss) */
+static uint8_t undo_loop;        /* track + 1 of a cleared CAPTURE loop that is newer than this copy: SAVE held takes that first */
 static uint8_t undo_depth;       /* loads nest (an engine jump loads its first preset): the outer one counts;
                                   * felucca_init / project_load raise it to take no copy at all */
 static uint32_t pat_sig[NTRK];   /* steps_sig of the pattern the last pattern load put into each track: such
@@ -1469,6 +1487,7 @@ static void load_begin(track_t *t, uint32_t what)
     }
     if (undo_depth++)
         return;
+    undo_loop = 0;
     motion_restore(t);
     if (undo.keep && undo.trk == i + 1u && !(undo.what & UNDO_MOT) && track_sig(t) == undo.after) {
         undo.what |= (uint8_t)what;               /* browsing on: the copy from before the first load stays */
@@ -1534,6 +1553,7 @@ static uint32_t edit_sig(const track_t *t) {
 static void edit_undo_take(track_t *t, uint32_t tag, uint32_t what)
 {
     uint32_t i = trk_index(t);
+    undo_loop = 0;
     if (tag && tag == undo_mot_tag && undo.keep && undo.trk == i + 1u && undo.what == what &&
         edit_sig(t) == undo.after && fm1_ms - undo.t_ms < 1500u)
         return;

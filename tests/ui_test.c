@@ -6645,6 +6645,7 @@ static int test_harmony_page(void)
     song.sel = 0;
     trk[0].p[P_ROOT] = 0;
     trk[0].p[P_SCALE] = 2;                             /* C minor */
+    harmony_count = 4;                              /* this case uses four chords */
     for (uint32_t i = 0; i < 4u; i++) hroot_set(i, 0);
     go_title("HARMONY");
     frame();
@@ -6668,6 +6669,7 @@ static int test_harmony_page(void)
     harmony_bar = 0;
     mask = harmony_mask_bar(0);
     ok &= mask != 0u && ((mask >> 0) & 1u) && ((mask >> 3) & 1u) && ((mask >> 7) & 1u);
+    harmony_count = 4;                              /* this case uses four chords */
     for (uint32_t i = 0; i < 4u; i++) { hdur_set(i, 0); hroot_set(i, (uint8_t)i); }
     hdur_set(0, 1);                                /* BAR 1 lasts two bars */
     ok &= harmony_chord_at(0) == 0u && harmony_chord_at(1) == 0u && harmony_chord_at(2) == 1u;
@@ -6755,6 +6757,7 @@ static void harmony_owner_reset(void)
     trk[0].p[P_LATCH] = LT_OFF;
     harmony_on = harmony_follow[0] = 1;
     link_retrig[0] = 1;
+    harmony_count = 4;                              /* this case uses four chords */
     for (i = 0; i < 4u; i++) { hroot_set(i, i & 1u ? 5u : 0u); hdur_set(i, 0); }
     seq_start();
     events_block(CTL);
@@ -7214,6 +7217,7 @@ static int test_latch_retrigger(void)
     /* Repeated four-bar cycles must not walk the bus chord up an octave each time: retain the input key. */
     ui_power_on(); harmony_on = 1;
     trk[0].p[P_ROOT] = 0; trk[0].p[P_SCALE] = 1; trk[0].p[P_CHRD] = CH_BUS; trk[0].p[P_VOICE] = V_POLY;
+    harmony_count = 4;                              /* this case uses four chords */
     for (i = 0; i < 4u; i++) { hdur_set(i, 0); hroot_set(i, 0); }
     hroot_set(1, 7);                                   /* C then G */
     harmony_bar = 0;
@@ -7448,16 +7452,18 @@ static int test_latch_retrigger(void)
     }
     arp_off(&trk[0]);
     bad += check("ARP CHORD emits HARMONY chord tones", ok);
-    /* A one-bar rate realigns at the bar; 2BAR/4BAR keep their own phase. */
+    /* A grid that left the transport's realigns at the bar and keeps its note order; 2BAR/4BAR keep their own phase. */
     ui_power_on();
     arp_bar_last = 0; harmony_phase = 0; perf_bars_q16 = 1u << 16;
-    trk[0].p[P_ARATE] = 2; trk[0].arp_pos = 123; trk[0].arp_idx = 7;
+    trk[0].p[P_ARATE] = 2; trk[0].arp_pos = 123; trk[0].arp_idx = 7; arp_grid_rate[0] = 0xFF;
     arp_bar_sync();
-    ok = trk[0].arp_pos == 0xFFFFFFFu && trk[0].arp_idx == 0xFFFFFFFFu;
+    ok = trk[0].arp_pos == 0xFFFFFFFu && trk[0].arp_idx == 7u;
+    arp_grid_rate[0] = 2; trk[0].arp_pos = 123; arp_bar_last = 0; arp_bar_sync();
+    ok &= trk[0].arp_pos == 123u;
     trk[0].p[P_ARATE] = 8; trk[0].arp_pos = 123; trk[0].arp_idx = 7;
     perf_bars_q16 = 2u << 16; arp_bar_sync();
     ok &= trk[0].arp_pos == 123u && trk[0].arp_idx == 7u;
-    bad += check("ARP bar sync realigns <=1-bar rates and leaves 2BAR/4BAR alone", ok);
+    bad += check("ARP bar sync realigns a grid off the transport's, keeps its note order, leaves 2BAR/4BAR alone", ok);
     ui_power_on();
     return bad;
 }

@@ -24,7 +24,7 @@ int main(void) {
         proj_harmony.link_retrig[t]=t;proj_harmony.follow[t]=t%2;
         p.lfo2[t].p[L2_RATE]=17+t;
     }
-    proj_harmony.on=1;harmony_saved_t h=proj_harmony;
+    proj_harmony.on=1;proj_harmony.count=4;harmony_saved_t h=proj_harmony;
     assert(proj_pack(&wire,&p));assert(proj_import(&q,wire.raw,sizeof wire));
     assert(!memcmp(p.t,q.t,sizeof p.t));assert(!memcmp(p.lfo2,q.lfo2,sizeof p.lfo2));
     assert(!memcmp(&h,&proj_harmony,sizeof h));

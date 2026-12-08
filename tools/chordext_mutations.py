@@ -23,7 +23,7 @@ def patch(root,m):
  elif m=='M6':sub('ui.c','i == P_SQNT ||\n           CHORDSET_ID(i);','i == P_SQNT;')
  elif m=='M7':sub('seq.c','for (k = 0; k < no; k++) {                                /* rewrite the owners first: they are the release identity */','for (k = 0; k < 0; k++) {')
  elif m=='M8':
-  p=root/'firmware/src/seq.c';s=p.read_text();a=s.index('static __attribute__((noinline)) void retrigger_follow');b=s.index('\n#else',a)
+  p=root/'firmware/src/seq.c';s=p.read_text();a=s.index('static __attribute__((noinline)) void retrigger_follow');b=s.index('\n#else\nstatic void retrigger_follow',a)
   part,n=re.subn(r'lat_put\(lat_eat\[i\], [^;]+;', '(void)0;',s[a:b]);assert n>=4;p.write_text(s[:a]+part+s[b:])
  elif m=='M9':sub('seq.c','static int ret_same(const uint8_t *a, uint32_t na, const uint8_t *b, uint32_t nb)\n{\n    uint32_t i;','static int ret_same(const uint8_t *a, uint32_t na, const uint8_t *b, uint32_t nb)\n{\n    uint32_t i;\n    return 0;')
  elif m=='M10':sub('chord.c','    if (t->p[P_AMODE])\n        return;                                        /* round 7:','    if (0)\n        return;                                        /* round 7:')

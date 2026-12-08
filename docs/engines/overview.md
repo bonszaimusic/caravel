@@ -13,6 +13,6 @@ Select an engine with EDIT held in BUILD. PLAY / SOUND exposes four primary cont
 
 [ANALOG tutorial](../tutorials/engine-analog.md) · [PHYS tutorial](../tutorials/engine-phys.md) · [Tips](tips.md) · [SEM](SEM_ENGINE.md) · [HADES](hades-engine.md) · [DRONE cells](drone-cells.md) · [ENSEMBLE](ensemble-engine.md)
 
-The 1.0 profile omits SAMPLE, GRAIN, LOFI, FM6, PHASE, VOICE, TRIO, NOISE, WHEEL and DRUM. Older engine documents describe historical releases and do not add those engines to the current build. [Compatibility and release notes](../release-100.md).
+The 1.0 profile omits SAMPLE, GRAIN, LOFI, FM6, PHASE, VOICE, TRIO, NOISE, WHEEL and DRUM. Older engine documents describe historical releases and do not add those engines to the current build.
 
-[Audio path and six engine diagrams](../tutorials/1-0-audio-engine-diagrams/README.md) — source-reviewed documentation drafts for the 1.x candidate.
+[Engine diagrams](../tutorials/1-0-audio-engine-diagrams/README.md): teaching drawings of the six engines.

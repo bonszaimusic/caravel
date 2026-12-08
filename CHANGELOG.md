@@ -1,5 +1,44 @@
 # Changelog
 
+## [Unreleased]
+
+## [2.1.0] - 2026-12-08
+
+- **HARMONY: a progression of 1 to 8 chords**, each with ROOT, SCALE and BARS, on one PROGRESSION page in PLAY and BUILD (it replaces HARMONY CHORDS and HARMONY DURATION). A new project starts with two chords; NEW on the place after the last one, DEL confirmed with OCT+. SCALE KEY behaves as before; an own scale allows all twelve roots. A project with an own scale or another number of chords does not load on 2.0.0 and older.
+- **Play a chord in.** Hold SEL on PROGRESSION and grip a chord on the keys or over MIDI: it sets ROOT and SCALE of the shown chord and sounds as gripped. Augmented, sus and fifth chords cannot be stored (NOT SET).
+- **Undo for a cleared loop**, and SAVE held undoes the last sound load in PLAY as in BUILD.
+- **LEAN shows the harmony pages in PLAY**; before, HARMONY could not be switched on there.
+- **The BUILD set chip says what is true:** the step pages claim no IN PLAY, and a page that can be added shows OCT+ ADD.
+- **MIXER rows carry the picture of their own engine.**
+- **Less work for the processor:** ENSEMBLE and DRONE need fewer instructions for the same samples; STASIS grains rest while there is nothing to hear.
+- **Fixed: step entry wrote random notes** on a one-voice track set to a chord from HARMONY while there was no chord (HARMONY off); other tracks lost the step. The keys now write nothing there. The fault is older than 2.1.
+- **Redraws:** SAVE pages repaint fully in PLAY, PLAY pages no longer flicker on the beat, and no black rows under a BUILD page shown in PLAY.
+- **PLAY: SEQ opens the LOOP page.** A tap on SEQ shows the captured loop large, with the notes the next REC would add outlined. Before, a tap paused the loop and holding SEQ cleared it, which was easy to do by mistake. The page always shows its key row; with SEQ held: **D** pause / run, **E** undo, **G** clear. Holding SEQ alone does nothing. REC held shows the same page; HOME or another page button leaves it. The capture chip is gone from the PLAY header, which names the sound again.
+- **Play part of a loop.** On the LOOP page **KNOB 1 PLAY** plays all of the loop or 16 bars down to a quarter bar of it, **KNOB 3 FROM** sets where that part starts and **KNOB 4 ROTATE** shifts the loop against the bar in eighth notes, round and round (+3/8: every note comes three eighths later; KNOB 2 is QUANT). Nothing is removed from the take and a change is heard from the next bar line; turn PLAY back to hear all of it. Without a loop KNOB 1 is the LENGTH of the next take. Recording and the timing of a whole loop that is not rotated are as before.
+- **QUANT never gives up.** Before, one note struck again while it still sounded, or two of one pitch rounding to the same step, refused the grid for the whole loop (`QUANT COLLISION: OFF`). Now such a note ends where the next one starts, and two on one step become one; the take stays as recorded.
+- **FROM stays where it is set** when PLAY changes, on any beat. On the LOOP page SELECT no longer leaves the page.
+- **LFO held in PLAY** works on the sound pages only. On the LOOP page, ARP, GLO, SAVE and HOME's levels it does nothing, and D E F G keep playing. As in BUILD, ENV or LFO held for a moment is no page change when let go.
+- **Loops are saved with the project.** SAVE keeps the loops of all four tracks (with PLAY, FROM, ROTATE, QUANT and pause), LOAD and RESTORE LAST bring them back; they wait for the transport and start with the steps. LOAD while playing takes them too: they change at the same moment as the queued steps, at the end of track 1. A loaded loop starts at its bar 1 and plays nothing at once that came before that place. With QUANT on, a loop that changed while playing takes the grid at its next start, as when QUANT is turned while playing. Older firmware ignores them. The USB backup (browser and `tools/caravel_backup.py`) carries them, saved and playing ones; an archive with loops also restores to older firmware, without the loops.
+- **ELASTIC's springs are saved with the project.** SAVE keeps for every track whether ELASTIC is on, which controls have a spring, each spring's own PULL, RETURN, RANGE and BOUNCE, and whether they run in the background; LOAD, RESTORE LAST and the USB backup bring them back. A spring that swings for ever (RETURN INF) swings again after the load, as far as before and with the BOUNCE it was swinging with, also when the knob had moved on since; springs start together, their positions in the swing are not kept. Other springs come back at rest. Before, only the track's settings came back. A project saved without ELASTIC switches it off, as before. Firmware without this feature ignores the springs. LOAD while playing brings them too, right after the queued steps have taken over.
+- **INIT clears the loops.** SAVE > PROJECT > INIT now removes the captured loops of all four tracks, their undo and the notes REC had heard. Before, they went on into the new project.
+
+- **Action keys look the same everywhere.** Wherever the four top white keys (D E F G) act while a button is held, one violet row shows them: the button to hold over a small picture of the right end of the keyboard, and per key a word of at most four letters with the key's letter below it. This is on the MOVE verb pages and while LFO is held, on CHORDS and while SEL is held in PLAY, and on SENDS with STASIS.
+- **ARP stays with the beat.** The ARP now runs on the sequencer's grid from PLAY. Before, it fell behind by up to 8 ms a bar at 1/16 (20 ms at 1/32) and was pulled back at the bar line, and a chord pressed mid-bar ran beside the beat until then. A new chord still sounds at once and then falls into the grid. The note order runs on across bars (three notes no longer repeat the first one at every bar line). A RATE change settles at the next bar.
+- **ARP swing like the sequencer's.** ARP SWG now delays the off-beats (it pushed them early), and GLO's SWG reaches the ARP too. A saved project that uses either with the ARP sounds different.
+- **Harmony pages tidied.** CHORD KNOB 2 FROM follows the knob (right HARM, left KEY) instead of flipping at every detent. The RETRIG page shows RETRIG alone (the global HARMONY values are on GLOBAL HARMONY). RETRIG offers only what does something: OFF / HARM on FOLLOW, EXT and a chord from HARMONY, OFF / SCALE with KEY FROM. EXT on HARM names its knobs as EXT DETAILS does, and OCT 0 reads.
+- **RETRIG where it was missing.** A chord from HARMONY (CHORD, FROM HARM) now has the RETRIG page behind HARM, as EXT has: KNOB 4 OFF / HARM. A track that takes its key from another track (KEY FROM T1..T4) has it too: OFF / SCALE. With SCALE, a new key of the source now moves held and latched notes and chords into it and strikes them again; before, held keys did not react and latched notes were struck at their old pitches.
+- **STASIS keys on SENDS moved.** On PLAY SENDS with the STASIS reverb, FX held now means **D freeze, E new source (hold), F release** on that page, and the FX key map does not open there; a tap on FX still turns the page. On other pages the FX map keeps its cells (B4 freeze, C5 new, D5 release).
+- **FX knobs show what they act on.** On the held FX map, in PLAY and BUILD, FILTER is drawn in the track colour (it edits the selected track) and CRUSH, THROW and DEPTH (SHIMR) in the global colour (they act on the whole mix).
+
+### Fixed
+- A CAPTURE loop that runs again after STOP or a pause no longer plays everything before that place at once. It goes on from where it stood, and only a note that was still sounding there sounds again. (Tracks with LATCH behave as before.)
+- PLAY CHORDS and the HARM displays named some chords wrongly (an A minor read `A6`).
+- BUILD, SEL held, on a track that follows HARMONY: ROOT and SCALE now set the HARMONY key (shown as H ROOT / H SCL), as in PLAY; before, they wrote values the track did not use. OCT+ ALL is no longer offered there.
+- CHORD SHAPE and EXT DETAILS: turning KNOB 1 down no longer switches the mode off under the knob (the page vanished and the next step changed another setting). The mode is chosen on HARM; only where EXT shows N/A can KNOB 1 still switch it off.
+- PLAY CHORDS KNOB 1 on a following track shows the HARMONY key it turns (H ROOT, global colour).
+- BUILD: tapping SEL goes round the harmony pages again instead of stopping on PROGRESSION (SELECT still stops at the ends).
+- SCALE LEDS on a following track show the HARMONY scale in force while HARMONY is on.
+
 ## [2.0.0] - 2026-12-06
 
 Caravel 2.0 is the new screen and page system (design language C) as the standard build, a relative WET / DRY balance per track, and a round of sound-level and CPU work. The owner accepted the firmware on an FM-1 (test build 2.0.0-rc2-test9; the firmware sources are those of this release, only documents changed since). The release package itself was not flashed: see "Not checked" below.
@@ -55,7 +94,7 @@ Caravel 2.0 is the new screen and page system (design language C) as the standar
 
 ## [1.1.0] - 2026-11-21
 
-- HARM route map in BUILD, PLAY HARM area with the chord selector and the LEFT countdown, harmony position under the PLAY header, one colour rule for the orbit arcs (cyan track / orange global), pearl thumbs and soft tubes, ELASTIC as a rubber band. Details: [release notes](docs/release-110.md).
+- HARM route map in BUILD, PLAY HARM area with the chord selector and the LEFT countdown, harmony position under the PLAY header, one colour rule for the orbit arcs (cyan track / orange global), pearl thumbs and soft tubes, ELASTIC as a rubber band.
 - LFO held makes the FX macros and the STASIS TONE momentary. LATCH STACK is not available on HARMONY-bus and CHORD EXT chords (they latch as NEW).
 - CHORD EXT takes the keys physically held when the gap ends; independent HARMONY key and local CHORD shape saved with the project; CAPTURE QUANT, PLAY SAVE and STASIS changes of the private candidate.
 - **Project format:** AFTERBURNER and the STASIS TONE are saved with the project (size, offsets and checksum unchanged; a project with non-default values is refused by 1.0.0). The candidate before this release could not save projects; fixed.
@@ -71,7 +110,7 @@ Caravel 2.0 is the new screen and page system (design language C) as the standar
 - AFTERBURNER extends HALL/STASIS tails with nominal TIME 10–60 s, AMT and DAMP. Starts OFF; session-only, resets on INIT/LOAD; no adaptive CPU-priority controller.
 - Restore HARMONY CHORDS navigation and correct SETUP values; roots and durations remain separate rows.
 - USB project import accepts stored PAIR SPREAD and normalizes both members on load; malformed data remains rejected.
-- Current [compatibility, limits and hardware checklist](docs/release-100.md). Not tested on an FM-1, no sound heard; final validation receipt remains separate from publication.
+- Not tested on an FM-1, no sound heard; final validation receipt remains separate from publication.
 
 
 ## [0.13.0] - published (historical release)
@@ -122,7 +161,7 @@ Caravel 2.0 is the new screen and page system (design language C) as the standar
   hear it. Eight controls (REG, MORPH, TONE, DRIFT, ENS, RATE, TEXT, MIX), fourteen factory presets (VINTAGE STRINGS, GLASS CHOIR, DUSK ORCHESTRA, ABYSS PAD, PROFILE A, STRING MACHINE, BREATH CHOIR, DEEP DRONE, GLASS SHIMMER, SLOW SWELL, ROUGH PULSE, SOLO DRIFT, HUGE ENSEMBLE, RUNNING PAD; PROFILE A is set by measurement to the profile of a reference recording, no audio from it is stored; the others differ by measured signal, see the guide), five Pair Morph layer recipes with piano, bells, electric piano and a DRONE bed (host-tested), at most
   six voices per track, SPREAD ignored, MIDI CC 74 = TONE. MIX 0 is the dry voices bit for bit; the ring is cleared when the part was away. A project that uses it shows as an empty slot on
   0.9.0 (host test with real flash images; nothing crashes; saving over it there replaces it). Host-tested only; not tried on
-  an FM-1 and not judged by ear. See `docs/engines/ensemble-engine.md` and `docs/release-0100.md`.
+  an FM-1 and not judged by ear. See `docs/engines/ensemble-engine.md`.
 - **Version text `v0.10.0`:** the installer / release tools (`tools/release_artifacts.py`), the Pages workflow and the website scripts accept a two-digit minor number; the UI lint shows no finding with the longer text.
 - **Fix: a journey no longer dies at a slot a recall refuses.** A slot that holds something unplayable (a leftover or migrated slot, or one saved under another engine) stopped the journey at the previous slot (`SNAP: TARGET CHANGED`, easily missed); now such slots are skipped like empty ones. With fewer than two playable slots PLAY says `SNAP: TARGET CHANGED` (some slot holds a refused target) or `NEED 2 SNAPS`.
 - **Fix: `tools/caravel_backup.py` accepts project format 3** (0.9.0): it stopped with `Invalid HPM1 capsule` on a device holding projects saved by 0.9.0. The web installer's backup was not affected.

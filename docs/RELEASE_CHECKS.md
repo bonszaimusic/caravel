@@ -29,4 +29,4 @@ Use this map to find the **smallest relevant source or test area**. It is a navi
 
 Keep one short current-state record with: **source SHA, test type, outcome, measured limitations/skips, artifact SHA-256, remaining gates and links to raw evidence**. Do not paste complete logs into every handoff. Host/emulator success is not FM-1 hardware, audio, USB, clock or backup/restore acceptance.
 
-The complete history, tests and detailed product notes remain in [1.0 release notes](release-100.md), [build guide](../BUILDING.md) and the relevant source files. Classic and 1.x assets must remain version-isolated. No deployment, public tag or release is authorized by this document.
+The complete history, tests and detailed product notes remain in the [changelog](../CHANGELOG.md), [build guide](../BUILDING.md) and the relevant source files. Classic and 1.x assets must remain version-isolated. No deployment, public tag or release is authorized by this document.

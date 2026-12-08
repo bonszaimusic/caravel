@@ -1,7 +1,7 @@
 # Retired steps of action-banks-android.yml (job `wasm`)
 
 Owner decision 2026-11-30 (private metadata issue #101). These steps were written for 0.6.0 and do not run on the
-FORMAT 2 basis (see also docs/release-110.md). Their source files stay in `experiments/`.
+FORMAT 2 basis. Their source files stay in `experiments/`.
 "Replacement" names registered checks of tools/validate_format2.py that touch the same area. It is NOT a claim of
 equal coverage: it was mapped by name and a keyword search, not case by case.
 

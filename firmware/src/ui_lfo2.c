@@ -97,6 +97,12 @@ static void env_icon(int32_t x0, int32_t y0, int32_t w, int32_t h, int32_t atk, 
 }
 /* Pages shown as two groups at once: SHAPE / RATE above SYNC / TRIGGER and the like. The rows are normal pages (K1-4
  * edit them through the page path) except LFO2's, which come from its separate config (lfo2_knob). */
+/* PROGRESSION: the chord in focus; the free place after the last one exists while there is room */
+static uint32_t harm_prog_pos(void)
+{
+    uint32_t n = hcount(), last = n < HARM_MAX ? n : n - 1u;
+    return harmony_pos > last ? last : harmony_pos;
+}
 enum { DK_LFO, DK_LFO2, DK_PLAIN, DK_ENV, DK_EDIT, DK_GRAPH, DK_INS, DK_HARMONY, DK_LINK, DK_CHEXT };   /* DK_GRAPH: one page above, its graph in the lower block;
                                                                           * DK_INS: the upper group's fourth card is the type's curve (its third FX HOLD) */
 typedef struct { const char *top, *bot, *ht, *hb, *ft, *fb; uint8_t kind; } dual_t;
@@ -169,6 +175,18 @@ static const page_t *dual_top_page(const page_t *pg)
     const dual_t *dd=dual_of(pg,0);
     return dd?dual_row_page(dd,0):0;
 }
+static const char *const CHX_LEVELS[] = {"7", "7+9", "7+9+13"}, *const CHX_OCTS[] = {"-2", "-1", "0", "+1", "+2"};
+static const param_desc_t CHX_DESC[3] = {
+    {"CHORD SRC", F_ENUM, 0, 5, 0, N_CSRC, 0}, {"EXT", F_ENUM, 0, 2, 1, CHX_LEVELS, 0}, {"OCT", F_INT, -2, 2, 0, 0, "oct"}};
+static const param_desc_t CHX_OCT = {"OCT", F_ENUM, 0, 4, 2, CHX_OCTS, 0};
+static const param_desc_t *retrig_desc(uint32_t bit, int32_t *v)   /* RETRIG off / on, bit 1 HARM, bit 2 SCALE */
+{
+    static const char *const H[] = {"OFF", "HARM"}, *const S[] = {"OFF", "SCALE"};
+    static const param_desc_t D[2] = {{"RETRIG", F_ENUM, 0, 1, 0, H, 0}, {"RETRIG", F_ENUM, 0, 1, 0, S, 0}};
+    *v = (link_retrig[song.sel] & bit) != 0u;
+    return &D[bit == 2u];
+}
+
 /* the descriptor and value of one card of a row (0: an empty slot) */
 static const param_desc_t *dual_card(const dual_t *dd, const page_t *rp, uint32_t row, uint32_t col, int32_t *v)
 {
@@ -176,26 +194,19 @@ static const param_desc_t *dual_card(const dual_t *dd, const page_t *rp, uint32_
     int16_t *vp = 0;
     *v = 0;
     if (dd->kind == DK_CHEXT && row) {
-        static const char *const levels[] = {"7", "7+9", "7+9+13"};
         static const char *const states[] = {"--", "N/A", "WAIT", "WAIT BUS", "AMBIG", "EMPTY", "READY"};
-        static const param_desc_t desc[] = {
-            {"CHORD SRC", F_ENUM, 0, 5, 0, N_CSRC, 0},
-            {"EXT", F_ENUM, 0, 2, 1, levels, 0},
-            {"OCT", F_INT, -2, 2, 0, 0, "oct"},
-            {"NOTES", F_ENUM, 0, EXT_ST_OK, 0, states, 0}};
+        static const param_desc_t NOTES = {"NOTES", F_ENUM, 0, EXT_ST_OK, 0, states, 0};
         if (col >= 4u) return 0;
         if (col < 3u) *v = col == 1u ? (int32_t)chext_disp((uint32_t)chext_p(1)) : chext_p(col);
         else { ext_info_t info; ext_info(song.sel, &info); *v = info.state; }
-        return &desc[col];
+        return col < 3u ? &CHX_DESC[col] : &NOTES;
     }
     if (dd->kind == DK_HARMONY) {
-        static const char *const DUR[] = {"1 BAR", "2 BARS", "4 BARS", "8 BARS"};
         static const param_desc_t RD[4] = {
             {"CHORD 1", F_NOTE, 0, 11, 0, 0, 0}, {"CHORD 2", F_NOTE, 0, 11, 0, 0, 0},
             {"CHORD 3", F_NOTE, 0, 11, 0, 0, 0}, {"CHORD 4", F_NOTE, 0, 11, 0, 0, 0}};
-        static const param_desc_t DD = {"DUR", F_ENUM, 0, 3, 0, DUR, 0};
         if (col >= 4u) return 0;
-        if (harmony_edit_dur == 0u && !row) {
+        if (!row) {                                         /* (PROGRESSION has its own painter and no cards) */
             static const char *const ONOFF[] = {"OFF", "ON"};
             static const param_desc_t ON = {"ACTIVE", F_ENUM, 0, 1, 0, ONOFF, 0};
             static const param_desc_t ROOT = {"ROOT", F_NOTE, 0, 11, 0, 0, 0};
@@ -205,11 +216,7 @@ static const param_desc_t *dual_card(const dual_t *dd, const page_t *rp, uint32_
             if (col == 2u) { *v = (int32_t)harmony_key_scale_eff(); return &SCALE; }
             return 0; /* K4 SELECT is navigation hint */
         }
-        if (row && harmony_edit_dur != 0u) {
-            *v = (int32_t)hdur_get(col);
-            return &DD;
-        }
-        *v = (int32_t)harmony_root_eff(hroot_get(col));
+        *v = (int32_t)harmony_root_eff(hroot_get(col));    /* the setup page's CHORD PREVIEW row */
         return &RD[col];
     }
     if (rp && rp->graph == GR_SCALE && col == 0u) {
@@ -220,35 +227,24 @@ static const param_desc_t *dual_card(const dual_t *dd, const page_t *rp, uint32_
     if (dd->kind == DK_LINK) {
         static const char *const ROLES[] = {"NOTES", "FOLLOW", "CHORD", "EXT", "CUSTOM"};
         static const char *const ORIGIN[] = {"KEY", "HARM"};
-        static const char *const RT[] = {"OFF", "HARM", "SCALE", "BOTH"};
         static const char *const ONOFF[] = {"OFF", "ON"};
         static const param_desc_t MD = {"MODE", F_ENUM, 0, 4, 0, ROLES, 0};
         static const param_desc_t SRC = {"FROM", F_ENUM, 0, 1, 0, ORIGIN, 0};
-        static const param_desc_t RE = {"RETRIG", F_ENUM, 0, 3, 0, RT, 0};
-        static const param_desc_t HON = {"HARMONY", F_ENUM, 0, 1, 0, ONOFF, 0};
-        static const param_desc_t ROOT = {"ROOT", F_NOTE, 0, 11, 0, 0, 0};
-        static const param_desc_t SCL = {"SCALE", F_ENUM, 0, 15, 1, N_SCALE, 0};
         uint32_t mode = harm_role(TSEL);
         if (col >= 4u) return 0;
-        if (row) {
-            if (col == 0u) { *v = harmony_on; return &HON; }
-            if (col == 1u) { *v = (int32_t)harmony_key_root_eff(); return &ROOT; }
-            if (col == 2u) { *v = (int32_t)harmony_key_scale_eff(); return &SCL; }
-            if (col == 3u && mode == HROLE_EXT) { *v = link_retrig[song.sel]; return &RE; }
-            return 0;
-        }
+        if (row)
+            return col == 3u && harm_retrig_bits(TSEL) ? retrig_desc(harm_retrig_bits(TSEL), v) : 0;
         if (col == 0u) { *v = (int32_t)mode; return &MD; }
         if (mode == HROLE_CHORD) {
             if (col == 1u) { *v = TSEL->p[P_CHRD] == CH_BUS; return &SRC; }
             if (col == 2u) { *v = TSEL->p[P_CHRD]; return TSEL->p[P_CHRD] == CH_BUS ? 0 : &TP[P_CHRD]; }
             if (col == 3u) { *v = TSEL->p[P_VOIC]; return &TP[P_VOIC]; }
-        } else if (mode == HROLE_EXT) {
-            if (col == 1u) { *v = TSEL->p[P_CSRC]; return &TP[P_CSRC]; }
-            if (col == 2u) { *v = TSEL->p[P_CEXT]; return &TP[P_CEXT]; }
-            if (col == 3u) { *v = TSEL->p[P_COCT]; return &TP[P_COCT]; }
-        } else if (mode == HROLE_FOLLOW && col == 3u) {
-            *v = link_retrig[song.sel]; return &RE;
-        }
+        } else if (mode == HROLE_EXT) {     /* the names and values of EXT DETAILS; OCT as words, so 0 reads */
+            if (col == 3u) { *v = clamp(TSEL->p[P_COCT], -2, 2) + 2; return &CHX_OCT; }
+            *v = col == 2u ? (int32_t)chext_disp((uint32_t)chext_p(1)) : chext_p(0u);
+            return col ? &CHX_DESC[col - 1u] : 0;
+        } else if (mode == HROLE_FOLLOW && col == 3u)
+            return retrig_desc(1u, v);
         return 0;
     }
     if (dd->kind == DK_LFO2) {
@@ -335,27 +331,6 @@ static void slicer_block(const track_t *t)
     }
     cv_blit(0, Y_LABEL + 90u);
 }
-/* HARMONY ROOTS card col: val gets the name of the chord the slot PREPARES (its root and that root's own quality, from the
- * shared description in seq.c, never mixed with the shifted live chord). The returned unit line: nothing, or with SHIFT
- * "PREP" (and on the slot that sounds now "LIVE" plus the shifted chord) so the names cannot be read as the sounding ones. */
-static const char *harmony_card_text(uint32_t col, char *val)
-{
-    static char u[14];
-    harmony_card_name(col, val, 0);
-    u[0] = 0;
-#if CARAVEL_ACTION_BANKS
-    if (harmony_shift) {
-        if (harmony_on && harmony_chord_at(harmony_bar) == (col & 3u)) {
-            char nm[12];
-            harmony_card_name(col, nm, 1);
-            str_cpy(u, "LIVE ", sizeof u);
-            str_cpy(u + str_len(u), nm, sizeof u - str_len(u));
-        } else
-            str_cpy(u, "PREP", sizeof u);
-    }
-#endif
-    return u;
-}
 /* The key the global HARMONY chords are built in: T1's ROOT and SCALE (harmony_scale_abs), as "C MAJ T1"; where the width w is too narrow
  * for a long scale name "T1 C" (the scale dropped before the track). */
 static const char *harmony_basis(char *b, uint32_t bs, int32_t w)
@@ -378,15 +353,12 @@ static void link_card(uint32_t row, uint32_t col, int32_t x, int32_t y, int acti
     char buf[20];
     uint32_t mode = harm_role(TSEL);
     if (row) {
-        if (col == 0u) { lab = "HARMONY"; val = harmony_on ? "ON" : "OFF"; }
-        else if (col == 1u) { lab = "ROOT"; val = N_NOTE[harmony_key_root_eff() % 12u]; }
-        else if (col == 2u) {
-            lab = "SCALE";
-            val = N_SCALE[harmony_key_scale_eff() % (sizeof N_SCALE / sizeof N_SCALE[0])];
-        } else if (mode == HROLE_EXT) {
-            static const char *const retrig[] = {"OFF", "HARM", "SCALE", "BOTH"};
-            lab = "RETRIG"; val = link_retrig[song.sel] == 2u ? "SCALE --" : retrig[link_retrig[song.sel] & 3u];
-        } else { lab = "CHORDS"; val = "SELECT"; }
+        int32_t on;
+        uint32_t bit = harm_retrig_bits(TSEL);
+        if (col == 3u && bit) {
+            const param_desc_t *d = retrig_desc(bit, &on);
+            lab = d->label; val = d->names[on];
+        } else lab = val = "";
     } else if (col == 0u) {
         static const char *const names[] = {"NOTES", "FOLLOW", "CHORD", "EXT", "CUSTOM"};
         lab = "MODE"; val = names[mode];
@@ -398,7 +370,7 @@ static void link_card(uint32_t row, uint32_t col, int32_t x, int32_t y, int acti
                 if (!harmony_on) val = "WAIT BUS";
                 else {
                     uint32_t idx = harmony_chord_at(harmony_bar);
-                    chord_name(buf, (uint8_t)hroot_live(idx), harmony_mask_bar(harmony_bar));
+                    harmony_card_name(idx, buf, 1);
                     val = buf;
                 }
             } else {
@@ -416,10 +388,11 @@ static void link_card(uint32_t row, uint32_t col, int32_t x, int32_t y, int acti
             lab = "OCT"; val = oct[clamp(TSEL->p[P_COCT] + 2, 0, 4)];
         }
     } else if (mode == HROLE_FOLLOW) {
-        static const char *const retrig[] = {"OFF", "HARM", "SCALE", "BOTH"};
+        int32_t on;
+        const param_desc_t *d = retrig_desc(1u, &on);
         if (col == 1u) { lab = "FROM"; val = "HARM"; }
         else if (col == 2u) { lab = "STATUS"; val = harmony_on ? "BUS READY" : "WAIT BUS"; }
-        else { lab = "RETRIG"; val = retrig[link_retrig[song.sel] & 3u]; }
+        else { lab = d->label; val = d->names[on]; }
     } else if (mode == HROLE_NOTES) {
         if (col == 1u) { lab = "FROM"; val = "KEY"; }
         else if (col == 2u) { lab = "CHORD"; val = "OFF"; }
@@ -431,17 +404,131 @@ static void link_card(uint32_t row, uint32_t col, int32_t x, int32_t y, int acti
     }
     cv_text_in(x, y + 27 - AF_S_CAP_Y, 56, &AF_S, lab, active ? T_TEXT : T_DIM, T_SURF);
     cv_text_in(x, y + 44 - AF_M_CAP_Y, 56, &AF_M, val, active ? T_TEXT : T_MID, T_SURF);
-    if (row && col == 0u) {
-        char kb[20];
-        cv_text_in(x, y + 65 - AF_S_CAP_Y, 56, &AF_S, harmony_basis(kb, sizeof kb, 56), T_MID, T_SURF);
+}
+/* ---- PROGRESSION (GR_HARMONY, harmony_edit_dur 1): one chord in focus over an octave of keys. PLAY and BUILD draw the
+ * same body. K1 CHORD (arrows: where it can still go), K2 ROOT, K3 SCALE, K4 BARS; K4 below 1 BAR = DEL (OCT+ does it),
+ * K4 on the free place after the last chord = NEW. Orange throughout: the progression is global. */
+static void hp_mid(int32_t cx, int32_t y, int32_t h, const char *s, uint16_t fg, uint16_t bg)
+{
+    int small = text_w(&AF_M, s) > 50;
+    cv_text_on(cx - text_w(small ? &AF_S : &AF_M, s) / 2, y + (small ? CAP_IN(S, h) : CAP_IN(M, h)), small ? &AF_S : &AF_M, s, fg, bg);
+}
+static void harm_prog_paint(void)
+{
+    static const uint8_t KPC[12] = {0, 2, 4, 5, 7, 9, 11, 1, 3, 6, 8, 10};
+    static const uint8_t KX[12] = {15, 45, 75, 105, 135, 165, 195, 34, 64, 124, 154, 184};
+    static const char *const BARS[4] = {"1 BAR", "2 BAR", "4 BAR", "8 BAR"};
+    static const char *const LAB[4] = {"CHORD", "ROOT", "SCALE", "BARS"};
+    uint32_t n = hcount(), pos = harm_prog_pos(), i, tri = 0, abs = 0, root = 0;
+    int add = pos >= n, del = harmony_del && !add;
+    char nm[16] = "", num[12], *s;
+    cv_rrect(8, 28, 224, 111, 6, T_SURF, T_BG);          /* the body ends above y199: PLAY's strip lies below */
+    if (!add) {
+        uint16_t rel;
+        char rt[4] = {0};
+        uint32_t rl;
+        int32_t wr, x0;
+        root = harmony_prepared_desc(pos, &rel);
+        abs = harmony_slot_abs(pos);
+        for (i = 0; i < 12u; i++)
+            if ((rel >> i) & 1u)
+                tri |= 1u << ((root + i) % 12u);
+        if (rel)
+            chord_name(nm, root, rel);
+        else
+            str_cpy(nm, N_NOTE[root % 12u], sizeof nm);
+        /* AF_L has capitals only ("D#m" would read as major): the root large, the quality in AF_M */
+        rl = nm[1] == '#' || nm[1] == 'b' ? 2u : 1u;
+        memcpy(rt, nm, rl);
+        s = nm + rl;
+        wr = text_w(&AF_L, rt);
+        x0 = 120 - (wr + (*s ? text_w(&AF_M, s) + 2 : 0)) / 2;
+        cv_text_on(x0, 31, &AF_L, rt, T_TEXT, T_SURF);
+        if (*s)
+            cv_text_on(x0 + wr + 2, 41, &AF_M, s, T_TEXT, T_SURF);
     }
+    if (del) {                                              /* nothing is deleted yet */
+        int32_t w = text_w(&AF_M, "OCT+ OK") + 10;
+        cv_rrect(228 - w, 33, w, 22, 4, T_TEXT, T_SURF);
+        cv_rrect(229 - w, 34, w - 2, 20, 3, T_SURF, T_TEXT);
+        hp_mid(228 - w / 2, 33, 22, "OCT+ OK", T_TEXT, T_SURF);
+    } else {                                                /* how to play a chord in; filled while SEL is held */
+        const char *h = !harm_learn_mask ? "SEL+KEYS" : harm_learn_bad ? "NOT SET" : "LISTEN";
+        int32_t w = text_w(&AF_S, h) + 8;
+        uint16_t fg = T_MID, bg = T_SURF;
+        if (harm_learn_mask) {
+            fg = T_INK;
+            bg = T_THEME;
+            cv_rrect(228 - w, 32, w, 18, 3, bg, T_SURF);
+        }
+        cv_text_on(232 - w, 34, &AF_S, h, fg, bg);
+    }
+    /* one octave: filled = chord tones, dot = root, a short line at the foot = also in this chord's scale */
+    for (i = 0; i < 12u; i++) {                             /* the 7 white keys, then the 5 black ones over them */
+        uint32_t pc = KPC[i];
+        int32_t blk = i >= 7u, x = KX[i], w = blk ? 20 : 28, h = blk ? 45 : 74, d = blk ? 8 : 10;
+        if (blk) cv_rect(x - 1, 61, 22, 46, T_SURF);
+        if ((tri >> pc) & 1u) cv_rect(x, 61, w, h, T_THEME);
+        else {
+            if (blk) cv_rect(x, 61, w, h, T_BG);
+            cv_frame(x, 61, w, h, T_LINE);
+            if ((abs >> pc) & 1u) cv_rect(x + w / 4, 53 + h + blk, w / 2, 4 - blk, T_THEME);
+        }
+        if (!add && pc == root) cv_rrect(x + (w - d) / 2, 56 + h - d, d, d, d / 2, T_INK, T_THEME);
+    }
+    num[0] = (char)('1' + pos); num[1] = '/'; num[2] = (char)('0' + n); num[3] = 0;
+    for (i = 0; i < 4u; i++) {
+        int32_t cx = 36 + (int32_t)i * 56;
+        int off = add && (i == 1u || i == 2u);
+        const char *v = i == 0u ? (add ? "BACK" : num) : off ? "--" : i == 1u ? N_NOTE[root % 12u] :
+                        i == 2u ? (hscale_get(pos) ? N_SCALE[hscale_get(pos)] : "KEY") :
+                        add ? "NEW" : del ? "DEL" : BARS[hdur_get(pos)];
+        char key[3] = {'K', (char)('1' + i), 0};
+        if (off) {
+            cv_frame(cx - 26, 142, 52, 20, T_LINE);
+            hp_mid(cx, 142, 20, v, T_MID, T_BG);
+        } else {
+            cv_rrect(cx - 26, 142, 52, 20, 4, T_THEME, T_BG);
+            hp_mid(add && !i ? cx + 3 : cx, 142, 20, v, T_INK, T_THEME);
+        }
+        if (ui.hot_t && ui.hot_col == i) cv_frame(cx - 28, 140, 56, 24, T_TEXT);
+        cv_text(cx - text_w(&AF_M, LAB[i]) / 2, 164, &AF_M, LAB[i], T_THEME);
+        cv_rrect(cx - 14, 181, 28, 17, 3, T_THEME, T_BG);
+        hp_mid(cx, 181, 17, key, T_INK, T_THEME);
+        if (!i) {                                           /* which way K1 still goes, as the page strip shows it */
+            uint32_t k, last = n < HARM_MAX ? n : n - 1u;
+            for (k = 0; k < 5u; k++) {
+                if (pos > 0u) cv_rect(cx - 23 + (int32_t)k, 152 - (int32_t)k, 1, 2 * (int32_t)k + 1, T_INK);
+                if (pos < last) cv_rect(cx + 22 - (int32_t)k, 152 - (int32_t)k, 1, 2 * (int32_t)k + 1, T_INK);
+            }
+        }
+    }
+}
+static uint32_t harm_prog_sig(void)
+{
+    uint32_t i, s = 0x9B0Cu + harm_prog_pos() * 7u + harmony_del * 11u + hcount() * 13u + harmony_scale_abs() * 17u
+        + (harm_learn_mask != 0u) * 19u + harm_learn_bad * 23u;
+    for (i = 0; i < hcount(); i++)
+        s = s * 33u + hroot_get(i) + hscale_get(i) * 16u + hdur_get(i) * 256u;
+    return s * 33u + (ui.hot_t ? 1u + ui.hot_col : 0u);
 }
 static void lfo_cards(const page_t *pg)
 {
     uint32_t bottom;
     const dual_t *dd = dual_of(pg, &bottom);
+    if (dd->kind == DK_HARMONY && harmony_edit_dur) {
+        uint32_t sig = harm_prog_sig();
+        if (!ui.force && ui.graph_sig == sig) return;
+        ui.graph_sig = sig;
+        for (uint32_t off = 28u; off < 218u; off += 95u) {
+            cv_begin(240, 95, T_BG); cv_bg = T_BG; cv_oy = -(int32_t)off;
+            harm_prog_paint();
+            cv_oy = 0; cv_blit(0, (int32_t)off);
+        }
+        return;
+    }
     if (dd->kind == DK_LINK) bottom = link_setup_row ? 1u : 0u;
-    if (dd->kind == DK_HARMONY) bottom = harmony_edit_dur == 2u ? 1u : 0u;   /* the active row follows the SCL row key */
+    if (dd->kind == DK_HARMONY) bottom = 0u;
     const page_t *rps[2] = {dual_row_page(dd, 0), dual_row_page(dd, 1)};
     /* This layout has no rolling card digits; discard animations from the previous page. */
     for (uint32_t col = 0; col < 4u; col++)
@@ -505,17 +592,16 @@ static void lfo_cards(const page_t *pg)
         cv_rrect(5, y + 2, 230, 76, 3, T_SURF, edge);
         cv_rect(5, y + 5, 230, 16, head);
         cv_text_on(10, y + 6, &AF_S, dd->kind == DK_HARMONY ?
-            (row ? (harmony_edit_dur == 0u ? "CHORD PREVIEW" : "DURATIONS") :
-             (harmony_edit_dur == 0u ? "GLOBAL KEY" : "CHORD ROOTS")) :
-            (row && dd->kind == DK_LINK && harm_role(TSEL) == HROLE_EXT ? "BUS + EXT RETRIG" : row ? dd->hb : dd->ht), active ? T_INK : T_TEXT, head);
+            (row ? "CHORD PREVIEW" : "GLOBAL KEY") :            /* (PROGRESSION has its own painter) */
+            (row && dd->kind == DK_LINK ? "RETRIG" : row ? dd->hb : dd->ht), active ? T_INK : T_TEXT, head);
         {
             char htxt[12];
             if (dd->kind == DK_HARMONY) {
-                str_cpy(htxt, harmony_edit_dur == 0u ? "KEY " : harmony_edit_dur == 1u ? "ROOT " : "DUR ", sizeof htxt);
+                str_cpy(htxt, "KEY ", sizeof htxt);
                 str_cpy(htxt + str_len(htxt), harmony_on ? "ON" : "OFF", sizeof htxt - str_len(htxt));
                 cv_text_r(230, y + 6, &AF_S, htxt, active ? T_INK : T_MID, head);
             } else
-                cv_text_r(230, y + 6, &AF_S, !active ? "VIEW" : dd->kind == DK_LINK && row && harm_role(TSEL) != HROLE_EXT ? "EDIT K1-3" : "EDIT K1-4", active ? T_INK : T_MID, head);
+                cv_text_r(230, y + 6, &AF_S, !active ? "VIEW" : dd->kind == DK_LINK && row ? "EDIT K4" : "EDIT K1-4", active ? T_INK : T_MID, head);
         }
         if (rps[row] && rps[row]->graph == GR_MOD) {          /* the four slots at a glance: filled = in use, the one edited underlined */
             for (uint32_t k = 0; k < NMSLOT; k++) {
@@ -568,7 +654,7 @@ static void lfo_cards(const page_t *pg)
                 link_card(row, col, x, y, active);
                 continue;
             }
-            if (dd->kind == DK_HARMONY && harmony_edit_dur == 0u && !row && col == 3u) {
+            if (dd->kind == DK_HARMONY && !row && col == 3u) {
                 cv_text_in(x, y + 27 - AF_S_CAP_Y, 56, &AF_S, "CHORDS", T_MID, T_SURF);
                 cv_text_in(x, y + 44 - AF_M_CAP_Y, 56, &AF_M, "SELECT", T_TEXT, T_SURF);
                 continue;
@@ -587,8 +673,6 @@ static void lfo_cards(const page_t *pg)
 #endif
             const aafont_t *vf = &AF_M;
             param_format(d, v, val, &unit);
-            if (dd->kind == DK_HARMONY && !row && harmony_edit_dur != 0u) /* chord roots only; keep setup values ON/ROOT/SCALE */
-                unit = harmony_card_text(col, val);
 #if CARAVEL_STASIS_EXPAND
             /* The generic formatter intentionally limits values to five
              * letters. This view has room for the complete effect name. */

@@ -14,7 +14,7 @@ enum { UXL_CHO_BODY_END=198, UXL_CHO_ACTION_Y=199,
        UXL_CHO_CAPTURE_Y=218, UXL_CHO_CAPTURE_H=10, UXL_CHO_MESSAGE_Y=228 };
 /* Four physical action keys in a single row; use the actual font widths,
  * not four fixed columns (RANDOM alone exceeds 59px). */
-static int uxl_chorus_action_positions(const char *const label[4], int32_t x[4])
+static __attribute__((unused)) int uxl_chorus_action_positions(const char *const label[4], int32_t x[4])
 {
     int32_t w[4], total=0, pos=4;
     for(uint32_t i=0;i<4u;i++) { w[i]=text_w(&AF_S,label[i]); total+=w[i]; }

@@ -3,7 +3,7 @@
 
 # ELASTIC: ambient starting points
 
-Caravel **2.0** · BUILD / PLAY controls.
+Caravel **2.1** · BUILD / PLAY controls.
 
 > **In 60 seconds** Use a quiet dry patch, one moving target and a small RANGE. Add texture after balancing levels.
 
@@ -19,8 +19,8 @@ Choose HADES. Start in MONO with modest drive and little reverb. Move cutoff ove
 
 Choose DRONE or PHYS. Record a simple live-key or MIDI gesture into CAPTURE while transport runs. Use ELASTIC for timbre and STASIS for held audio texture. These layers do different jobs: CAPTURE is notes, STASIS is audio and ELASTIC is control motion.
 
-![CAPTURE](img/one-capture.png)
+![The LOOP page](img/one-capture.png)
 
-These are starting recipes, not measured loudness matches or a listening assessment of the 1.0 candidate. Save the sound and setup as a project; the CAPTURE loop is temporary.
+These are starting recipes, not measured loudness matches. SAVE keeps the sound, the springs and the loop with the project.
 
 [First steps](elastic-first-steps.md) · [Engine tips](../engines/tips.md)

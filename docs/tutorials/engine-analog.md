@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# ANALOG in Caravel 2.0
+# ANALOG in Caravel 2.1
 
-Caravel **2.0** · BUILD / PLAY controls.
+Caravel **2.1** · BUILD / PLAY controls.
 
 > **In 60 seconds** In BUILD, hold EDIT and choose ANALOG / SOFT PAD. In PLAY / SOUND, use K1 for CUT and K2 for RES; begin with low resonance and raise the track level gradually.
 
@@ -33,6 +33,6 @@ To hear the difference, play a sustained note without FX: compare the same CUT a
 
 ## 5. Save a reusable patch
 
-Use ENV / SHAPE for the envelope, then save the sound and project through PROJECT. ARP, HARMONY, CHORD EXT, FX and CAPTURE are shared track facilities; they are not additional ANALOG oscillators. The CAPTURE loop is temporary and does not persist with the project.
+Use ENV / SHAPE for the envelope, then save the sound and project through PROJECT. ARP, HARMONY, CHORD EXT, FX and CAPTURE are shared track facilities; they are not additional ANALOG oscillators. The project keeps the CAPTURE loops too.
 
 [ANALOG signal-flow illustration](1-0-audio-engine-diagrams/06_analog.svg) (source-reviewed teaching diagram, not a measurement) · [Six-engine overview](../engines/overview.md) · [PHYS](engine-phys.md) · [Filter and FX](filter-fx.md)

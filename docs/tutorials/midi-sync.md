@@ -3,7 +3,7 @@
 
 # MIDI input, learn and sync
 
-Caravel **2.0** · BUILD / PLAY controls.
+Caravel **2.1** · BUILD / PLAY controls.
 
 > **In 60 seconds** Choose track channels in BUILD. USB and TRS notes can feed CAPTURE while transport runs; pedal CC is not recorded.
 
@@ -15,7 +15,7 @@ Connect USB MIDI or TRS MIDI IN. In BUILD, double-tap GLO to open the menu and i
 
 With transport running, incoming USB and TRS notes feed CAPTURE's live ring on their receiving track. Velocity and physical Note-Off are retained, including Note-On with velocity zero as a release. A sustain pedal can hold the live sound after physical Note-Off; the loop records the physical note length and does not record the pedal itself. CAPTURE playback never records itself.
 
-![CAPTURE notes](img/one-capture.png)
+![The LOOP page](img/one-capture.png)
 
 ## 3. Learn controllers
 

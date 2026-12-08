@@ -269,6 +269,7 @@ static void arp_prep(unsigned mode, unsigned oct)
     track_t *t = &trk[0];
     t->nheld = 0; t->arp_gate = 0; t->arp_idx = 0; t->arp_pos = 0; t->arp_walk = 0; memset(t->arp_ch, 0, sizeof t->arp_ch);
     t->p[P_AMODE] = (int16_t)mode; t->p[P_AOCT] = (int16_t)oct; t->p[P_ARATE] = 2; t->p[P_ASWING] = 0; t->p[P_APROB] = 127; t->p[P_AHOLD] = 0; t->p[P_AORDER] = 0;
+    song.g[G_SWING] = 0;                                  /* (GLO's SWG reaches the ARP too; here the note order alone) */
     for (unsigned i = 0; i < 3u; i++) arp_add(t, CH[i]);
 }
 static unsigned arp_run(unsigned n, int out[], int *chord2)
@@ -664,9 +665,68 @@ static void capture(void)
     printf("capture: %u length / QUANT / owner / REC cases with the real clock and keys\n", cap_cases);
 }
 
+/* ------------------------------------------------------------ 8b: clearing a loop can be undone ------------------------------ */
+/* Owner 2026-12-07/08: SEQ held with G clears the loop of the track (SEQ held with D pauses it); SAVE held brings it back, in PLAY as in BUILD, and held again clears it
+ * again. A newer take or sound load comes first; SAVE held in PLAY also undoes a sound load. */
+static void hold_key(uint32_t b) { web_buttons(1u << b); run_ms(1200); web_buttons(0); run_ms(200); }
+static void tap_key(uint32_t b) { web_buttons(1u << b); run_ms(60); web_buttons(0); run_ms(150); }
+static void seq_act(uint32_t a) { web_buttons(1u << B_SEQ); run_ms(500); web_keys(1u << action_keys[a]); run_ms(150); web_keys(0); run_ms(100); web_buttons(0); run_ms(200); }
+static unsigned cap_take_one(void) { cap_view_t v; cap_play_notes(8); tap_key(B_REC); cap_pv(0, &v); return v.ln; }
+static void capture_undo(void)
+{
+    cap_view_t v; static cap_ev_t was[CAP_N];
+    cap_fresh();
+    unsigned n = cap_take_one();
+    CHECK(n > 0u, "undo: no loop captured");
+    memcpy(was, cap_loop[0], n * sizeof was[0]);
+    hold_key(B_SEQ); cap_pv(0, &v);
+    CHECK(v.ln == n && v.st == 1u, "undo: holding SEQ alone changed the loop: %u events, state %u", v.ln, v.st);
+    seq_act(3); cap_pv(0, &v);
+    CHECK(!v.ln && !v.st && !strcmp(ui.msg, "SAVE HOLD: UNDO"), "undo: SEQ + G left %u events, says %s", v.ln, ui.msg);
+    seq_act(3);                                                         /* once more, with nothing there: the copy stays */
+    hold_key(B_SAVE); cap_pv(0, &v);
+    CHECK(v.ln == n && v.st == 1u && !memcmp(was, cap_loop[0], n * sizeof was[0]), "undo: SAVE held gave %u of %u events, state %u (%s)", v.ln, n, v.st, ui.msg);
+    CHECK(!strcmp(ui.msg, "LOOP RESTORED") && uxl.play && uxl.area != UXL_SAVE, "undo: says %s, area %u", ui.msg, uxl.area);
+    hold_key(B_SAVE); cap_pv(0, &v); CHECK(!v.ln, "undo: SAVE held again left %u events", v.ln);
+    song.sel = 1; run_ms(100); hold_key(B_SAVE); cap_pv(0, &v);
+    CHECK(v.ln == n, "undo: from track 2 the loop of track 1 has %u of %u events", v.ln, n);
+    song.sel = 0; run_ms(100);
+    /* a paused loop with a QUANT grid comes back paused, with the grid */
+    cap_post(CAP_OP_QUANT, 0, 3u); run_ms(100); seq_act(0); cap_pv(0, &v); CHECK(v.st == 2u && v.requested == 3u, "undo: pause %u quant %u", v.st, v.requested);
+    seq_act(3); hold_key(B_SAVE); cap_pv(0, &v);
+    CHECK(v.ln == n && v.st == 2u && v.requested == 3u, "undo: paused loop back as %u events, state %u, quant %u", v.ln, v.st, v.requested);
+    /* cleared while running, undone while the transport stands: it starts with the transport */
+    seq_act(0); cap_pv(0, &v); CHECK(v.st == 1u, "undo: resume, state %u", v.st);
+    seq_act(3); transport_req = 2; run_ms(150); hold_key(B_SAVE); cap_pv(0, &v);
+    CHECK(v.ln == n && v.st == 2u, "undo: stopped clock, %u events, state %u", v.ln, v.st);
+    transport_req = 1; run_ms(200); cap_pv(0, &v); CHECK(v.st == 1u, "undo: the clock started, state %u", v.st);
+    /* PANIC after a clear: the loop comes back paused and stays so */
+    seq_act(3); cap_post(CAP_OP_ALL_PAUSE, 0u, 0u); run_ms(100); hold_key(B_SAVE); run_ms(300); cap_pv(0, &v);
+    CHECK(v.ln == n && v.st == 2u, "undo: after PANIC %u events, state %u", v.ln, v.st);
+    seq_act(0); cap_pv(0, &v); CHECK(v.st == 1u, "undo: resume after PANIC, state %u", v.st);
+    /* clearing a track without a loop does not offer an undo */
+    seq_act(3); song.sel = 1; run_ms(100); seq_act(3);
+    CHECK(strcmp(ui.msg, "SAVE HOLD: UNDO"), "undo: empty track says %s", ui.msg);
+    song.sel = 0; run_ms(100); hold_key(B_SAVE); cap_pv(0, &v); CHECK(v.ln == n && v.st == 1u, "undo: %u events, state %u", v.ln, v.st);
+    /* a new take after the clear is not replaced */
+    seq_act(3);
+    unsigned m = cap_take_one(); memcpy(was, cap_loop[0], m * sizeof was[0]);
+    hold_key(B_SAVE); cap_pv(0, &v);
+    CHECK(m > 0u && v.ln == m && !memcmp(was, cap_loop[0], m * sizeof was[0]), "undo: the new take has %u of %u events", v.ln, m);
+    /* PLAY: SAVE held undoes a sound load, and a load after a clear comes first */
+    uxl.area = UXL_SOUND; seq_act(3);
+    uint8_t preset = trk[0].preset;
+    web_enc(EN_PRESET, 1); run_ms(200);
+    CHECK(trk[0].preset != preset, "undo: no preset was loaded");
+    hold_key(B_SAVE); cap_pv(0, &v);
+    CHECK(trk[0].preset == preset && !v.ln, "undo: PLAY SAVE held: preset %u want %u, loop %u (%s)", trk[0].preset, preset, v.ln, ui.msg);
+    cap_stop(); mx_context();
+    printf("capture undo: clear, undo, redo, other track, pause + QUANT, stopped clock, new take and newer sound load\n");
+}
+
 /* ------------------------------------------------------------ 9: storage ------------------------------------------------------ */
 /* project SAVE / LOAD (the machine's own path) keeps the ARP, the mixer, the tempo and swing, the steps with every field, the sequencer's
- * own settings, the locks and the automation. CAPTURE's loops are not stored (the capture.c header: E8). */
+ * own settings, the locks and the automation. CAPTURE's loops: capture_project_test. */
 static unsigned store_cases;
 static const uint16_t STORE_ID[] = {P_AMODE, P_ARATE, P_AOCT, P_AGATE, P_ASWING, P_APROB, P_AHOLD, P_AORDER, P_LEVEL, P_PAN, P_REV, P_MUTE,
     P_SLEN, P_SDIV, P_SSWING, P_SGATE, P_SQNT};
@@ -711,12 +771,12 @@ static void storage(void)
         CHECK(hp.events == wev && !memcmp(hp.event, wh, wev * sizeof(hp_event_t)), "storage case %u: %u automation events want %u", c, hp.events, wev);
         store_cases++;
     }
-    /* CAPTURE's loop is not part of the project: after a load there is none (documented, E8) */
+    /* CAPTURE's loop is saved with the project (more cases: capture_project_test) */
     cap_fresh(); cap_play_notes(8); web_buttons(1u << B_REC); run_ms(60); web_buttons(0); run_ms(150);
-    { cap_view_t v; cap_pv(0, &v); CHECK(v.ln > 0u, "storage: no loop to leave out");
+    { cap_view_t v; cap_pv(0, &v); const unsigned had = v.ln; CHECK(had > 0u, "storage: no loop to save");
       CHECK(!hp_project_save(0, 0), "storage: save with a loop");
       cap_post(CAP_OP_WIPE, 0, 0u); run_ms(100);
-      CHECK(hp_project_load(0), "storage: load"); run_ms(100); cap_pv(0, &v); CHECK(!v.ln, "storage: the project brought a loop of %u events back (E8: loops are not saved)", v.ln); }
+      CHECK(hp_project_load(0), "storage: load"); run_ms(100); cap_pv(0, &v); CHECK(v.ln == had, "storage: the project brought %u of %u loop events back", v.ln, had); }
     cap_stop(); mx_context();
     printf("storage: %u projects keep ARP, mixer, tempo, swing, steps, sequencer settings and automation through SAVE + LOAD\n", store_cases);
 }
@@ -736,6 +796,7 @@ int main(int argc, char **argv)
     action_pages();
     navigation();
     capture();
+    capture_undo();
     storage();
     printf("seq57: %u checks, %u failed\n", checks, fails);
     if (rep) fclose(rep);

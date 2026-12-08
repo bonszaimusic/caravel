@@ -72,6 +72,21 @@ export function bkManifest(a) {
   Object.defineProperty(objects, "protocol", { value: protocol });
   return objects;
 }
+// The CAPTURE loops: optional objects beside the catalog (16: the loops now playing, 18..21: those saved with project
+// A..D). An archive without them is complete; readers that do not know the "loops" field ignore it.
+export const BACKUP_LOOP_IDS = [16, 18, 19, 20, 21];
+const BACKUP_LOOP_MAX = 2252;   // 4 loops and 4 ELASTIC records
+// The firmware's answer to LIST [1]; null when it is too old to know the request (status 1).
+export function bkLoopManifest(a) {
+  if (a[0] === 2 && a[1] === 1) return null;
+  bkCheck(a[1]);
+  if (a[0] !== 2 || a[2] !== BACKUP_LOOP_IDS.length || a.length !== 3 + a[2] * 11) throw new Error("Incomplete loop manifest");
+  return BACKUP_LOOP_IDS.map((id, i) => {
+    const p = 3 + i * 11, size = bkR32(a, p + 1), crc = bkR32(a, p + 6);
+    if (a[p] !== id || size > BACKUP_LOOP_MAX || (!size && crc)) throw new Error("Unexpected loop object");
+    return { id, size, crc };
+  });
+}
 const bkBase64 = (bytes) => { let s = ""; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); };
 const fnv = (bytes) => bytes.reduce((v,b) => Math.imul(v ^ b, 16777619) >>> 0, 2166136261);
 export function validateFormat2Object(id, bytes) {
@@ -107,6 +122,43 @@ export function validateFormat2Object(id, bytes) {
     if (out !== raw.length) throw new Error("Short FORMAT 2 snapshot");
   }
 }
+// Head (magic "LOOP", body size, version 1, FNV-1a of the body), then one record per track: 12 bytes and 4 per note, and
+// for a track with ELASTIC on 36 bytes: 0x10+track, flags, HOME row, springs, four times 8 bytes.
+export function validateLoopObject(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), bad = () => { throw new Error("Invalid loop data"); };
+  if (bytes.length <= 12 || bytes.length > BACKUP_LOOP_MAX || v.getUint32(0,true) !== 0x504f4f4c ||
+      v.getUint16(4,true) !== bytes.length - 12 || v.getUint16(6,true) !== 1 ||
+      fnv(bytes.subarray(12)) !== v.getUint32(8,true)) bad();
+  const tracks = new Set();
+  for (let at = 12; at < bytes.length;) {
+    if (at + 12 > bytes.length) bad();
+    const [track, notes, bars, from] = bytes.subarray(at, at + 4), speed = bytes[at+5], quant = bytes[at+6];
+    if ((track & 0xf0) === 0x10) {   // ELASTIC: flags, row, springs in the places of notes, bars, from
+      if ((track & 15) > 3 || tracks.has(track) || notes > 7 || bars > 31 || from > (notes & 1 ? 15 : 3) ||
+          at + 36 > bytes.length) bad();
+      tracks.add(track); at += 36; continue;
+    }
+    if (track > 3 || tracks.has(track) || !notes || notes > 128 || !bars || bars > 32 || bars & (bars - 1) ||
+        from > 7 || speed > 2 || quant > 5 || at + 12 + notes * 4 > bytes.length) bad();
+    for (let i = 0; i < notes; i++) if ((v.getUint32(at + 12 + i * 4, true) & 0x3ffff) >= bars * 4096) bad();
+    tracks.add(track); at += 12 + notes * 4;
+  }
+}
+function readLoops(list, generation, objects) {
+  if (list === undefined || (Array.isArray(list) && !list.length)) return [];
+  if (generation !== 2 || !Array.isArray(list)) throw new Error("Invalid backup loops");
+  let last = -1;
+  return list.map((o) => {
+    if (!o || !BACKUP_LOOP_IDS.includes(o.id) || o.id <= last || !Number.isInteger(o.size) || o.size > BACKUP_LOOP_MAX ||
+        typeof o.data !== "string" || o.data.length !== 4 * Math.ceil(o.size / 3) ||
+        (o.id !== 16 && !objects[o.id - 16].size)) throw new Error("Invalid backup loops");
+    last = o.id;
+    const bytes = Uint8Array.from(atob(o.data), (c) => c.charCodeAt(0));
+    if (bytes.length !== o.size || bkCrc(bytes) !== o.crc) throw new Error("Backup checksum mismatch");
+    validateLoopObject(bytes);
+    return { ...o, bytes };
+  });
+}
 export function readBackup(file) {
   if (typeof file === "string") file = JSON.parse(file);
   const generation = file?.format === "CaravelBackup2" && file.version === 2 ? 2 :
@@ -137,7 +189,7 @@ export function readBackup(file) {
     return { ...o, bytes };
   });
   if (!objects[0].size || !objects[1].size) throw new Error("Backup is missing the current music or settings");
-  return { ...file, generation, objects };
+  return { ...file, generation, objects, loops: readLoops(file.loops, generation, objects) };
 }
 export function classicEditorBackup(file) {
   const archive = readBackup(file);
@@ -209,13 +261,15 @@ export async function readBackupFile(input) {
     if (o.id !== ids[i] || !files.has(o.file)) throw new Error("Missing backup ZIP object");
     return {...o,data:bkBase64(files.get(o.file))};
   });
-  return readBackup({format:generation === 2 ? "CaravelBackup2" : "felucca-backup",version:generation,objects});
+  // The CLI keeps the loops inside the manifest, so that older readers still find the files they expect.
+  return readBackup({format:generation === 2 ? "CaravelBackup2" : "felucca-backup",version:generation,objects,
+    loops:manifest.loops});
 }
 export async function captureBackup(request, firmware, onProgress = () => {}) {
   const reply = await request([BACKUP_CMD.LIST, []], { timeout: 3000, retries: 0 });
   const manifest = bkManifest(reply), generation = reply[0];
   const objects = [], total = manifest.reduce((n, o) => n + o.size, 0); let done = 0;
-  for (const o of manifest) {
+  const read = async (o, step) => {
     const bytes = new Uint8Array(o.size);
     for (let off = 0; off < o.size; off += BACKUP_CHUNK) {
       const size = Math.min(BACKUP_CHUNK, o.size - off);
@@ -223,13 +277,19 @@ export async function captureBackup(request, firmware, onProgress = () => {}) {
       bkCheck(a[1]);
       if (a[0] !== o.id || bkR32(a, 2) !== off || (a[7] | a[8] << 7) !== size) throw new Error("Unexpected backup reply");
       bytes.set(bkUnpack(a.slice(9), size), off);
-      done += size; onProgress(done, total);
+      step(size);
     }
     if (bkCrc(bytes) !== o.crc) throw new Error("The device changed during backup. Try again while stopped.");
-    objects.push({ ...o, data: bkBase64(bytes) });
+    return { ...o, data: bkBase64(bytes) };
+  };
+  for (const o of manifest) objects.push(await read(o, (n) => { done += n; onProgress(done, total); }));
+  const loops = [];
+  if (generation === 2) {
+    const list = bkLoopManifest(await request([BACKUP_CMD.LIST, [1]], { timeout: 3000, retries: 0 }));
+    for (const o of list || []) if (o.size) loops.push(await read(o, () => {}));
   }
   const file = { format: generation === 2 ? "CaravelBackup2" : "felucca-backup", version: generation,
-    firmware, created: new Date().toISOString(), objects };
+    firmware, created: new Date().toISOString(), objects, ...(loops.length ? { loops } : {}) };
   readBackup(file); return file;
 }
 export async function restoreBackup(request, file, onProgress = () => {}) {
@@ -237,9 +297,22 @@ export async function restoreBackup(request, file, onProgress = () => {}) {
   const reply = await request([BACKUP_CMD.LIST, []], { timeout: 3000, retries: 0 });
   bkManifest(reply);
   if (reply[0] !== archive.generation) throw new Error("Backup and device generations differ; nothing written");
-  const total = archive.objects.reduce((n, o) => n + o.size, 0); let done = 0;
+  let done = 0;
   const ask = async (r, o = {}) => request(r, { timeout: 4000, retries: 0, ...o });
   const put = async (args) => { const a = await ask([BACKUP_CMD.PUT, args]); bkCheck(a[2]); return a; };
+  // Ask before the first write (a write ends the listed session). Older firmware takes the backup without its loops.
+  const keepsLoops = archive.loops.length > 0 && bkLoopManifest(await ask([BACKUP_CMD.LIST, [1]], { timeout: 3000 })) !== null;
+  const total = [...archive.objects, ...(keepsLoops ? archive.loops : [])].reduce((n, o) => n + o.size, 0);
+  const send = async (o) => {
+    try {
+      for (let off = 0; off < o.size; off += BACKUP_CHUNK) {
+        const chunk = o.bytes.subarray(off, off + BACKUP_CHUNK);
+        await put([1, o.id, ...bkU32(off), ...bkPack(chunk)]);
+        done += chunk.length; onProgress(done, total);
+      }
+      await put([2, o.id]);
+    } catch (e) { await put([3, o.id]).catch(() => {}); throw e; }
+  };
   // Restore live music last. Other objects commit individually; a disconnect can leave a partial restore.
   for (const o of [...archive.objects.slice(2), archive.objects[1], archive.objects[0]]) {
     if (o.id >= 32) {
@@ -263,17 +336,15 @@ export async function restoreBackup(request, file, onProgress = () => {}) {
         if (a[2] === 1) { done += o.size; onProgress(done, total); continue; }
         bkCheck(a[2]);
       } else await put([0, o.id, ...bkU32(o.size), ...bkU32(o.crc)]);
-      try {
-        for (let off = 0; off < o.size; off += BACKUP_CHUNK) {
-          const chunk = o.bytes.subarray(off, off + BACKUP_CHUNK);
-          await put([1, o.id, ...bkU32(off), ...bkPack(chunk)]);
-          done += chunk.length; onProgress(done, total);
-        }
-        await put([2, o.id]);
-      } catch (e) { await put([3, o.id]).catch(() => {}); throw e; }
+      await send(o);
     }
   }
-  return archive;
+  // The loops go behind their projects (a restored project comes without), the playing ones after the live music.
+  if (keepsLoops) for (const o of [...archive.loops.filter((x) => x.id !== 16), ...archive.loops.filter((x) => x.id === 16)]) {
+    await put([0, o.id, ...bkU32(o.size), ...bkU32(o.crc)]);
+    await send(o);
+  }
+  return { ...archive, loopsSkipped: keepsLoops ? 0 : archive.loops.length };
 }
 
 // Installer connection: no editor page or watcher owns this input simultaneously.

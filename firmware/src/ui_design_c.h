@@ -23,9 +23,9 @@ static UXL_DC_UNUSED void uxl_dc_outline(int x,int y,int w,int h,uint16_t c,uint
     cv_rrect(x+1,y+1,w-2,h-2,UXL_DC_R-1,bg,c);
 }
 /* the one panel of a page */
-static void uxl_pcp_eng_bg(int x,int y,int w,int h);      /* ui_play_pages.h: the engine's picture */
+static void uxl_pcp_eng_bg(unsigned engine,int x,int y,int w,int h);   /* ui_play_pages.h: the engine's picture */
 /* a graph panel; a big one (200 x 40 and more) carries the engine's picture on every page that has one (owner 2026-12-05) */
-static UXL_DC_UNUSED void uxl_dc_panel(int x,int y,int w,int h){cv_rrect(x,y,w,h,UXL_DC_R,T_SURF,T_BG);if(w>=200&&h>=30)uxl_pcp_eng_bg(x,y,w,h);}
+static UXL_DC_UNUSED void uxl_dc_panel(int x,int y,int w,int h){cv_rrect(x,y,w,h,UXL_DC_R,T_SURF,T_BG);if(w>=200&&h>=30)uxl_pcp_eng_bg(TSEL->engine,x,y,w,h);}
 /* the handle: a pearl on the value; num 0..3 = number of its knob (-1: none). hot: ring and halo in the scope colour.
  * under = the surface it lies on (the panel). */
 static UXL_DC_UNUSED void uxl_dc_handle(int x,int y,int hot,uint16_t c,int num,uint16_t under)

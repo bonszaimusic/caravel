@@ -600,7 +600,7 @@ static void build_everywhere(void)
         for(uint32_t i=0;i<NPAGES;i++)if(PAGES[i].fam==FAM_SCL&&PAGES[i].graph==GR_LINK){first=i;break;}
         assert(first<NPAGES);build_enter(first);link_setup_row=0;ui_input();
         const char *name[UXL_STRIP_NAMES];uint32_t at=0,n=uxl_strip_build_names(name,&at);
-        assert(n>=4u&&at==0u&&uxl_strip_build_y()==(UXL_SPACE_PLAY_B?UXL_STRIP_PLAY_Y:UXL_STRIP_RING_Y));
+        assert(n>=3u&&at==0u&&uxl_strip_build_y()==(UXL_SPACE_PLAY_B?UXL_STRIP_PLAY_Y:UXL_STRIP_RING_Y));
         for(uint32_t k=1;k<n;k++){
             web_enc(EN_SELECT,1);ui_input();
             uint32_t n2=uxl_strip_build_names(name,&at);
@@ -645,7 +645,7 @@ static const char *shown_name(void)
     const page_t *pg=cur_page();
     if(pg->fam==FAM_SCL){
         static const char *const H[3]={"GLOBAL HARMONY","HARMONY CHORDS","HARMONY DURATION"};
-        return pg->graph==GR_LINK?(link_setup_row?"EXT RETRIG":"HARM"):pg->graph==GR_SCALE?"KEY":
+        return pg->graph==GR_LINK?(link_setup_row?"RETRIG":"HARM"):pg->graph==GR_SCALE?"KEY":
                pg->graph==GR_CHORD?(chord_ext_row?"EXT DETAILS":"CHORD SHAPE"):H[clamp(harmony_edit_dur,0,2)];
     }
     uint8_t body=uxl_compact_page(pg);

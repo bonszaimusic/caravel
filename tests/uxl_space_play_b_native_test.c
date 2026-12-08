@@ -319,6 +319,12 @@ static unsigned ink_box(int x0,int y0,int x1,int y1)
     for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++)n+=web_screen()[y*240+x]!=__builtin_bswap16(T_BG);
     return n;
 }
+static uint32_t hash_box(int x0,int y0,int x1,int y1)   /* the pixels themselves: a colour change counts */
+{
+    uint32_t h=2166136261u;
+    for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++)h=(h^web_screen()[y*240+x])*16777619u;
+    return h;
+}
 static void calm_ring(void)
 {
     static const struct{unsigned area,pos;}P[]={{UXL_SOUND,0},{UXL_SOUND,1},{UXL_MIX,0},{UXL_MIX,1},{UXL_ARP,0},{UXL_ARP,1},{UXL_SHAPE,1}};
@@ -378,9 +384,9 @@ static void calm_actions(void)
         draw();assert(ink_box(8,68,40,96)!=off);                   /* ... and the chip is filled in the other phase */
         fm1_in.buttons=1u<<panel.btn[B_LFO];fm1_ms=0;a=uxl_play_sig();fm1_ms=450;b=uxl_play_sig();
         assert(a==b);                                              /* held: no more blinking */
-        draw();unsigned held=ink_box(44,68,228,96);
+        draw();uint32_t held=hash_box(44,68,228,96);
         fm1_in.notes=1u<<action_keys[1];draw();
-        assert(ink_box(44,68,228,96)!=held);                       /* the pressed verb key is lit */
+        assert(hash_box(44,68,228,96)!=held);                      /* the pressed verb key is lit */
         fm1_in.notes=0;fm1_in.buttons=0;
     }
     context();uxl.area=UXL_HARM;uxl_group_set(UXL_HARM,uxl_view_at(UXL_HARM,0));harmony_on=1;fm1_ms=0;uxl.hot_t=0;draw();draw();
@@ -388,11 +394,16 @@ static void calm_actions(void)
     {uint32_t a=uxl_play_sig();fm1_ms=450;assert(a!=uxl_play_sig());}
     ui.ly=LAYER_SCL;{uint32_t a=uxl_play_sig();fm1_ms=0;assert(a==uxl_play_sig());}   /* SEL held: steady */
     ui.ly=0;harmony_on=0;
-    /* LFO held on another column page shows the verbs of the verb last on show */
-    context();uxl.area=UXL_MIX;uxl_group_set(UXL_MIX,uxl_view_at(UXL_MIX,0));uxl.hot_t=0;fm1_ms=0;draw();draw();
+    /* LFO held on a sound page shows the verbs of the verb last on show; on GLO it does nothing (owner 2026-12-08) */
+    context();uxl.area=UXL_SOUND;uxl_group_set(UXL_SOUND,uxl_view_at(UXL_SOUND,0));uxl.hot_t=0;fm1_ms=0;draw();draw();
     unsigned keysrest=ink_box(44,68,228,96);
     fm1_in.buttons=1u<<panel.btn[B_LFO];draw();
     assert(ink_box(8,68,40,96)>40u && ink_box(44,68,228,96)>600u && ink_box(44,68,228,96)!=keysrest);
+    fm1_in.buttons=0;
+    context();uxl.area=UXL_MIX;uxl_group_set(UXL_MIX,uxl_view_at(UXL_MIX,0));uxl.hot_t=0;fm1_ms=0;draw();draw();
+    {uint32_t rest=hash_box(8,68,232,96);
+    fm1_in.buttons=1u<<panel.btn[B_LFO];draw();
+    assert(!uxl_lfo_down() && hash_box(8,68,232,96)==rest);}
     fm1_in.buttons=0;
     /* SPACE SENDS with the STASIS reverb: HOLD FX keyboard between the map and the gauges */
     context();uxl.area=UXL_SPACE;uxl_group_set(UXL_SPACE,uxl_view_at(UXL_SPACE,0));uxl.hot_t=0;fm1_ms=0;
@@ -402,8 +413,8 @@ static void calm_actions(void)
     assert(ink_box(8,68,40,96)>40u && ink_box(44,68,228,96)>400u && ink_box(8,68,232,96)!=plainkb);
     {uint32_t a=uxl_play_sig();fm1_ms=450;assert(a!=uxl_play_sig());}
     fm1_in.buttons=1u<<panel.btn[B_FX];{uint32_t a=uxl_play_sig();fm1_ms=0;assert(a==uxl_play_sig());}
-    draw();unsigned heldkb=ink_box(44,68,228,96);
-    fm1_in.notes=1u<<UXL_SV_KEY[1];draw();assert(ink_box(44,68,228,96)!=heldkb);
+    draw();uint32_t heldkb=hash_box(44,68,228,96);
+    fm1_in.notes=1u<<UXL_SK_KEY[1];draw();assert(hash_box(44,68,228,96)!=heldkb);
     fm1_in.notes=0;fm1_in.buttons=0;song.g[G_RTYPE]=0;
     context();
     puts("calm action pages ok");
@@ -1059,7 +1070,7 @@ static void play_sets_paths(void)
     pls_select(&play_sets,1u);                       /* LEAN: the two most important pages per area (owner 2026-12-05) */
     for(a=0;a<UXL_N;a++){
         assert(uxl_view_ng(a)>=1u && uxl_view_ng(a)<=full[a]);
-        if(a==UXL_HARM)assert(uxl_view_ng(a)==1u);                   /* HARM has one page */
+        if(a==UXL_HARM)assert(uxl_view_ng(a)==full[a]);              /* every harmony page, so harmony can be switched on (owner 2026-12-07) */
         if(a==UXL_SOUND)assert(uxl_view_ng(a)==full[a]);            /* every engine page */
         if(a==UXL_MIX||a==UXL_ARP)assert(uxl_view_ng(a)==2u);        /* LEVEL, TEMPO / ARP, MORE */
         if(a==UXL_SPACE)assert(uxl_view_ng(a)==2u);                  /* SENDS, FILTER */
@@ -1221,7 +1232,7 @@ static void capture_redraw_paths(void)
             cap_full[0] = 1; cap_publish();
             assert(uxl_play_sig() != sig);
             ui.force = 0; uxl_draw_play(); lcd_sync();
-            assert(memcmp(before, web_screen(), sizeof before));
+            if (!UXL_LOOP_PAGE) assert(memcmp(before, web_screen(), sizeof before));   /* with the LOOP page the header has no capture chip */
             cap_full[0] = 0; cap_st[0] = 2; cap_publish();
             sig = uxl_play_sig();
             cap_st[0] = 1; cap_publish();
@@ -1232,6 +1243,18 @@ static void capture_redraw_paths(void)
             song.playing = 0;
         }
     }
+#if UXL_LOOP_PAGE
+    context();                              /* the LOOP page says FULL, without a forced frame */
+    uxl.loop = 1;
+    cap_st[0] = 1; cap_full[0] = 0; cap_ln[0] = 2;
+    cap_publish();
+    ui.force = 1; uxl_draw_play(); ui.force = 0; uxl_draw_play(); lcd_sync();
+    memcpy(before, web_screen(), sizeof before);
+    cap_full[0] = 1; cap_publish();
+    uxl_draw_play(); lcd_sync();
+    assert(memcmp(before, web_screen(), sizeof before));
+    uxl.loop = 0;
+#endif
     cap_st[0] = cap_full[0] = cap_ln[0] = 0;
     cap_publish();
     context();

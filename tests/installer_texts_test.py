@@ -53,6 +53,10 @@ class InstallerTextTests(unittest.TestCase):
         self.assertEqual(receipt["version"], "2.0.0")
         self.assertNotEqual(receipt["installer_sha256"]["before"], receipt["installer_sha256"]["after"])
 
+    def test_the_unchanged_template_is_reviewed_for_2_1(self):
+        self.assertEqual(installer_texts.apply(self.site, "2.1.0", BLOB)["version"], "2.1.0")
+        self.assertIn("2.1.0", (self.site / installer_texts.PATH).read_text(encoding="utf-8"))
+
     def test_the_guard_wiring_and_the_script_are_untouched(self):
         before = self.page.read_text(encoding="utf-8")
         installer_texts.apply(self.site, "2.0.0", BLOB)
@@ -75,7 +79,7 @@ class InstallerTextTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_an_unreviewed_template_or_release_is_refused(self):
-        for blob, version in (("0" * 40, "2.0.0"), (BLOB, "2.1.0"), (BLOB, "1.2.2")):
+        for blob, version in (("0" * 40, "2.0.0"), (BLOB, "2.2.0"), (BLOB, "1.2.2")):
             with self.assertRaisesRegex(ValueError, "not reviewed"):
                 installer_texts.apply(self.site, version, blob)
         self.assertEqual(self.page.read_text(encoding="utf-8"), template())

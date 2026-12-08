@@ -818,8 +818,8 @@ static void hp_draw_home(void)
    if(action_bank==ACT_BANK_HARMONY){
     static const char *const names[12]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
     uint32_t idx=harmony_chord_at(harmony_bar);char status[32];
-    for(uint32_t i=0;i<4u;i++){
-     int x=82+(int)i*37;cv_rrect(x,ya+4,35,14,3,i==idx?T_ACCENT:T_RAISE,T_SURF);
+    for(uint32_t i=idx&~3u;i<hcount()&&i<(idx&~3u)+4u;i++){   /* four at a time: the group of the sounding chord */
+     int x=82+(int)(i&3u)*37;cv_rrect(x,ya+4,35,14,3,i==idx?T_ACCENT:T_RAISE,T_SURF);
      uint32_t r=hroot_live(i),mask=harmony_mask_root(i);char cn[8];
      const char *suf=(mask&(1u<<((r+3u)%12u)))?((mask&(1u<<((r+6u)%12u)))?"dim":"m"):"";
      perf_format(cn,sizeof cn,"%s%s",names[r],suf);

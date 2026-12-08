@@ -126,6 +126,7 @@ int main(void)
 
     fresh(); harmony_on = harmony_follow[0] = 1;
     trk[0].p[P_ROOT] = 0; trk[0].p[P_SCALE] = 1;
+    harmony_count = 4;                              /* this case uses four chords */
     for (i = 0; i < 4; i++) { hroot_set(i, i == 1 ? 7 : 0); hdur_set(i, 0); }
     harmony_bar = 0; loop(0, 60); cap_tick(); notes(0);
     REQUIRE("HARMONY C chord emits C4", has(0, 60)); cap_release(0);
@@ -138,6 +139,7 @@ int main(void)
 
     fresh(); harmony_on = harmony_follow[0] = 1;
     trk[0].p[P_ROOT] = 0; trk[0].p[P_SCALE] = 1;
+    harmony_count = 4;                              /* this case uses four chords */
     for (i=0;i<4;i++) { hroot_set(i, i==1 ? 7 : 0); hdur_set(i,0); }
     perf_bars_q16 = 65535; harmony_bar = 0; harmony_phase = harmony_base_bar = 0;
     loop(0,60); cap_o[0] = 65536; cap_last[0] = 65000;

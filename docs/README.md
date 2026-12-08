@@ -8,22 +8,11 @@ for everything here unless a guide says otherwise; host tests are not hardware m
 
 - **[Tutorials](tutorials/README.md)**: start here, engines, sequencer, HOME performance, HARMONY, MIDI and help, with real firmware screens (illustrated version: [tutorials on the site](https://bonszaimusic.github.io/caravel/tutorials/)).
 - **[Tutorial: Random Morph and Morph Journey](tutorials/random-morph-journey.md)**: save sounds, morph between them and chain the morphs, step by step with real firmware screens.
-- **[0.13.0 release: ELASTIC P1.4](release-0130.md)**: tempo-synced springs on HOME, the HPM1 v5 project format, the smaller PIANO / FLUTE set, the MOD DST fix, what is and is not tested. ([0.12.0](release-0120.md))
-- [0.12.0 release: HARMONY](release-0120.md): the chord bus, LINK, the SCL pages, the HOME ACTION keys and the HARM bank, the FUN11 project format, what is and is not tested. ([0.11.0](release-0110.md))
-- [0.11.0 release: ENSEMBLE in stereo](release-0110.md): the width, the pad presets, Pair Morph with a width, what is and is not tested. ([0.10.1](release-0101.md))
-- **[0.10.1 release: a fix for the ship on the RANDOM sea chart](release-0101.md)**: what changed, what is and is not tested. ([0.10.0](release-0100.md))
-- **[0.10.0 release: the ENSEMBLE engine](release-0100.md)**: what changed, project compatibility, what is and is not tested. ([0.9.0](release-090.md))
-- **[0.9.0 release: Random Morph and Journey per track](release-090.md)**: what changed, project compatibility, what is and is not tested. ([0.8.0](release-080.md))
-- **[MORPH JOURNEY](morph-journey.md)**: chained snapshot morphs from the panel (JOURNEY bank) or MIDI, rules and MIDI table.
-- **[0.7.2 release and the stock-return fix](release-072.md)**: what changed, how to install, what is and is not tested.
-- **[0.7.1 release and snapshot storage](release-071.md)**: saving S1–S4, compatibility, backup and installation.
-- **[0.6.0 illustrated STASIS and performance tutorials](tutorials/home-and-stasis.md)**:
-  HOLD, ADD/BLEND, safe project loading, HOME, Pair Morph, macros and saving.
-- **[Original STASIS sound examples](https://bonszaimusic.github.io/caravel/sounds/)**:
-  native firmware DSP renders with cue times, not recordings of an FM-1.
+- [STASIS: hold a sound and play its grains](tutorials/home-and-stasis.md)
+- [Release notes 2.1.0](release-210.md)
 - [Troubleshooting & FAQ](faq.md): USB detection, firmware changes, stock-return error -5, UBOOT and recovery tools.
 - [Installing Caravel](installing.md): web installer, command line, a specific release, going back to the official firmware.
-- [Screens, page strip and sets (2.0)](screens-and-sets.md): the header, the strip, the sets ALL / LEAN / MY 1 / MY 2, WET / MIX.
+- [Screens, page strip and sets](screens-and-sets.md): the header, the strip, the sets ALL / LEAN / MY 1 / MY 2, WET / MIX.
 - [Pages, groups and the settings menu](menus-and-pages.md): two parameter groups per screen, numbered footer, SELECT, MORE, EDIT and CLEAR STEP.
 - [Per-track voice reservations](voice-reservations.md)
 - [LATCH: notes that keep sounding](latch.md): NEW and STACK per track, with chord keys, ARP and MIDI IN.

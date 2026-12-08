@@ -90,11 +90,13 @@ static void run_to(uint32_t ms)
 static void harm_const(uint32_t root)                      /* the same bus chord every bar */
 {
     uint32_t i;
+    harmony_count = 4;                              /* this case uses four chords */
     for (i = 0; i < 4u; i++) { hroot_set(i, (uint8_t)root); hdur_set(i, 0); }
     harmony_on = 1; harmony_bar = 0;
 }
 static void harm_prog(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
 {
+    harmony_count = 4;                              /* this case uses four chords */
     hroot_set(0, (uint8_t)a); hroot_set(1, (uint8_t)b); hroot_set(2, (uint8_t)c); hroot_set(3, (uint8_t)d);
     for (uint32_t i = 0; i < 4u; i++) hdur_set(i, 0);
     harmony_on = 1; harmony_bar = 0;
@@ -1496,10 +1498,12 @@ static int t36(void)
     ok &= link_retrig[1] == 1u && trk[1].p[P_CSRC] == 2 &&
           ce_get(1,CE_EXT) == 2 && ce_get(1,CE_OCT) == 1;
     edit_param(3u,1);
-    ok &= link_retrig[1] == 2u; /* stored SCALE, inert in EXT: UI warns */
+    ok &= link_retrig[1] == 1u; /* EXT offers OFF / HARM alone: SCALE does nothing there */
+    edit_param(3u,-1);
+    ok &= link_retrig[1] == 0u;
     scl_page_turn(-1);
     ok &= !link_setup_row && cur_page()->graph == GR_CHORD && chord_ext_row;
-    return x_check("T36 HARM EXT RETRIG K4 via real page path; SOURCE/EXT/OCT preserved; SCALE does not change mode",ok);
+    return x_check("T36 HARM EXT RETRIG K4 via real page path; SOURCE/EXT/OCT preserved; OFF / HARM",ok);
 }
 
 /* ------------------------------------------------------------------ T37: held MIDI follower retains release identity --- */
@@ -1538,6 +1542,129 @@ static int t38(void)
     u_usb(200,0x81,72,0); run_to(300);
     ok &= !midi_owners[1] && ngated(1) == 0u;
     return x_check("T38 after STOP clears physical source inventory, the old MIDI NoteOff still releases its sounding owner",ok);
+}
+
+/* RETRIG for a key from another track (KEY FROM): held and latched notes are mapped into the new key and struck again,
+ * the key's release still ends exactly what sounds; the second HARM row offers RETRIG there and on a chord from HARMONY. */
+static int t39(void)
+{
+    int ok = 1;
+    for (int chord = 0; chord < 2; chord++)
+        for (int latched = 0; latched < 2; latched++)
+            for (int rt = 0; rt <= 2; rt += 2) {
+                uint8_t was[3], now[3];
+                uint32_t n = chord ? 3u : 1u, key = chord ? K_C4 : K_C4 + 4u;
+                setup();
+                harmony_key_mode = 1; harmony_follow[1] = 0; link_src[1] = 1; link_retrig[1] = (uint8_t)rt;
+                trk[0].p[P_QUANT] = QN_SNAP; trk[1].p[P_QUANT] = QN_SNAP;
+                if (chord) trk[1].p[P_CHRD] = CH_DIA3;
+                key_link_sync(); link_retrig_req = 0;
+                if (latched) trk[1].p[P_LATCH] = LT_NEW;
+                was[0] = chord ? 60 : 64; was[1] = 64; was[2] = 67;
+                now[0] = chord ? 60 : 63; now[1] = 63; now[2] = 67;     /* C major -> C minor: E becomes Eb */
+                u_key(100, key, 1);
+                if (latched) u_key(200, key, 0);
+                run_to(500);
+                ok &= notes_are(1, was, n);
+                trk[0].p[P_SCALE] = 2;
+                key_link_sync();
+                run_to(900);
+                ok &= notes_are(1, rt ? now : was, n);
+                if (!latched) {
+                    u_key(1000, key, 0);
+                    run_to(1100);
+                    ok &= ngated(1) == 0;
+                }
+            }
+    return x_check("T39 KEY FROM RETRIG SCALE: held and latched notes / chords move into the new key, key up ends them", ok);
+}
+static int t40(void)
+{
+    int ok = 1;
+    for (int m = 0; m < 2; m++) {                  /* a chord from HARMONY; a key from T1 */
+        setup();
+        harmony_key_mode = 1; link_src[1] = 0; link_retrig[1] = m ? 1 : 2;      /* the other mode's bit is kept */
+        harmony_follow[1] = !m;
+        trk[1].p[P_CHRD] = m ? CH_OFF : CH_BUS;
+        open_family(FAM_SCL);
+        for (uint32_t k = 0; k < 8u; k++) scl_page_turn(1);
+        for (uint32_t k = 0; k < 8u && !link_setup_row; k++) scl_page_turn(-1);
+        if (m) { ok &= !link_setup_row; link_src[1] = 1; }                     /* no source, no RETRIG page */
+        for (uint32_t k = 0; k < 8u; k++) scl_page_turn(-1);
+        for (uint32_t k = 0; k < 8u && !link_setup_row; k++) scl_page_turn(1);
+        ok &= link_setup_row && cur_page()->graph == GR_LINK;
+        edit_param(3u, 1);
+        ok &= link_retrig[1] == 3u;
+        edit_param(3u, 1);
+        ok &= link_retrig[1] == 3u;
+        edit_param(3u, -1);
+        ok &= link_retrig[1] == (m ? 1u : 2u);
+        link_src[1] = 0;
+    }
+    return x_check("T40 RETRIG on the second HARM row: chord from HARMONY (OFF / HARM), key from a track (OFF / SCALE)", ok);
+}
+
+/* ARP on the transport's grid: it stays with the sequencer at the same RATE, a late chord sounds at once and then falls
+ * into the grid, SWING (the ARP's and GLO's) delays the off-beats as the sequencer's, the note order runs across bars. */
+static uint32_t arp_ons(uint32_t trk_n, uint32_t *blk, uint8_t *note, uint32_t max)
+{
+    uint32_t i, n = 0;
+    for (i = 0; i < nnev && n < max; i++)
+        if (nev[i].on && nev[i].trk == trk_n) { blk[n] = nev[i].blk; if (note) note[n] = nev[i].note; n++; }
+    return n;
+}
+static int t41(void)
+{
+    static uint32_t sq[600], ar[600];
+    static uint8_t an[600];
+    int ok = 1;
+    for (int c = 0; c < 5; c++) {
+        uint32_t i, j, ns, na, late = c == 1 ? 1300u : 0u, rate = c == 4 ? 3u : 2u;
+        setup();
+        song.g[G_BPM] = 120;
+        for (i = 0; i < 16u; i++) { trk[0].step[i].n = 1; trk[0].step[i].note[0] = 36; trk[0].step[i].vel = 100; }
+        trk[0].p[P_SDIV] = (int16_t)rate; trk[0].p[P_SSWING] = 0; song.g[G_SWING] = c == 3 ? 50 : 0;
+        trk[1].p[P_AMODE] = 1; trk[1].p[P_ARATE] = (int16_t)rate; trk[1].p[P_AGATE] = 40; trk[1].p[P_AOCT] = 1;
+        trk[1].p[P_ASWING] = c == 2 ? 50 : 0;
+        trk[0].p[P_SSWING] = c == 2 ? 50 : 0;
+        transport_req = 1;
+        u_key(late, K_C4, 1); u_key(late + 1, K_C4 + 4, 1); u_key(late + 2, K_C4 + 7, 1);
+        run_to(16000);
+        ns = arp_ons(0, sq, 0, 600); na = arp_ons(1, ar, an, 600);
+        ok &= ns > 100u && na > 100u;
+        for (i = late ? 1u : 0u; i < na; i++) {                    /* every ARP note on a sequencer step, to the block */
+            for (j = 0; j < ns && !(sq[j] + 1u >= ar[i] && ar[i] + 1u >= sq[j]); j++) ;
+            if (j == ns && ar[i] <= sq[ns - 1u]) { ok = 0; printf("    case %d: ARP note %u at block %u off the steps\n", c, i, ar[i]); break; }
+        }
+        for (i = 2u; i < na; i++)                                   /* no doubled note and no short step */
+            if (an[i] == an[i - 1u] || ar[i] - ar[i - 1u] < (c == 4 ? 80u : 80u) / (c == 4 ? 2u : 1u)) {
+                ok = 0; printf("    case %d: note %u: %u after %u, %u blocks\n", c, i, an[i], an[i - 1u], ar[i] - ar[i - 1u]); break;
+            }
+    }
+    return x_check("T41 ARP stays on the sequencer's grid: 8 bars, late chord, SWG of ARP and GLO, 1/32; no doubled note", ok);
+}
+
+/* Step entry with a chord from HARMONY that has no chord yet (HARMONY off): the key sounds nothing and must write
+ * nothing. It used to write whatever lay on the stack into a one-voice track's step (notes above 127). */
+static int t42(void)
+{
+    int ok = 1;
+    for (uint32_t c = 0; c < 4u; c++) {                /* MONO / POLY, replacing / ADD */
+        uint8_t out[CHORD_MAX]; int32_t r; uint16_t mask;
+        step_t was;
+        setup();
+        song.sel = 1; harmony_on = 0; harmony_key_mode = 1;
+        trk[1].p[P_CHRD] = CH_BUS; trk[1].p[P_VOICE] = (int16_t)(c & 1u ? 0 : 1);
+        ui_prefs2 = (uint16_t)(c & 2u ? ui_prefs2 | (PREF_CHORD_ADD >> 16) : ui_prefs2 & ~(PREF_CHORD_ADD >> 16));
+        trk[1].step[0].n = 1; trk[1].step[0].note[0] = 60; trk[1].step[0].time = ST_NOTE;
+        was = trk[1].step[0];
+        ui.cursor = 0; ui.entry_open = 0; song.rec = 2u;
+        ok &= chord_make(&trk[1], 60, out, &r, &mask) == 0;
+        seq_entry(1u << K_C4);
+        ok &= !memcmp(&was, &trk[1].step[0], sizeof was);
+        song.rec = 0;
+    }
+    return x_check("step entry without a HARMONY chord leaves the step as it was (MONO / POLY, ADD)", ok);
 }
 
 int main(void)
@@ -1580,6 +1707,10 @@ int main(void)
     if (x_on("T36")) bad += t36();
     if (x_on("T37")) bad += t37();
     if (x_on("T38")) bad += t38();
+    if (x_on("T39")) bad += t39();
+    if (x_on("T40")) bad += t40();
+    if (x_on("T41")) bad += t41();
+    if (x_on("T42")) bad += t42();
     if (bad) { printf("chordext test FAILED (%d)\n", bad); return 1; }
     printf("chordext test passed\n");
     return 0;

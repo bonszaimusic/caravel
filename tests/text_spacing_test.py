@@ -48,8 +48,9 @@ def parse(path):
              re.findall(r"\{(-?\d+, -?\d+, -?\d+, -?\d+, -?\d+, -?\d+)\}",
                         re.search(r"AF_%s_G\[\d+\] = \{(.*?)\n\};" % name, t, re.S).group(1))]
         kern = {}
-        if f[8] != "0":
-            kern = dict(zip(arr("KERN"), arr("KD")))
+        if f[8] != "0":                              # the key table named there (a face may use another's)
+            keys = re.search(r"%s\[\d+\] = \{([^}]*)\}" % f[8], t).group(1).replace("\n", " ").split(",")
+            kern = dict(zip([int(v, 0) for v in keys if v.strip()], arr("KD")))
         faces[name] = {"h": int(f[0]), "asc": int(f[1]), "first": int(f[2]), "last": int(f[3]), "nex": int(f[4]),
                        "g": g, "data": bytes(arr("DATA")), "kern": kern, "ex": arr("EX")[:int(f[4])],
                        "psh": int(f[11]) if len(f) > 11 else 0,

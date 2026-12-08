@@ -12,16 +12,16 @@ OUT=ROOT/'build/validation'
 SHARDS=['storage_usb','synthesis_midi','ui_storage','effects','cpu_dual','engines_samples','sanitizers','web_target']
 GROUPS={
  'storage_usb':'storage input midi_uart timer5_midi usb_update',
- 'synthesis_midi':'scale track_mute chord chordext chordext_diff chordext_capture chordsource ux_capture ux_play_midi latch midi_control midi_resync midi_drift midi_clock_cc voice_reserve ratchet step15 seq155 detail step_play click swing',
- 'ui_storage':'ui_layout_profile evolve_save uxl_chorus_renderer uxl_chorus_native uxl_env_native uxl_lfo_native uxl_help_native uxl_space_play_b_native uxl_play_cols play_sets uxl_rails_audit uxl_ui_lint uxl_shared_integration stasis_project_menu_ui ux_elastic_arc harmony_build_display harmony_roles_ui harmony_sel_undo track_role_ui chordset chordext_ui release_boot format2_project format2_settings format2_performance format2_editor format2_backup format2_presets persistence live_pattern live_full duplicate motion ui155 v156 v16 enum_order theme  text_ref uxl_macro_map_native sound56_native seq57_native system58_native profile59_native harm55_native engine_imagery_native ui_redraw_cost wetdry_targets ui_env_reset',
- 'effects':'fx_arch_wire shimmer_pool fx_arch_runtime shimmer_probe shimmer_runtime shimmer_dual shimmer_dual_runtime afterburner_host afterburner_ui speaker audio mod sound14 sound15 insert trackfilter slicer perform delay_ext fx_motion fx_edit fx_feedback fx_dist_level fx_insert_level lfo2 lfo2_editor stasis stasis_layer stasis_continuity stasis_region_math stasis_region_wire stasis_v5_stage1 stasis_region_release stasis_ui_new stasis_scope_rate stasis_scope_policy stasis_scope_geometry stasis_join stasis_join_lut stasis_join_ring stasis_mix_dry fx_wetdry stasis_send stasis_hall_feed stasis_level stasis_grain_wander stasis_join_lut_fx',
+ 'synthesis_midi':'scale track_mute chord chordext chordext_diff chordext_capture chordsource ux_capture capture_window capture_post_quant ux_play_midi latch midi_control midi_resync midi_drift midi_clock_cc voice_reserve ratchet step15 seq155 detail step_play click swing',
+ 'ui_storage':'ui_layout_profile evolve_save uxl_chorus_renderer uxl_chorus_native uxl_env_native uxl_lfo_native uxl_help_native uxl_space_play_b_native uxl_loop_page uxl_elastic_save capture_project uxl_play_cols play_sets uxl_rails_audit uxl_ui_lint uxl_shared_integration stasis_project_menu_ui ux_elastic_arc harmony_build_display harmony_roles_ui harmony_sel_undo harmony_progression track_role_ui chordset chordext_ui release_boot format2_project format2_settings format2_performance format2_editor format2_backup format2_presets persistence live_pattern live_full duplicate motion ui155 v156 v16 enum_order theme  text_ref uxl_macro_map_native sound56_native seq57_native system58_native profile59_native harm55_native engine_imagery_native ui_redraw_cost wetdry_targets ui_env_reset',
+ 'effects':'fx_arch_wire shimmer_pool fx_arch_runtime shimmer_probe shimmer_runtime shimmer_dual shimmer_dual_runtime afterburner_host afterburner_ui speaker audio mod sound14 sound15 insert trackfilter slicer perform delay_ext fx_motion fx_edit fx_feedback fx_dist_level fx_insert_level lfo2 lfo2_editor stasis stasis_layer stasis_continuity stasis_region_math stasis_region_wire stasis_v5_stage1 stasis_region_release stasis_ui_new stasis_scope_rate stasis_scope_policy stasis_scope_geometry stasis_join stasis_join_lut stasis_join_ring stasis_mix_dry fx_wetdry stasis_send stasis_hall_feed stasis_level stasis_grain_wander stasis_join_lut_fx stasis_sleep',
  'cpu_dual':'dualcore',
  'engines_samples':'format2_engine_memory phys sem hades hades_dsp drone drone_cells drone_motion',
  'sanitizers':'', 'web_target':''}
 GROUPS={k:v.split() for k,v in GROUPS.items()}
 PROFILE=['-DFELUCCA_HOME_PERF=1','-DFELUCCA_PERF_HW=1','-DFELUCCA_PAIR_MORPH=1','-DCARAVEL_ACTION_BANKS=1','-DFELUCCA_RANDOM_MORPH=1','-DCARAVEL_UX_LAYERS=1','-DCARAVEL_UX_EVOLVE=1','-DCARAVEL_ELASTIC_P1=1','-DCARAVEL_ELASTIC_PLAYABLE=1','-DCARAVEL_REVERB_MINIMAL=1','-DCARAVEL_STASIS_EXPAND=1']
 ELASTIC=['core','overlay','p1_shim','row','visual','trajectory','p13','sync']
-SANITIZED=['afterburner_host','evolve_save','format2_project','format2_settings','format2_performance','format2_editor','format2_backup','format2_presets','persistence','duplicate','fx_edit','live_full','midi_resync','midi_drift','voice_reserve','lfo2','lfo2_editor','stasis_region_math','stasis_region_wire','ratchet','enum_order','fx_feedback','chordext','chordset','chordext_ui','harmony_roles_ui','chordext_capture','release_boot','chordsource','ux_capture','ux_play_midi']
+SANITIZED=['afterburner_host','evolve_save','format2_project','format2_settings','format2_performance','format2_editor','format2_backup','format2_presets','persistence','duplicate','fx_edit','live_full','midi_resync','midi_drift','voice_reserve','lfo2','lfo2_editor','stasis_region_math','stasis_region_wire','ratchet','capture_window','capture_post_quant','enum_order','fx_feedback','chordext','chordset','chordext_ui','harmony_roles_ui','chordext_capture','release_boot','chordsource','ux_capture','ux_play_midi']
 BASELINES=['tests/golden.txt','tests/cpu_baseline.txt','tests/cpu_format2_idle.txt','tests/target_budget.txt','tests/union_golden.txt','tests/chordext_baseline.txt','tests/chordext_format2_off.txt','tests/chordext_format2_scale.txt','tests/chordext_format2_harm.txt']
 SCRIPTED={'uxl_shared_pages':'tests/uxl_shared_pages_test.py','ui_message_length':'tests/ui_message_length_test.py'}
 EXTERNAL={'uxl_catalog_isolation':'tests/uxl_catalog_isolation_test.py --baseline PATH (requires unmodified baseline source)',
@@ -30,8 +30,7 @@ EXTERNAL={'uxl_catalog_isolation':'tests/uxl_catalog_isolation_test.py --baselin
  'uxl_play_build_review':'tests/uxl_play_build_review_test.c OUT_DIR: PLAY/BUILD render census and host timings on the SPB fixture (a frame generator, no assertions of its own)',
  'uxl_design_c_frames':'tests/uxl_design_c_frames_test.c OUT_DIR|-: design language C on PLAY and SPACE, rest and every knob turned, three palettes (a frame generator, no assertions of its own)',
  'stasis_join_audition':'tools/stasis2_join_audition.sh (a WAV generator with arguments, with tools/stasis2_join_audio_compare.py)',
- 'uxl_rails_shots':'tests/uxl_rails_shots_test.c OUT_DIR PREFIX [palettes]: a frame generator for before/after images, no assertions (build with -DCARAVEL_TRACK_RAILS=0 or 1)',
- 'capture_post_quant':'tests/capture_post_quant.sh: OPEN, does not link yet (hp_project_* from experiments/home-perf/home_store*.c are not in the host fixture)'}
+ 'uxl_rails_shots':'tests/uxl_rails_shots_test.c OUT_DIR PREFIX [palettes]: a frame generator for before/after images, no assertions (build with -DCARAVEL_TRACK_RAILS=0 or 1)'}
 
 def inventory():
  legacy=json.loads((ROOT/'tests/format2_legacy_tests.json').read_text())
@@ -118,8 +117,10 @@ def run(r):
   if n in ['shimmer_probe','shimmer_dual','fx_arch_wire','shimmer_pool']:flags+=['-fsanitize=undefined,float-cast-overflow','-fno-sanitize-recover=all']
   if n in ['shimmer_runtime','shimmer_dual_runtime','fx_arch_runtime']:flags+=[*PROFILE,'-DCARAVEL_FORMAT2=1','-DCARAVEL_STASIS2=1','-DCARAVEL_UX_CAPTURE=1','-DCARAVEL_STASIS_SCOPE_V6=1','-DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1','-DFELUCCA_CPU2=0','-DCARAVEL_SHIMMER_PROBE=1']
   if n in ['shimmer_pool','fx_arch_runtime']:flags+=['-DCARAVEL_FX_ARCH_V2=1']
+  # STASIS sleep against the sample loop, in the device profile
+  if n=='stasis_sleep':flags+=[*PROFILE,'-DCARAVEL_FORMAT2=1','-DCARAVEL_STASIS2=1','-DCARAVEL_UX_CAPTURE=1','-DCARAVEL_STASIS_SCOPE_V6=1','-DCARAVEL_UX_BUILD_FX_PLAY_STYLE=1','-DFELUCCA_CPU2=0','-DCARAVEL_SHIMMER_PROBE=1','-DCARAVEL_SHIMMER_DUAL=1','-DCARAVEL_FX_ARCH_V2=1','-DCARAVEL_REVERB_MINIMAL=1','-DCARAVEL_STASIS_EXPAND=1']
   if n in ['shimmer_dual_runtime','fx_arch_runtime']:flags+=['-DCARAVEL_SHIMMER_DUAL=1']
-  if n in ['chordsource','ux_capture','ux_play_midi','ux_elastic_arc','afterburner_ui']:flags+=PROFILE
+  if n in ['chordsource','ux_capture','capture_window','capture_post_quant','ux_play_midi','ux_elastic_arc','afterburner_ui']:flags+=PROFILE
   if n in ['dualcore']:flags+=['-pthread']
   if n in ['stasis','stasis_continuity','stasis_v5_stage1']:flags+=['-DCARAVEL_REVERB_MINIMAL=1','-DCARAVEL_STASIS_EXPAND=1']
   if n=='stasis_v5_stage1':flags+=['-DCARAVEL_STASIS2=1']
@@ -199,7 +200,7 @@ def run(r):
   strict=['-O1','-g','-fsanitize=address,undefined','-fno-sanitize-recover=undefined','-fno-omit-frame-pointer']
   r.c('harmony_build_display',strict,env={'ASAN_OPTIONS':'detect_leaks=0','UBSAN_OPTIONS':'halt_on_error=1'})
   r.c('afterburner_ui',[*strict,*PROFILE],env={'ASAN_OPTIONS':'detect_leaks=0','UBSAN_OPTIONS':'halt_on_error=1'})
-  for n in SANITIZED:r.c(n,[*strict,*(PROFILE if n in ['chordsource','ux_capture','ux_play_midi'] else [])],env={'ASAN_OPTIONS':'detect_leaks=0','UBSAN_OPTIONS':'halt_on_error=1'})
+  for n in SANITIZED:r.c(n,[*strict,*(PROFILE if n in ['chordsource','ux_capture','capture_window','capture_post_quant','ux_play_midi'] else [])],env={'ASAN_OPTIONS':'detect_leaks=0','UBSAN_OPTIONS':'halt_on_error=1'})
   for n,iters,seed in [('fuzz_ed','20000','7'),('fuzz_proj','5000','13')]:r.c(n,strict,[iters,seed],source=f'tests/{n}.c',env={'ASAN_OPTIONS':'detect_leaks=0','UBSAN_OPTIONS':'halt_on_error=1'})
   r.c('timer5_midi',[*strict,'-DTIMER5_SYNTH_TEST=1'])
   r.command('chordext-fuzz-A-B-D',[sys.executable,'tools/chordext_fuzz.py'],timeout=5400)

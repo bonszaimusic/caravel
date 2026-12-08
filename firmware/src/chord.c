@@ -290,7 +290,7 @@ static __attribute__((noinline)) void ext_resolve(const track_t *t, const ext_cf
          : (rel & 0x10u) ? ((rel & 0x80u) || !(rel & 0x100u) ? XK_MAJ : XK_AUG)
          : (rel & 0x08u) ? ((rel & 0x80u) || !(rel & 0x40u) ? XK_MIN : XK_DIM) : XK_POW;
     o->want = (uint8_t)(chordext_disp((uint32_t)c->ext) + 1u);
-    uint32_t scale = c->src >= 2 ? scale_mask(&trk[c->src - 2]) : harmony_scale_abs();
+    uint32_t scale = c->src >= 2 ? scale_mask(&trk[c->src - 2]) : harmony_slot_abs(harmony_chord_at(harmony_bar));
     o->npc = (uint8_t)ext_pool(rel, root, kind, o->want, scale, o->pc);
     if (st == EXT_ST_AMBIG) {
         o->state = EXT_ST_AMBIG;
@@ -436,6 +436,10 @@ static void latch_bus_capture(track_t *t);
 static int latch_would_toggle(const track_t *t, const uint8_t *nn, uint32_t n);
 static uint32_t chord_build_c(track_t *t, const ext_cfg_t *c, uint32_t root, uint8_t *out)   /* (c: the caller's one read of SOURCE / EXT / OCT for this event) */
 {
+    if (!cap_replay && harm_raw()) {                     /* PROGRESSION, SEL held: a played note alone, no side effect */
+        out[0] = (uint8_t)root;
+        return 1;
+    }
     if (ext_is_on(t, c))                                 /* CHORD EXT: the pool (or the anchor for the ARP, or nothing); not chord_make, which step entry calls too */
         return ext_build(t, c, root, out);
     int32_t r;
@@ -588,6 +592,10 @@ static void link_retrigger(uint32_t i)
         retrigger_follow(i);                           /* a held single note / the latched pitches are snapped again to the bar's chord */
         return;
     }
+    if (!ret_harm && t->p[P_CHRD] != CH_BUS && !(harmony_on && harmony_follow[i]) && !chord_kit(t)) {
+        retrigger_follow(i);                           /* KEY FROM, the source's key changed: held and latched notes in the new key */
+        return;
+    }
     uint32_t k = trk_index(t), j, nn = 0, oldn = chord_last[k].n, src = chord_last[k].key;
     uint8_t out[CHORD_MAX], old[CHORD_MAX];
     int32_t r = 0;
@@ -602,7 +610,7 @@ static void link_retrigger(uint32_t i)
         }
         chord_live[k] = 1;
     }
-    if (t->p[P_CHRD] != CH_BUS || !oldn) {
+    if (t->p[P_CHRD] != CH_BUS || !oldn || harm_raw()) {
         retrigger_latched(i);                          /* LATCH without CHRD BUS (an EXT track never gets here: it returned above) */
         return;
     }

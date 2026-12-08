@@ -58,7 +58,7 @@
 #define CARAVEL_STASIS_EXPAND 1
 #endif
 #ifndef CARAVEL_UX_CAPTURE
-#define CARAVEL_UX_CAPTURE 1     /* live panel / MIDI note loops; volatile, not project data */
+#define CARAVEL_UX_CAPTURE 1     /* live panel / MIDI note loops; loops saved with a project */
 #endif
 #if FELUCCA_OTA && !FELUCCA_FLASH
 #error "FELUCCA_OTA needs FELUCCA_FLASH"
@@ -104,6 +104,7 @@
 #if FELUCCA_UART
 #include "midi_uart.c"
 #endif
+#define CARAVEL_LAUNCH_STORE FELUCCA_PERF_HW
 #include "project_launch.c"
 #include "seq.c"
 #include "audio.c"

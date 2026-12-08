@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# Start here: Caravel 2.0
+# Start here: Caravel 2.1
 
-Caravel **2.0** · BUILD / PLAY controls.
+Caravel **2.1** · BUILD / PLAY controls.
 
 > **In 60 seconds** Back up with the old matching tool. Start in PLAY, hold HOME one second for BUILD, and tap SAVE for PROJECT.
 
@@ -27,6 +27,6 @@ Hold HOME for one second to enter BUILD. Tap EDIT to browse the engine controls;
 
 ## 4. Keep your work
 
-Tap SAVE to open PROJECT. Choose a slot and use the displayed SAVE action; confirm replacement when asked. While the clock runs, a save can be kept in RAM until transport stops. Wait for the flash commit before switching off. CAPTURE loops are temporary and are not saved with the project.
+Tap SAVE to open PROJECT. Choose a slot and use the displayed SAVE action; confirm replacement when asked. While the clock runs, a save can be kept in RAM until transport stops. Wait for the flash commit before switching off. The CAPTURE loops of all four tracks are saved with the project.
 
 [Controls](basics.md) · [Notes, ARP and CAPTURE](seq-arp.md) · [Help](help.md)

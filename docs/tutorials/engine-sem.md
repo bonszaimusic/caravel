@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# SEM in Caravel 2.0
+# SEM in Caravel 2.1
 
-Caravel **2.0** · BUILD / PLAY controls.
+Caravel **2.1** · BUILD / PLAY controls.
 
 > **In 60 seconds** Choose SEM in BUILD. Start with a soft pad and move CUT and STATE separately; balance the dry level first.
 
@@ -19,6 +19,6 @@ Two detuned oscillators, pulse-width movement and a state-variable filter that b
 
 ## 3. Play and save
 
-ENV controls attack, decay, sustain and release. ARP, HARMONY, CHORD EXT, FX and note CAPTURE are track facilities shared with the other engines. Use the track overview or MIX to balance levels; SAVE opens PROJECT. A CAPTURE loop is not saved with that project.
+ENV controls attack, decay, sustain and release. ARP, HARMONY, CHORD EXT, FX and note CAPTURE are track facilities shared with the other engines. Use the track overview or MIX to balance levels; SAVE opens PROJECT. The project keeps the CAPTURE loops too.
 
 [Engine reference](../engines/SEM_ENGINE.md) · [All six engines](../engines/overview.md) · [Basics](basics.md)

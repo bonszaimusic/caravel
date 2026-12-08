@@ -44,7 +44,14 @@ static volatile uint8_t kb_boot_hold;    /* #137: set from power-on to the end o
                                           * and one held across its end stays silent until it is let go and pressed again */
 static uint8_t kb_note[27], kb_trk[27];  /* per key: the note it started and on which track */
 static uint8_t ret_harm;                  /* 1 while link_retrigger runs for a HARMONY bar change (not for a LINK key change) */
+/* The ARP's grid runs from PLAY as the sequencer's steps do (arp_step). A bit per track: the grid step running is an
+ * odd (swung) one; a new chord waits for its first note; the next grid point was played by that note already. */
+static uint8_t arp_odd, arp_now, arp_skip;
+static uint8_t arp_grid_rate[NTRK];             /* the RATE the grid was started with, 0xFF: off the transport's grid */
 static uint8_t kb_src[27];                /* per key: the note the key mapped to before HARMONY snapped it (RETRIG HARM re-snaps from it) */
+#if CARAVEL_UX_SHARED_PAGES
+static int8_t kb_src_oct[27];             /* .. and the octave of that press (RETRIG SCALE maps the key again) */
+#endif
 static uint8_t in_key;                   /* the key (+ 1) whose notes go into input_on now (key_on), 0: none (MIDI IN) */
 #if CARAVEL_UX_SHARED_PAGES
 static int8_t in_key_octave;              /* selected keyboard range at the physical press, before PAIR routing */
@@ -74,7 +81,10 @@ static uint32_t harmony_base_bar;                 /* HARM_BAR() at Start / bar r
 static uint16_t harmony_phase;                    /* perf_bars_q16's fraction at the last Start / bar reset: HARMONY (and the ARP's bar sync) count bars from there,
                                                    * so a start is a bar line for them; perf_bars_q16 itself (JOURNEY's clock) is never moved (round 7) */
 #define HARM_BAR() ((perf_bars_q16 - harmony_phase) >> 16)
-static uint8_t harmony_root[4], harmony_dur[4];
+static uint8_t harmony_root[HARM_MAX], harmony_dur[HARM_MAX];
+/* A chord's own scale: 0 = KEY (the global HARMONY key, as before), else the N_SCALE index. harmony_count 0 = HARM_DEFAULT,
+ * so an all-zero state is a new project's progression (no initializer: RAM guard). */
+static uint8_t harmony_scale[HARM_MAX], harmony_count;
 /* Independent global key, legacy old projects still follow T1 until converted. */
 static uint8_t harmony_key_mode, harmony_key_root, harmony_key_scale;
 static uint8_t harmony_local_shape[NTRK];  /* last KEY chord shape per track */
@@ -87,13 +97,42 @@ static uint32_t harmony_key_scale_eff(void)
     return harmony_key_mode ? harmony_key_scale : (uint32_t)trk[0].p[P_SCALE];
 }
 
-static uint8_t harmony_edit_dur;                 /* HARMONY: K1..K4 edit the DUR row instead of the roots */
+static uint8_t harmony_edit_dur;                 /* HARMONY page: 0 = global setup, 1 = PROGRESSION */
+static uint8_t harmony_pos, harmony_del;         /* PROGRESSION: the chord in focus (== count: the free place); DEL waits for OCT+ */
+/* Chord recognition on PROGRESSION: while SEL is held there, the keys and MIDI notes play as usual and are read. mask: SEL's
+ * button bit (0: off); MIDI checks the button itself too. held: the notes down now; acc: those down at the last press. */
+static volatile uint32_t harm_learn_mask;
+static uint32_t harm_learn_held[4], harm_learn_acc[4];
+static volatile uint8_t harm_learn_rev;           /* a press: acc changed */
+static uint8_t harm_learn_bad;                    /* the last chord played cannot be stored (aug, sus, fifth) */
+/* While PROGRESSION is on the screen: SEL's button number + 1 (else 0). What is played with SEL held then sounds as
+ * gripped (no scale, transpose, HARMONY follow or chord mode). Set ahead of the press, so the first key of a grip is
+ * covered too. One byte on purpose: a word here moves the RAM layout and costs 0.5 KB of code. */
+static volatile uint8_t harm_raw_on;
+static uint8_t cap_replay;                       /* capture.c: its loop is playing a note */
+static __attribute__((noinline)) uint32_t harm_raw(void)
+{
+    uint32_t b = harm_raw_on;
+    return b && ((fm1_in.buttons >> (b - 1u)) & 1u);
+}
+static void harm_learn_note(uint32_t note, uint32_t on)
+{
+    uint32_t w = (note >> 5) & 3u, b = 1u << (note & 31u), i;
+    if (!on) {
+        harm_learn_held[w] &= ~b;
+        return;
+    }
+    harm_learn_held[w] |= b;
+    for (i = 0; i < 4u; i++)
+        harm_learn_acc[i] = harm_learn_held[i];
+    harm_learn_rev++;
+}
 static uint8_t link_src[NTRK];                   /* 0 OFF, 1..4 = T1..T4 */
 static uint8_t link_retrig[NTRK];                /* 0 OFF, 1 HARM (was CHORD), 2 SCALE (was LINK), 3 BOTH */
 static uint8_t harmony_follow[NTRK];             /* per track: follow the HARMONY bus (1: yes); felucca_init sets it on, as INIT and every load do (round 7: an initializer would cost 64 B of RAM against the guard) */
 #if CARAVEL_ACTION_BANKS
 /* Transient performance overlay. Only events_block moves the musical playhead. */
-enum {H_NONE,H_HOLD,H_PREV,H_NEXT,H_RESET,H_RESUME,H_J0,H_J1,H_J2,H_J3,H_LONG,H_SHORT};   /* H_J0..3: to chord n at the next bar line, keeping the progress in the chord; H_LONG / H_SHORT: the chord's remaining bars +1 / -1 */
+enum {H_NONE,H_HOLD,H_PREV,H_NEXT,H_RESET,H_RESUME,H_J0,H_J1,H_J2,H_J3,H_J4,H_J5,H_J6,H_J7,H_LONG,H_SHORT};   /* H_J0..7: to chord n at the next bar line, keeping the progress in the chord; H_LONG / H_SHORT: the chord's remaining bars +1 / -1 */
 static volatile uint8_t harmony_command, harmony_pending, harmony_hold;
 static uint8_t harmony_rep;                      /* bars of the current chord already repeated (LEFT turned up): its elapsed bars for the display */
 static uint8_t harmony_extra;                    /* bars the current chord is held beyond its length (0..16; past that: HOLD); audio context only, never saved */
@@ -110,23 +149,35 @@ static void harmony_perf_clear(void)
 #else
 static void harmony_perf_clear(void) {}
 #endif
-static uint8_t hroot_get(uint32_t i) { return harmony_root[i & 3u] % 12u; }
-static void hroot_set(uint32_t i, uint8_t r) { harmony_root[i & 3u] = (uint8_t)(r % 12u); }
-static uint8_t hdur_get(uint32_t i) { return harmony_dur[i & 3u] & 3u; }
-static void hdur_set(uint32_t i, uint8_t d) { harmony_dur[i & 3u] = (uint8_t)(d & 3u); }
+static uint8_t hroot_get(uint32_t i) { return harmony_root[i & (HARM_MAX - 1u)] % 12u; }
+static void hroot_set(uint32_t i, uint8_t r) { harmony_root[i & (HARM_MAX - 1u)] = (uint8_t)(r % 12u); }
+static uint8_t hdur_get(uint32_t i) { return harmony_dur[i & (HARM_MAX - 1u)] & 3u; }
+static void hdur_set(uint32_t i, uint8_t d) { harmony_dur[i & (HARM_MAX - 1u)] = (uint8_t)(d & 3u); }
+static uint8_t hscale_get(uint32_t i) { return harmony_scale[i & (HARM_MAX - 1u)] & 15u; }
+static void hscale_set(uint32_t i, uint8_t s) { harmony_scale[i & (HARM_MAX - 1u)] = (uint8_t)(s & 15u); }
+static uint32_t hcount(void)
+{
+    uint32_t n = harmony_count;
+    return n && n <= HARM_MAX ? n : HARM_DEFAULT;
+}
+static uint32_t harmony_total(void)             /* bars of the whole progression, at least one per chord */
+{
+    uint32_t total = 0, i, n = hcount();
+    for (i = 0; i < n; i++)
+        total += 1u << hdur_get(i);
+    return total;
+}
 static uint32_t harmony_chord_at(uint32_t bar)
 {
-    uint32_t total = 0, i;
-    for (i = 0; i < 4u; i++)
-        total += 1u << hdur_get(i);
-    bar %= total ? total : 4u;
-    for (i = 0; i < 4u; i++) {
+    uint32_t i, n = hcount();
+    bar %= harmony_total();
+    for (i = 0; i < n; i++) {
         uint32_t d = 1u << hdur_get(i);
         if (bar < d)
             return i;
         bar -= d;
     }
-    return 3u;
+    return n - 1u;
 }
 /* All global progression consumers resolve to the global key; old unmarked
  * projects retain their original dynamic T1 mapping. */
@@ -142,18 +193,31 @@ static uint32_t harmony_scale_abs(void)
             abs |= 1u << ((root + i) % 12u);
     return abs;
 }
-/* The one effective root of a bus chord, for tone generation, the editor and the display: a root inside T1's scale is
+/* The scale one chord is built in, as absolute pitch classes: the global key (KEY), or its own scale on its stored root. */
+static uint32_t harmony_slot_abs(uint32_t slot)
+{
+    uint32_t s = hscale_get(slot), abs = 0, i, r;
+    if (!s || s >= sizeof SCALE_MASK / sizeof SCALE_MASK[0])
+        return harmony_scale_abs();
+    r = hroot_get(slot);
+    for (i = 0; i < 12u; i++)
+        if ((SCALE_MASK[s] >> i) & 1u)
+            abs |= 1u << ((r + i) % 12u);
+    return abs;
+}
+/* The one effective root of a bus chord, for tone generation, the editor and the display: a root inside the scale is
  * itself; a stored root outside it (a project from before roots were limited to the scale, or a scale changed after the
  * roots were set) is the scale note below it, wrapping to the highest one. The stored value is never rewritten. */
-static uint32_t harmony_root_eff(uint32_t root)
+static uint32_t harmony_root_in(uint32_t abs, uint32_t root)
 {
-    uint32_t abs = harmony_scale_abs(), d;
+    uint32_t d;
     root %= 12u;
     for (d = 0; abs && d < 12u; d++)
         if ((abs >> ((root + 12u - d) % 12u)) & 1u)
             return (root + 12u - d) % 12u;
     return root;
 }
+static uint32_t harmony_root_eff(uint32_t root) { return harmony_root_in(harmony_scale_abs(), root); }
 /* The next root from `root` along T1's scale, `steps` scale degrees (+ up, - down, wrapping at the octave); a chromatic
  * scale (or one with fewer than three notes) steps by semitones. The start is the effective root: what the card shows. */
 static uint32_t harmony_root_step(uint32_t root, int32_t steps)
@@ -179,26 +243,27 @@ static uint32_t harmony_root_step(uint32_t root, int32_t steps)
 static uint8_t hroot_live(uint32_t idx)
 {
  uint8_t root=hroot_get(idx);
+ uint32_t sa=harmony_slot_abs(idx);
 #if CARAVEL_ACTION_BANKS
  if(harmony_shift){
-  uint32_t abs=harmony_scale_abs(),n=0,at=0;uint8_t notes[12];
+  uint32_t abs=sa,n=0,at=0;uint8_t notes[12];
   for(uint32_t i=0;i<12u;i++)if(abs&(1u<<i))notes[n++]=(uint8_t)i;
   if(n){at=n-1u;for(uint32_t i=0;i<n;i++)if(notes[i]<=root)at=i;
    int32_t pos=((int32_t)at+harmony_shift)%(int32_t)n;if(pos<0)pos+=(int32_t)n;root=notes[pos];}
  }
 #endif
- return (uint8_t)harmony_root_eff(root);
+ return (uint8_t)harmony_root_in(sa,root);
 }
-static uint16_t harmony_mask_pitch(uint32_t root)
+static uint16_t harmony_mask_pitch(uint32_t abs, uint32_t root)
 {
-    uint32_t abs = harmony_scale_abs(), notes[12], n = 0, i, at = 0;
+    uint32_t notes[12], n = 0, i, at = 0;
     uint16_t out;
     for (i = 0; i < 12u; i++)
         if ((abs >> i) & 1u)
             notes[n++] = i;
     if (n < 3u)
         return 0;
-    root = harmony_root_eff(root);
+    root = harmony_root_in(abs, root);
     for (i = 0; i < n; i++)
         if (notes[i] == root) {
             at = i;
@@ -227,19 +292,19 @@ static uint16_t harmony_mask_pitch(uint32_t root)
 /* One description of a bus chord for tone generation (chord.c), the editor and the live display: its effective root (a
  * pitch class) and its tones relative to that root (bit i: i semitones above it, the form chord_name() takes; 0: the
  * scale has no triad). The editor names the PREPARED chord of a slot, the sounding one is the LIVE chord. */
-static uint32_t harmony_chord_desc(uint32_t root, uint16_t *rel)
+static uint32_t harmony_chord_desc(uint32_t scale, uint32_t root, uint16_t *rel)
 {
-    uint32_t r = harmony_root_eff(root), i;
-    uint16_t abs = harmony_mask_pitch(r), m = 0;
+    uint32_t r = harmony_root_in(scale, root), i;
+    uint16_t abs = harmony_mask_pitch(scale, r), m = 0;
     for (i = 0; i < 12u; i++)
         if ((abs >> ((r + i) % 12u)) & 1u)
             m |= (uint16_t)(1u << i);
     *rel = m;
     return r;
 }
-static uint32_t harmony_prepared_desc(uint32_t idx, uint16_t *rel) { return harmony_chord_desc(hroot_get(idx), rel); }
-static uint32_t harmony_live_desc(uint32_t idx, uint16_t *rel) { return harmony_chord_desc(hroot_live(idx), rel); }
-static uint16_t harmony_mask_root(uint32_t idx) { return harmony_mask_pitch(hroot_live(idx)); }
+static uint32_t harmony_prepared_desc(uint32_t idx, uint16_t *rel) { return harmony_chord_desc(harmony_slot_abs(idx), hroot_get(idx), rel); }
+static uint32_t harmony_live_desc(uint32_t idx, uint16_t *rel) { return harmony_chord_desc(harmony_slot_abs(idx), hroot_live(idx), rel); }
+static uint16_t harmony_mask_root(uint32_t idx) { return harmony_mask_pitch(harmony_slot_abs(idx), hroot_live(idx)); }
 static uint16_t harmony_mask_bar(uint32_t bar) { return harmony_mask_root(harmony_chord_at(bar)); }
 static uint16_t harmony_mask(const track_t *t)
 {
@@ -289,15 +354,14 @@ static uint32_t harmony_chord_start(uint32_t idx)
 /* Called at the audio control boundary, stopped immediately or playing at a bar line. */
 static void harmony_perf_apply(uint32_t bar)
 {
- uint32_t idx=harmony_chord_at(harmony_bar),cmd=harmony_pending,off=0;
+ uint32_t idx=harmony_chord_at(harmony_bar),cmd=harmony_pending,off=0,n=hcount();
  if(cmd){
-  if(cmd==H_PREV)idx=(idx+3u)&3u;
-  else if(cmd==H_NEXT||cmd==H_RESUME)idx=(idx+1u)&3u;
+  if(cmd==H_PREV)idx=(idx+n-1u)%n;
+  else if(cmd==H_NEXT||cmd==H_RESUME)idx=(idx+1u)%n;
   else if(cmd==H_RESET){idx=0;harmony_hold=0;harmony_shift=harmony_shift_want=0;harmony_shift_pending=0;}
-  else if(cmd>=H_J0&&cmd<=H_J3){   /* to chord j at this bar line, as far into it as we were into the old one (whole bars) */
-   uint32_t total=0,i,d=1u<<hdur_get(idx),pos,e,j=cmd-H_J0,dj=1u<<hdur_get(j),e2;
-   for(i=0;i<4u;i++)total+=1u<<hdur_get(i);
-   pos=harmony_bar%total;e=pos-harmony_chord_start(idx)+(song.playing?1u:0u);   /* (playing: the bar that begins now) */
+  else if(cmd>=H_J0&&cmd<=H_J7){   /* to chord j at this bar line, as far into it as we were into the old one (whole bars) */
+   uint32_t d=1u<<hdur_get(idx),pos,e,j=cmd-H_J0<n?cmd-H_J0:n-1u,dj=1u<<hdur_get(j),e2;
+   pos=harmony_bar%harmony_total();e=pos-harmony_chord_start(idx)+(song.playing?1u:0u);   /* (playing: the bar that begins now) */
    if(e>d-1u)e=d-1u;
    e2=e*dj/d;if(e2>dj-1u)e2=dj-1u;
    idx=j;off=e2;
@@ -429,7 +493,8 @@ static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
 static uint32_t kb_map_oct(const track_t *t, uint32_t k, int32_t oct)
 {
     int32_t n = kb_engine(t, k);
-    return n >= 0 ? (uint32_t)n : kb_pitch(t, k, oct);
+    return n >= 0 ? (uint32_t)n : harm_raw() ? (uint32_t)(53 + (int32_t)k + 12 * oct)   /* the key itself */
+                                             : kb_pitch(t, k, oct);
 }
 #endif
 static uint32_t kb_map(const track_t *t, uint32_t k)
@@ -897,7 +962,10 @@ static void arp_add(track_t *t, uint32_t note)
         t->held[t->nheld++] = (uint8_t)note;
     }
     if (t->nheld == 1u) {
-        t->arp_pos = 0xFFFFFFF;                     /* fire on this block */
+        if (song.playing)
+            arp_now |= (uint8_t)(1u << trk_index(t));   /* its first note on this block, then the running grid */
+        else
+            t->arp_pos = 0xFFFFFFF;                 /* stopped: the grid starts here, on this block */
         t->arp_idx = 0xFFFFFFFFu;
     }
 }
@@ -1217,28 +1285,18 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
     }
 }
 
-/* External clock may deliver a fractional step, or several queued clocks at
- * once. Retain its remainder rather than losing it on every ARP trigger. */
-static __attribute__((noinline)) void arp_external_due(track_t *t, uint32_t period, int32_t sw)
-{
-    uint32_t duration = period + (uint32_t)((t->arp_idx & 1u) ? sw : -sw);
-    while (t->arp_pos >= duration) {
-        t->arp_pos -= duration;
-        arp_fire(t, period);
-        duration = period + (uint32_t)((t->arp_idx & 1u) ? sw : -sw);
-    }
-    if (t->arp_gate) {
-        if (t->arp_off <= t->arp_pos) arp_off(t);
-        else t->arp_off -= t->arp_pos;
-    }
-}
-
+/* One block of a track's ARP. The grid keeps the remainder of every step and takes SWING (the ARP's + GLO's) as the
+ * sequencer does, so at the same RATE both stay together; it runs on without held notes while the transport plays. A new
+ * chord sounds at once and then falls into the grid (the grid point less than half a step away is left out). */
 static void arp_step(track_t *t, uint32_t n, uint32_t gate_n)
 {
-    uint32_t period;
+    uint32_t k = trk_index(t), bit = 1u << k, period, len, run, due = 0;
     int32_t sw;
 #if FELUCCA_PAIR_MORPH
-    if (pair_follower(t)) return;
+    if (pair_follower(t)) {
+        arp_grid_rate[k] = 0xFF;
+        return;
+    }
 #endif
     if (t->arp_gate) {
         if (t->arp_off <= gate_n)
@@ -1246,28 +1304,57 @@ static void arp_step(track_t *t, uint32_t n, uint32_t gate_n)
         else
             t->arp_off -= gate_n;
     }
-    if (!t->p[P_AMODE] || !t->nheld) {
+    run = t->p[P_AMODE] && t->nheld;
+    if (!run) {
         if (!t->nheld && t->arp_gate)
             arp_off(t);
-        return;
-    }
+        arp_now &= (uint8_t)~bit;
+        if (!song.playing)
+            return;                                     /* stopped: the grid holds still, as the sequencer's */
+    } else if (!song.playing)
+        arp_grid_rate[k] = 0xFF;
     period = div_samples((uint32_t)t->p[P_ARATE]);
-    sw = t->p[P_ASWING] * (int32_t)period / 250;
-    t->arp_pos += n;
-    if (t->arp_pos < period + (uint32_t)((t->arp_idx & 1u) ? sw : -sw) && t->arp_pos != 0xFFFFFFF + n)
-        return;
-    if (song.g[G_CLOCK] && t->arp_pos != 0xFFFFFFFu + n) {
-        arp_external_due(t, period, sw);
+    sw = clamp(t->p[P_ASWING] + song.g[G_SWING], 0, 100) * (int32_t)period / 250;
+    if (t->arp_pos >= 0xFFFFFFFu) {                     /* PLAY, resync, a stopped press: the grid starts here */
+        if (song.g[G_CLOCK]) midi_arp_grid[k].remainder = 0;
+        t->arp_pos = 0;
+        arp_odd &= (uint8_t)~bit;
+        arp_now &= (uint8_t)~bit;
+        arp_skip &= (uint8_t)~bit;
+        arp_grid_rate[k] = (uint8_t)t->p[P_ARATE];
+        if (run)
+            arp_fire(t, period);
         return;
     }
-    if (song.g[G_CLOCK]) midi_arp_grid[trk_index(t)].remainder = 0;
-    t->arp_pos = 0;
-    arp_fire(t, period);
+    t->arp_pos += n;
+    if (!song.g[G_CLOCK] && t->arp_pos > 2u * period)   /* (a RATE turned much shorter) */
+        t->arp_pos %= period;
+    while (t->arp_pos >= (len = period + (uint32_t)((arp_odd & bit) ? -sw : sw))) {   /* (an external clock may bring several) */
+        t->arp_pos -= len;
+        arp_odd ^= (uint8_t)bit;
+        if (arp_skip & bit)
+            arp_skip &= (uint8_t)~bit;
+        else if (run) {
+            arp_fire(t, period);
+            due = 1;
+        }
+    }
+    if (due && t->arp_gate) {                           /* the gate counts from the grid point, not from this block */
+        if (t->arp_off <= t->arp_pos) arp_off(t);
+        else t->arp_off -= t->arp_pos;
+    }
+    if (arp_now & bit) {
+        arp_now &= (uint8_t)~bit;
+        if (!due)
+            arp_fire(t, period);
+        if (len - t->arp_pos < period / 2u)
+            arp_skip |= (uint8_t)bit;
+    }
 }
 
 static void arp_tick(track_t *t, uint32_t n) { arp_step(t, n, n); }
-/* ARP SYNC: realign the free-running arp phase at every transport bar. RATE 2BAR/4BAR are longer than the bar
- * and would be cut, so they keep their own cycle. */
+/* ARP SYNC: a grid that left the transport's (RATE changed, or it ran while stopped) starts again at the next bar; the
+ * note order goes on. RATE 2BAR/4BAR are longer than the bar and would be cut, so they keep their own cycle. */
 static void arp_bar_sync(void)
 {
     uint32_t now = HARM_BAR(), i;
@@ -1275,10 +1362,9 @@ static void arp_bar_sync(void)
         return;
     arp_bar_last = now;
     for (i = 0; i < NTRK; i++) {
-        if ((uint32_t)trk[i].p[P_ARATE] >= 8u)          /* 2BAR / 4BAR: not reset by a one-bar boundary */
-            continue;
-        trk[i].arp_pos = 0xFFFFFFF;
-        trk[i].arp_idx = 0xFFFFFFFFu;
+        uint32_t rate = (uint32_t)trk[i].p[P_ARATE];
+        if (rate < 8u && arp_grid_rate[i] != rate)
+            trk[i].arp_pos = 0xFFFFFFF;
     }
 }
 
@@ -1594,7 +1680,7 @@ static void key_on(uint32_t k, track_t *t)
 {
     cap_key_on(k, t);                                   /* capture the input before harmonic mapping */
     kb_src[k] = kb_note[k];
-    if (harmony_on && harmony_follow[trk_index(t)] && t->p[P_CHRD] != CH_BUS && !chord_kit(t))
+    if (!harm_raw() && harmony_on && harmony_follow[trk_index(t)] && t->p[P_CHRD] != CH_BUS && !chord_kit(t))
         kb_note[k] = (uint8_t)harmony_snap(t, kb_note[k]);   /* live single notes follow HARMONY */
     ext_cfg_t ec = ext_cfg(t);
     uint32_t n = chord_build_c(t, &ec, kb_note[k], kb_chord[k]), i, mc = trk_midi_ch(trk_index(t)), vel = kb_vel, eat;
@@ -1606,6 +1692,7 @@ static void key_on(uint32_t k, track_t *t)
     eat = (uint32_t)latch_press(t, kb_chord[k], n);   /* LATCH STACK: the key again ends its latched notes */
 #if CARAVEL_UX_SHARED_PAGES
     in_key_octave = oct;
+    kb_src_oct[k] = oct;
 #endif
     in_key = (uint8_t)(k + 1u);                     /* (the arp keeps the key: arp_add) */
     for (i = 0; i < n; i++) {
@@ -2287,8 +2374,12 @@ static track_t *midi_track(uint32_t ch)
  * are rewritten, so a key-up / note-off still ends exactly what sounds. The ARP is off here (link_retrigger returns first). */
 static uint32_t ret_new(track_t *t, const ext_cfg_t *ec, uint32_t ex, uint32_t src, uint8_t *out)
 {
+    int32_t r;
+    uint16_t mask;
     if (ex)
         return ext_build(t, ec, src, out);
+    if (!ret_harm)
+        return chord_make(t, src, out, &r, &mask);   /* a new key: the note / the chord shape in it */
     out[0] = (uint8_t)harmony_snap(t, src);
     return 1;
 }
@@ -2313,12 +2404,22 @@ static __attribute__((noinline)) void retrigger_follow(uint32_t i)
     ext_cfg_t ec = ext_cfg(t);                                /* SOURCE / EXT / OCT once for the whole bar line */
     uint32_t ex = ext_is_on(t, &ec), no = 0, nl = 0, k, m, j, n, ch, note, non = 0, noff = 0;
     int32_t oct = clamp((int32_t)ec.oct, -2, 2);
-    for (k = 0; k < 27u && no < 8u; k++) {                    /* keys */
+    for (k = harm_raw() ? 27u : 0u; k < 27u && no < 8u; k++) {   /* keys (but not a grip on PROGRESSION) */
         uint8_t nw[CHORD_MAX];
         if (!kb_chn[k] || !kb_live[k] || kb_trk[k] != i)
             continue;
         if (lat_get(lat_eat[i], kb_chord[k][0]))             /* a LATCH STACK toggle press: it ended the latched notes and sounds nothing */
             continue;
+        if (!ret_harm) {                                     /* RETRIG SCALE: the physical key in the new key */
+#if CARAVEL_UX_SHARED_PAGES
+            note = kb_map_oct(t, k, kb_src_oct[k]);
+#else
+            note = kb_map(t, k);
+#endif
+            if (note == KB_SILENT)
+                continue;
+            kb_src[k] = (uint8_t)note;
+        }
         n = ret_new(t, &ec, ex, kb_src[k], nw);
         if (ret_same(kb_chord[k], kb_chn[k], nw, n))
             continue;
@@ -2372,8 +2473,10 @@ static __attribute__((noinline)) void retrigger_follow(uint32_t i)
          * the missing fixed source identity that causes downward drift. */
         uint32_t anchor = lat_src[i][j];
         y = ex ? ext_map(t, &ec, clamp((int32_t)anchor - 12 * oct, 0, 127)) :
-                 (int32_t)harmony_snap(t, anchor);
-        if (y < 0 || y == (int32_t)j)
+            ret_harm ? (int32_t)harmony_snap(t, anchor) :
+            t->p[P_QUANT] == QN_SNAP || t->p[P_QUANT] >= QN_SEQ || t->p[P_CHRD] == CH_DIA3 || t->p[P_CHRD] == CH_DIA7 ?
+            scale_snap(t, (int32_t)anchor) : (int32_t)anchor;
+        if (y < 0 || (y == (int32_t)j && ret_harm))     /* (a new key strikes every latched note again, moved or not) */
             continue;
         lp[nl] = (uint8_t)j; ln[nl] = (uint8_t)y; lv[nl] = lat_vel[i][j] ? lat_vel[i][j] : 100u;
         ls[nl] = (uint8_t)anchor;
@@ -2627,6 +2730,7 @@ static __attribute__((noinline)) void project_pattern_tick(uint32_t n)
     }
     motion = LAUNCH_PATTERN.motion;
     motion_begin();
+    launch_loops();
     LAUNCH_STATE.live_applied = 1;
     LAUNCH_STATE.live_notice = (uint8_t)slot;
     LAUNCH_STATE.live_pending = 0;
@@ -2802,9 +2906,8 @@ static void events_block(uint32_t n)
             if(harmony_hold){harmony_hold=0;harmony_extra=16;}
             else if(harmony_extra)harmony_extra--;
             else if(song.playing){
-                uint32_t total=0,i,idx=harmony_chord_at(harmony_bar),left;
-                for(i=0;i<4u;i++)total+=1u<<hdur_get(i);
-                left=harmony_chord_start(idx)+(1u<<hdur_get(idx))-harmony_bar%total;
+                uint32_t idx=harmony_chord_at(harmony_bar),left;
+                left=harmony_chord_start(idx)+(1u<<hdur_get(idx))-harmony_bar%harmony_total();
                 if(left>=2u)harmony_base_bar=(harmony_base_bar-1u)&0xFFFFu;
             }
             cmd=H_NONE;

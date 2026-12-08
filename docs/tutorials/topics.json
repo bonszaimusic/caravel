@@ -144,7 +144,7 @@
       "md": "capture.md",
       "thumb": "one-capture.png",
       "status": "ready",
-      "tagline": "Record retrospective 1–8-bar live notes on four tracks; overdub, pause, clear and understand FULL."
+      "tagline": "Record live notes after the fact (1 to 32 bars) on four tracks; overdub, pause, clear and understand FULL."
     },
     {
       "id": "home",
@@ -166,7 +166,7 @@
           "href": "@site:tutorials/stasis/"
         },
         {
-          "title": "Pair Morph, macros and saving",
+          "title": "STASIS in 2.1",
           "href": "@github:docs/tutorials/home-and-stasis.md"
         },
         {
@@ -184,7 +184,7 @@
       "md": "harmony-live.md",
       "thumb": "one-chordext.png",
       "status": "ready",
-      "tagline": "Set up a chord progression, let tracks follow it, and steer it live from the HARM bank; LATCH."
+      "tagline": "Set up a chord progression, let tracks follow it, and add chord notes from another track."
     },
     {
       "id": "elastic-first-steps",

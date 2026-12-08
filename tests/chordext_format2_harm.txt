@@ -9,12 +9,12 @@ chrd_bus        audio=d7eb21d51c522174 events=6c7d605f3da22447 midiout=024a7b85d
 chrd_midi       audio=2a49ba53e318048c events=575d3ac17f5b8232 midiout=cbf29ce484222325 blocks=2619 noteevents=22 midiout_packets=0
 latch_new       audio=d8d0f2bf2fdf8722 events=c1b5e0204f8cf40a midiout=828f8e79d33c9247 blocks=2757 noteevents=36 midiout_packets=26
 latch_stack     audio=371fbfdbb1272b9f events=d68389419f4281e7 midiout=e313a83a6baea302 blocks=2619 noteevents=40 midiout_packets=28
-arp_modes_a     audio=817e97ca35b8b3ff events=4154c237e1327ef4 midiout=d79defc75c126119 blocks=4893 noteevents=82 midiout_packets=8
-arp_modes_b     audio=5dd806b5a5c5245e events=9b15bd753d295121 midiout=3032c944d8901f8a blocks=5375 noteevents=116 midiout_packets=6
-arp_hold_chord  audio=abb2d4aed16d1cf0 events=0add1b7f788d6984 midiout=08547ddb7f65aa83 blocks=6202 noteevents=254 midiout_packets=10
+arp_modes_a     audio=394b8043b2409ef1 events=6b4b7d5fbc5a4d20 midiout=d79defc75c126119 blocks=4893 noteevents=82 midiout_packets=8
+arp_modes_b     audio=4f621f92457c3aac events=611e7e2d5b69d4f5 midiout=3032c944d8901f8a blocks=5375 noteevents=116 midiout_packets=6
+arp_hold_chord  audio=99a8e7bc5dd2f97b events=fd1472e0286fe6e6 midiout=08547ddb7f65aa83 blocks=6202 noteevents=252 midiout_packets=10
 seq_harmony     audio=a444e56f89f3153c events=689d33999ea1f07c midiout=cbf29ce484222325 blocks=6340 noteevents=340 midiout_packets=0
 link_retrig     audio=53b72948ff8df8a2 events=b402b0339b20b5e2 midiout=77b34a3b93aff10a blocks=4962 noteevents=8 midiout_packets=6
 midi_channels   audio=7e10ccede7c445e4 events=b792cbb6d52fe915 midiout=cbf29ce484222325 blocks=2757 noteevents=36 midiout_packets=0
 midi_track_sel  audio=b39e35013cd019f1 events=2959e80752af317b midiout=cbf29ce484222325 blocks=2343 noteevents=26 midiout_packets=0
 sustain_panic   audio=36597761fd426eb9 events=3ba48ae6d7f72e6b midiout=9837f8b533e2bfac blocks=2619 noteevents=36 midiout_packets=4
-follow          audio=13aae05bab77d52a events=e9a85d5a8f36d860 midiout=ed0005c4ff1ba246 blocks=4962 noteevents=214 midiout_packets=14
+follow          audio=e7c7422a28bf76d8 events=366dbc478057ed4d midiout=ed0005c4ff1ba246 blocks=4962 noteevents=212 midiout_packets=14

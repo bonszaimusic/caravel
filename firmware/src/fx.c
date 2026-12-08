@@ -717,6 +717,8 @@ static struct {
     uint32_t region_length; /* effective captured frames, observable by UI/WASM */
     uint32_t region_young;  /* last planned near boundary; detect source leaps */
     uint32_t rng;           /* MOTN scatter: one LCG step per grain start */
+    uint32_t silent;        /* ring frames written as silence since the last sound (stasis_sleep_block) */
+    uint8_t hold_seen;      /* auto_hold of the block before (stasis_sleep_block) */
 #endif
 #if CARAVEL_STASIS_EXPAND
     uint8_t active_quality, active_grain, record_n, reverse_mask;
@@ -877,7 +879,7 @@ static const char *stasis_exp_turn(uint32_t slot,int32_t steps)
 #endif
 
 /* STASIS grain read at unity speed; tap changes only on silent heads. */
-static inline void st_grain_start(uint32_t head, uint32_t tap_l, uint32_t tap_r
+static inline __attribute__((always_inline)) void st_grain_start(uint32_t head, uint32_t tap_l, uint32_t tap_r
 #if CARAVEL_STASIS2
                                    , const stasis_region_t *region
 #endif
@@ -946,6 +948,8 @@ static inline void stasis_transport_stop(void)
     if (song.g[G_RTYPE] != 3u) return;
     song.g[G_DRLVL] = 0;               /* CAPT shows LIVE */
     st.cap_prev = st.auto_hold = st.cap_pending = st.releasing = 0;
+    if (st.stopping && !st.stop_gain)  /* STOP again after the fade: the filters start from rest (asleep they stood) */
+        st.smooth_l = st.smooth_r = 0;
     st.stopping = 1;
 #if CARAVEL_STASIS2
     st.new_source = st_new_source_request = 0u;
@@ -994,9 +998,96 @@ static inline void stasis_transport_start(void)
 #if CARAVEL_STASIS2
 static const int32_t *st_ring_src;                       /* the STASIS sends' bus (mix_block); NULL: the ring takes the REV bus */
 #endif
+#if CARAVEL_STASIS2 && CARAVEL_STASIS_EXPAND && !defined(CARAVEL_STASIS_PCM_TRACE)
+#define ST_SLEEP 1
+#ifndef CARAVEL_STASIS_SLEEP_GATE
+#define CARAVEL_STASIS_SLEEP_GATE 1                      /* tests only: 0 compares with the sample loop */
+#endif
+/* The grains asleep: a block in which they cannot be heard is done without the sample loop. Two cases: after STOP
+ * once its fade has reached zero, and while the whole ring holds silence and only silence arrives (no track sends
+ * into STASIS, or none for longer than the ring). Heads, grain phase, write position and the scatter's random move
+ * on as the loop would move them, so what follows is the same sample for sample. HALL keeps the REV bus.
+ * After sound, the ring only turns silent again at the full capture rate: at the longer ones the pre-filter comes
+ * to rest a few steps below zero, which the ring records, and the grains stay awake until STOP.
+ * Returns 0 when the loop has to run. Not in fast RAM: it replaces nearly all of the loop's work. */
+static __attribute__((noinline)) int stasis_sleep_block(const int32_t *rev_in, uint32_t tap_l, uint32_t tap_r,
+    int32_t hall_gain, int32_t *buf)                     /* buf: CTL each of the grains' mid, side, HALL's input */
+{
+    const int32_t *ring_src = st_ring_src ? st_ring_src : rev_in;
+    uint32_t i, n = CTL, q = st.active_quality, grain_len = stasis_grain_samples(), half = grain_len >> 1u;
+    uint32_t writing = !st.auto_hold && !st.stopping, w0 = st.w, rec = st.record_n + n, writes;
+    uint32_t held = st.hold_seen;
+    int32_t m = 0, s = 0;
+
+    st.hold_seen = st.auto_hold;
+    writes = writing ? rec >> q : 0u;
+    if (st.releasing || st.new_source) {                 /* the writer resumes somewhere inside this block */
+        st.silent = 0u;
+        return 0;
+    }
+    if (writing) {
+        int32_t noise = st.record_acc | st.record_lp[0] | st.record_lp[1] | st.record_lp[2];
+#if defined(CARAVEL_STASIS_SOURCE_JOIN_EXPERIMENT) && CARAVEL_STASIS_SOURCE_JOIN_EXPERIMENT
+        noise |= st.join_left;
+#endif
+        for (i = 0; i < n; i++)
+            noise |= ring_src[i];
+        if (noise) {
+            st.silent = 0u;
+            return 0;
+        }
+        if (st.silent < ST_RING_LEN) {                   /* the loop writes the silence */
+            if (!st.cap_pending)
+                st.silent += writes;
+            return 0;
+        }
+    }
+    /* HOLD just changed: this block's grain plan (made before) differs from the one made below */
+    if (st.cap_pending || !st.gr_ready || st.grain_xfade || held != st.auto_hold)
+        return 0;
+    if (st.stopping) {
+        if (st.stop_gain)
+            return 0;
+    } else {
+        /* on a silent ring the two filters come to rest at -1 or 0 */
+        if (st.silent < ST_RING_LEN || st.release_gain != 32768 ||
+            (uint32_t)(st.smooth_l + 1) > 1u || (uint32_t)(st.smooth_r + 1) > 1u)
+            return 0;
+        m = (st.smooth_l + st.smooth_r) >> 1;
+        s = (st.smooth_l - st.smooth_r) >> 1;
+    }
+    if (!(CARAVEL_STASIS_SLEEP_GATE))
+        return 0;
+    if (st.stopping)
+        st.smooth_l = st.smooth_r = 0;
+    for (i = 0; i < 2u; i++) {                           /* a head moves only at its silent point */
+        uint32_t j = (i * half - st.phase) & (2u * half - 1u);
+        if (j >= n)
+            continue;
+        if (writing)
+            st.w = w0 + ((st.record_n + j + 1u) >> q);
+        /* the loop's plan of this block: nothing it reads has moved since */
+        stasis_region_t region = stasis_region_plan(st.valid, ST_RING_LEN, grain_len, 1u << q,
+            (uint32_t)clamp(mod_stasis.scan, 0, 127), (uint32_t)clamp(st_expand.length, 0, 127), st.auto_hold);
+        st_grain_start(i, tap_l + (i ? 743u >> q : 0u), tap_r + (i ? 421u >> q : 0u), &region);
+    }
+    st.w = w0 + writes;
+    if (writing) {
+        st.record_n = (uint8_t)(rec & ((1u << q) - 1u));
+        st.valid = st.valid + writes < ST_RING_LEN ? st.valid + writes : ST_RING_LEN;
+    }
+    st.phase += n;
+    for (i = 0; i < n; i++) {
+        buf[i] = m;
+        buf[CTL + i] = s;
+        buf[2u * CTL + i] = clamp(rev_in[i] + ((m * hall_gain) >> 8), -262143, 262143);
+    }
+    return 1;
+}
+#endif
 static CARAVEL_AUDIO_HOT __attribute__((noinline)) void stasis_block(const int32_t *rev_in, int32_t *wet, uint32_t n)
 {
-    int32_t hall_in[CTL], mid[CTL], side[CTL];
+    int32_t buf[3 * CTL], *mid = buf, *side = buf + CTL, *hall_in = buf + 2 * CTL;
 #if CARAVEL_STASIS2
     const int32_t *ring_src = st_ring_src ? st_ring_src : rev_in;   /* what the ring records: the STASIS sends (the hall below keeps the REV bus) */
 #else
@@ -1029,6 +1120,9 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void stasis_block(const int32
         st.grain_xfade=512u;
         st.active_quality=(uint8_t)clamp(st_expand.quality,0,2);
         st.w=st.valid=st.phase=0;
+#if CARAVEL_STASIS2
+        st.silent=0u;
+#endif
 #if CARAVEL_STASIS2 && defined(CARAVEL_STASIS_SCOPE_V6) && CARAVEL_STASIS_SCOPE_V6
         memset((void *)st_scope_peak, 0, sizeof st_scope_peak);
 #endif
@@ -1176,6 +1270,9 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void stasis_block(const int32
     #if !CARAVEL_STASIS2
     stasis_layer_block(rev_in, n);
     #endif
+#ifdef ST_SLEEP
+    if (!stasis_sleep_block(rev_in, tap_l, tap_r, hall_gain, buf))
+#endif
     for (i = 0; i < n; i++) {
 #if !CARAVEL_STASIS2
         stasis_layer_tick(rev_in[i]);
@@ -1604,9 +1701,11 @@ static int shimmer_routed(void)
 }
 static void shimmer_clear(void)
 {
-    shm_route_clear(&shm_live);
+#if !(defined(CARAVEL_SHIMMER_OFF) && CARAVEL_SHIMMER_OFF)
+    shm_route_clear(&shm_live);        /* SHIMMER_OFF: neither route is ever configured, nothing to clear */
 #if CARAVEL_SHIMMER_DUAL
     shm_route_clear(&shm_live_b);
+#endif
 #endif
 }
 static const int32_t *shimmer_rev_input(const int32_t *rev,const int32_t *src,uint32_t n,int on)
@@ -1668,6 +1767,7 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
         st.new_source=st_new_source_request=0u;
         st.region_status=STREG_FILL;
         st.region_length=0u;
+        st.silent=0u; /* DELAY and SHIMMER wrote into the ring's memory */
 #if CARAVEL_FX_ARCH_V2 && defined(CARAVEL_STASIS_SCOPE_V6) && CARAVEL_STASIS_SCOPE_V6
         memset((void *)st_scope_peak,0,sizeof st_scope_peak);
 #endif
@@ -2291,12 +2391,16 @@ static void wd_apply(const track_t *t, uint32_t *dry12, int32_t *dl, int32_t *rv
 /* Weights advance even for silent tracks. STASIS always uses its original
  * send scratch, never the B bus. The existing mono send gain is unchanged. */
 static void shm_routing_begin(unsigned n){
+#if !(defined(CARAVEL_SHIMMER_OFF) && CARAVEL_SHIMMER_OFF)
     for(unsigned t=0;t<NTRK;t++){
         unsigned w=shm_weight_b[t],target=shm_route_b[t]?32768u:0u;
         for(unsigned i=0;i<n;i++){w=shm_dual_slew(w,target);shm_weights_b[t][i]=(uint16_t)w;}
         shm_weight_b[t]=w;
     }
     for(unsigned i=0;i<n;i++)shm_send_b[i]=0;
+#else
+    (void)n;                                    /* SHIMMER_OFF: the B bus has no reader */
+#endif
 }
 static inline void shm_track_send(const track_t *t,int32_t *a,int32_t *bs,unsigned i,int32_t x){
     if(shimmer_allowed()&&shm_ctl.feed){
@@ -2716,7 +2820,9 @@ static void mix_block(int32_t *out, uint32_t n)
 #if CARAVEL_STASIS2
             send_s[i] += sm->s[i];
 #if CARAVEL_FX_ARCH_V2
+#if !(defined(CARAVEL_SHIMMER_OFF) && CARAVEL_SHIMMER_OFF)
             shm_send_b[i]+=sm->sb[i];
+#endif
 #endif
 #endif
         }

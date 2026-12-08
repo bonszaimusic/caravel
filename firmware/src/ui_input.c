@@ -8,6 +8,14 @@ uint8_t chord_ext_row;                               /* CHORD page: 0 CHORD KEYS
 /* ----------------------------------------------------------- LEDs --- */
 /* The LED picture is built off-line and copied one byte per column: clearing
  * and relighting would let the 10 kHz scan catch the dark gap and flicker. */
+static int harm_prog_open(void);                    /* PROGRESSION page: below */
+static int harmony_chord_add(void);
+static int harmony_chord_del(uint32_t i);
+static void harm_prog_turn(uint32_t slot, int32_t steps);
+static uint32_t harm_prog_oct(uint32_t pressed);
+static void harm_learn_sync(void);
+static void harm_learn_keys(uint32_t keys);
+static uint8_t harm_learn_press, harm_learn_end;      /* rev as this SEL press began; SEL was let go in this pass */
 static uint8_t led_pos[41];                        /* (col << 3) | row bit, 0xFF = none */
 
 static void led_pos_init(void)
@@ -206,6 +214,8 @@ static uint32_t oct_leds(void)
                ui.menu_sel >= MI_VALUES ? OCT_BREATH :  /* CALIBRATION / INFO / ABOUT: OCT+ opens */
                (menu_step(ui.menu_sel, -1) != menu_get(ui.menu_sel) ? OCT_BREATH_DN : 0u) |   /* a value: each */
                (menu_step(ui.menu_sel, 1) != menu_get(ui.menu_sel) ? OCT_BREATH : 0u);         /* way it can go */
+    if (harmony_del && harm_prog_open())
+        return 1u | OCT_BREATH;
     if (ui.confirm || act_cols())
         return 1u | (ui.confirm || act_ready() ? OCT_BREATH : 0u);
     if (mom.n && mom_down())                            /* MOMENTARY: OCT+ keeps the changes */
@@ -394,21 +404,28 @@ static uint32_t scale_leds(uint32_t *root)
     const track_t *t = TSEL;
     const engine_t *e = ENGINES[eng_idx(t->eng_req)];
     uint32_t k, m = 0, r = 0, mask = scale_mask(t), note;
-    int32_t pc;
+    int32_t pc, key = t->p[P_ROOT];
+    const int shared = harmony_on && !harm_has_key(t);  /* the HARMONY key is in force, not the track's */
     *root = 0;
     if (!(ui_rec_prefs & (PREF_SCALE_LEDS >> 8)))
         return 0;
+    if (shared) {                                       /* .. of the chord now: its own scale, else the main key */
+        uint32_t slot = harmony_chord_at(harmony_bar), own = hscale_get(slot), abs = harmony_slot_abs(slot), i;
+        key = (int32_t)(own && own < sizeof SCALE_MASK / sizeof SCALE_MASK[0] ? hroot_get(slot) : harmony_key_root_eff());
+        for (i = 0, mask = 0; i < 12u; i++)
+            mask |= ((abs >> (((uint32_t)key + i) % 12u)) & 1u) << i;
+    }
     for (k = 0; k < 27u; k++) {
         if (e->keys && e->keys(t, k) >= 0)
             continue;
+        pc = 53 + (int32_t)k + t->p[P_TRANS];
         if (t->p[P_QUANT] == QN_WHITE) {
             if ((note = kb_map(t, k)) > 127u)
                 continue;                               /* (a black key: silent) */
-            pc = (int32_t)note - t->p[P_TRANS];         /* (WHITE walks the scale before TRN) */
-        } else {
-            pc = 53 + (int32_t)k + t->p[P_TRANS];
+            if (!shared)
+                pc = (int32_t)note - t->p[P_TRANS];     /* (WHITE walks the scale before TRN) */
         }
-        pc = ((pc - t->p[P_ROOT]) % 12 + 12) % 12;
+        pc = ((pc - key) % 12 + 12) % 12;
         m |= ((mask >> pc) & 1u) << k;
         r |= (uint32_t)(pc == 0) << k;
     }
@@ -452,8 +469,16 @@ static uint32_t key_leds(uint32_t *br)                 /* (*br: a layer's keys t
     c = name_on() && !ui.menu ? name_leds() : ui.layer ? layer_leds(br) : grid_on() ? grid_leds() :
                  (fm1_in.notes & ~kb_layer) | play_leds() | step_leds() | (song_keys_on() ? song_leds() : 0u);
 #if CARAVEL_UX_EVOLVE
-    if (UXL_PLAY && (fm1_in.buttons & (1u << panel.btn[B_LFO])))   /* LFO held: the four verb keys light (the EVOLVE verbs) */
+    if (UXL_PLAY && uxl_lfo_down())                              /* LFO held: the four verb keys light (the EVOLVE verbs) */
         c |= uxl_vk_mask();
+#if UXL_LOOP_PAGE
+    if (uxl.loop_card)                                           /* SEQ held: its three action keys light */
+        c |= 1u << action_keys[0] | 1u << action_keys[1] | 1u << action_keys[3];
+#endif
+#if CARAVEL_STASIS2
+    if (uxl_sts_keys())                                          /* PLAY SENDS, FX held: the STASIS keys light */
+        c |= 1u << UXL_SK_KEY[0] | 1u << UXL_SK_KEY[1] | 1u << UXL_SK_KEY[2];
+#endif
 #endif
 #if CARAVEL_ACTION_BANKS
     /* The five reserved physical keys breathe, including BANK. */
@@ -499,7 +524,7 @@ static void ui_leds(void)
         led_put(nl, panel.btn[FAM_BTN[fam]], 1);
 #if CARAVEL_UX_LAYERS
     if (UXL_PLAY) {                                    /* PLAY: the area's button lit, HOME (the way back) breathes */
-        led_put(nl, panel.btn[uxl_area_btn()], 1);
+        led_put(nl, panel.btn[UXL_LOOP_PAGE && uxl.loop ? B_SEQ : uxl_area_btn()], 1);
         led_put(nb, panel.btn[B_HOME], 1);
     }
 #endif
@@ -1164,16 +1189,17 @@ static void edit_param(uint32_t slot, int32_t steps)
             return;
         if (slot == 1u)                               /* shown 7 / 7+9 / 7+9+13, stored 7+9 / 7 / 7+9+13 */
             v = (int32_t)chext_stored((uint32_t)clamp((int32_t)chext_disp((uint32_t)chext_p(1u)) + steps, 0, 2));
-        else
-            v = clamp(chext_p(slot) + steps, chext_desc(slot)->min, chext_desc(slot)->max);
+        else                                          /* (SOURCE stops before OFF: the page would vanish under the knob */
+            v = clamp(chext_p(slot) + steps,          /* and the next detent edit another one. N/A: K1 still leaves it) */
+                      slot == 0u && chext_p(0u) > 0 && ei.state != EXT_ST_NA ? 1 : chext_desc(slot)->min, chext_desc(slot)->max);
         *cp = (int16_t)v;
         ml_knob(TSEL, (uint32_t)(cp - TSEL->p));      /* (MIDI LEARN: picked) */
         ui.force = 1;
         return;
     }
 #if CARAVEL_UX_LAYERS
-    if (page_over && pg->graph == GR_SCALE && slot < 2u && UXL_PLAY && !harm_has_key(TSEL)) {
-        /* PLAY's SCL layer on a track that plays from the HARMONY bus / EXT: ROOT and SCL are the HARMONY key (as PLAY's HARM area) */
+    if (page_over && pg->graph == GR_SCALE && slot < 2u && sel_key_shared()) {
+        /* the SCL layer on a track that plays from the HARMONY bus / EXT: ROOT and SCL are the HARMONY key (as PLAY's HARM area) */
         uxl_hm_key_turn(slot == 0u ? P_ROOT : P_SCALE, steps);
         ui.force = 1;
         return;
@@ -1200,36 +1226,14 @@ static void edit_param(uint32_t slot, int32_t steps)
         }
     }
     if (pg->graph == GR_LINK) { /* HARM: one effective role per track */
-        if (link_setup_row) {  /* global HARMONY K1-3, EXT track RETRIG on free K4 */
-            if (slot == 3u && harm_role(TSEL) == HROLE_EXT) {
-                link_retrig[song.sel] = (uint8_t)clamp((int32_t)link_retrig[song.sel] + steps, 0, 3);
-                if (link_retrig[song.sel] == 2u) ui_message("SCALE: NO EXT RETRIG");
-                ui.force = 1;
-            } else if (slot == 1u) {
-                harmony_key_root = (uint8_t)((((int32_t)harmony_key_root_eff() + steps) % 12 + 12) % 12);
-                harmony_key_scale = (uint8_t)harmony_key_scale_eff();
-                harmony_key_mode = 1u;
-                ui.force = 1;
-            } else if (slot == 2u) {
-                harmony_key_root = (uint8_t)harmony_key_root_eff();
-                harmony_key_scale = (uint8_t)clamp((int32_t)harmony_key_scale_eff() + steps, 0,
-                    (int32_t)(sizeof N_SCALE / sizeof N_SCALE[0]) - 1);
-                harmony_key_mode = 1u;
-                ui.force = 1;
-            } else if (slot == 0u) {
-                uint8_t nv = (uint8_t)(steps > 0);
-                if (nv != harmony_on) {
-                    harmony_perf_clear();
-                    harmony_on = nv;
-                    harmony_base_bar = HARM_BAR();
-                    harmony_bar = 0;
-                    ui_message(harmony_on ? "HARMONY ON" : "HARMONY OFF");
-                    ui.force = 1;
-                }
-            }
+        uint32_t role = harm_role(TSEL), bit = link_setup_row ? harm_retrig_bits(TSEL) : role == HROLE_FOLLOW;
+        if (slot == 3u && bit) {     /* RETRIG off / on; the other bit is kept for the track's other modes */
+            link_retrig[song.sel] = (uint8_t)(steps > 0 ? link_retrig[song.sel] | bit : link_retrig[song.sel] & ~bit);
+            ui.force = 1;
             return;
         }
-        uint32_t role = harm_role(TSEL);
+        if (link_setup_row)
+            return;
         if (slot == 0u) {
             int32_t from = role == HROLE_CUSTOM ? 0 : (int32_t)role;
             uint32_t mode = (uint32_t)clamp(from + steps, HROLE_NOTES, HROLE_EXT);
@@ -1238,8 +1242,10 @@ static void edit_param(uint32_t slot, int32_t steps)
                        mode == HROLE_CHORD ? "CHORD" : "EXT");
             ui.force = 1;
         } else if (role == HROLE_CHORD) {
-            if (slot == 1u) { /* K2: CHORD FROM KEY / HARMONY */
-                if (TSEL->p[P_CHRD] == CH_BUS) {
+            if (slot == 1u) { /* K2: CHORD FROM KEY (left) / HARMONY (right) */
+                if ((steps > 0) == (TSEL->p[P_CHRD] == CH_BUS)) {
+                    return;
+                } else if (TSEL->p[P_CHRD] == CH_BUS) {
                     uint32_t shape = harmony_local_shape[song.sel];
                     TSEL->p[P_CHRD] = (int16_t)(shape >= CH_DIA3 && shape <= CH_POW ? shape : CH_DIA3);
                     harmony_follow[song.sel] = 0;
@@ -1274,9 +1280,6 @@ static void edit_param(uint32_t slot, int32_t steps)
                 TSEL->p[P_COCT] = (int16_t)clamp((int32_t)TSEL->p[P_COCT] + steps, -2, 2);
                 ui.force = 1;
             }
-        } else if (role == HROLE_FOLLOW && slot == 3u) {
-            link_retrig[song.sel] = (uint8_t)clamp((int32_t)link_retrig[song.sel] + steps, 0, 3);
-            ui.force = 1;
         }
         return;
     }
@@ -1302,12 +1305,8 @@ static void edit_param(uint32_t slot, int32_t steps)
                 harmony_key_mode = 1u; /* explicit edit decouples T1 */
                 ui.force = 1;
             }
-        } else if (slot < 4u && harmony_edit_dur == 2u) {
-            hdur_set(slot, (uint8_t)(((int32_t)hdur_get(slot) + steps) & 3));
-            ui.force = 1;
-        } else if (slot < 4u) {
-            hroot_set(slot, (uint8_t)harmony_root_step(hroot_get(slot), steps));
-            ui.force = 1;
+        } else {
+            harm_prog_turn(slot, steps);
         }
         return;
     }
@@ -1396,6 +1395,8 @@ static void edit_param(uint32_t slot, int32_t steps)
     else
 #endif
     v = param_turn(d, *vp, accel(EN_K1 + slot, steps, d->fmt == F_ENUM ? 0 : d->max - d->min));
+    if (!page_over && pg->graph == GR_CHORD && slot == 0u && !TSEL->p[P_CSRC] && *vp != CH_OFF && v < CH_DIA3)
+        v = CH_DIA3;                                    /* CHORD SHAPE: OFF is HARM's choice (the page would vanish) */
     *vp = (int16_t)v;
     if (dual_page(pg))
         ui.force = 1;                               /* the two-group cards have no rolling digits: redraw them */
@@ -1633,6 +1634,9 @@ static void seq_entry(uint32_t pressed)
         note = kb_map(t, k);
         if (note == KB_SILENT)
             continue;
+        n = chord_make(t, note, ch, &r, &mask);        /* (CHRD OFF, a kit: the note alone; MONO: the root) */
+        if (!n)                                        /* a chord from HARMONY with none yet: nothing sounds, nothing */
+            continue;                                  /* is written (ch is not filled) */
         if (!ui.entry_open) {
             ui.entry_open = 1;
             follow_hold();                                /* (1.6, #242) */
@@ -1641,7 +1645,6 @@ static void seq_entry(uint32_t pressed)
                 st->time = ST_NOTE;
             }
         }
-        n = chord_make(t, note, ch, &r, &mask);        /* (CHRD OFF, a kit: the note alone; MONO: the root) */
         if (add)
             step_toggle(t, st, ch, n);
         else if (t->p[P_VOICE] && !ENGINES[t->engine]->oneshot) {   /* (drums: hits stack as a chord) */
@@ -1756,6 +1759,206 @@ static void fx_assign(int32_t s);
 static void fx_default(void);
 static int layer_play(void);
 static int layer_set_open(void);
+/* A change of the chord list keeps the sounding chord and the place in it: the bar count is anchored again (the total
+ * length changed, so the old bar number would land elsewhere). Both run with interrupts off. */
+static uint32_t harmony_chord_begin(uint32_t idx)
+{
+    uint32_t i, bar = 0;
+    for (i = 0; i < idx; i++)
+        bar += 1u << hdur_get(i);
+    return bar;
+}
+static void harmony_reanchor(uint32_t idx, uint32_t off)
+{
+    uint32_t d = 1u << hdur_get(idx);
+    harmony_bar = harmony_chord_begin(idx) + (off < d ? off : d - 1u);
+    harmony_base_bar = (HARM_BAR() - harmony_bar) & 0xFFFFu;
+}
+/* A new chord at the end: a copy of the last one, one bar long. */
+static int harmony_chord_add(void)
+{
+    uint32_t n = hcount(), at, off;
+    if (n >= HARM_MAX)
+        return 0;
+    fm1_irq_off();
+    at = harmony_chord_at(harmony_bar);
+    off = harmony_bar % harmony_total() - harmony_chord_begin(at);
+    harmony_root[n] = harmony_root[n - 1u];
+    harmony_scale[n] = harmony_scale[n - 1u];
+    harmony_dur[n] = 0;
+    harmony_count = (uint8_t)(n + 1u);
+    harmony_reanchor(at, off);
+    fm1_irq_on();
+    return 1;
+}
+/* Delete chord i, the later ones move up. The only chord stays. A queued jump or hold extension belonged to the old
+ * numbering and is dropped. */
+static int harmony_chord_del(uint32_t i)
+{
+    uint32_t n = hcount(), at, off;
+    if (n <= 1u || i >= n)
+        return 0;
+    fm1_irq_off();
+    at = harmony_chord_at(harmony_bar);
+    off = harmony_bar % harmony_total() - harmony_chord_begin(at);
+    if (i < at)
+        at--;
+    else if (i == at) {                                 /* the sounding one goes: the next one starts */
+        off = 0;
+        if (at == n - 1u)
+            at = 0;
+    }
+    for (; i + 1u < n; i++) {
+        harmony_root[i] = harmony_root[i + 1u];
+        harmony_scale[i] = harmony_scale[i + 1u];
+        harmony_dur[i] = harmony_dur[i + 1u];
+    }
+    harmony_root[n - 1u] = harmony_scale[n - 1u] = harmony_dur[n - 1u] = 0;
+    harmony_count = (uint8_t)(n - 1u);
+    harmony_reanchor(at, off);
+#if CARAVEL_ACTION_BANKS
+    harmony_command = harmony_pending = H_NONE;
+    harmony_extra = harmony_rep = 0;
+#endif
+    fm1_irq_on();
+    return 1;
+}
+/* PROGRESSION is on the screen (PLAY keeps its last BUILD page while another area is shown) */
+static int harm_prog_open(void)
+{
+    if (ui.menu || ui.confirm || ui.layer || name_on() || ui.uboot || ui.home || !harmony_edit_dur || cur_page()->graph != GR_HARMONY)
+        return 0;
+#if CARAVEL_UX_LAYERS && UXL_BUILD_PAGE_SETS
+    if (uxl.play && (uxl.area != UXL_HARM || uxl_group_now() != UXL_EXTRA_HARM + 5u))
+        return 0;
+#endif
+    return 1;
+}
+static void harm_prog_turn(uint32_t slot, int32_t steps)
+{
+    uint32_t n = hcount(), pos = harm_prog_pos(), last = n < HARM_MAX ? n : n - 1u;
+    ui.force = 1;
+    if (slot == 0u) {
+        harmony_pos = (uint8_t)clamp((int32_t)pos + steps, 0, (int32_t)last);
+        harmony_del = 0;
+        return;
+    }
+    harmony_pos = (uint8_t)pos;
+    if (pos >= n) {                                     /* the free place: only K4 acts, to the right */
+        if (slot == 3u && steps > 0 && harmony_chord_add())
+            ui_message("CHORD ADDED");
+        return;
+    }
+    if (slot == 1u) {                                   /* KEY: along the global scale; an own scale: any note */
+        hroot_set(pos, hscale_get(pos) ? (uint8_t)((((int32_t)hroot_get(pos) + steps) % 12 + 12) % 12)
+                                       : (uint8_t)harmony_root_step(hroot_get(pos), steps));
+        harmony_del = 0;
+    } else if (slot == 2u) {
+        int32_t sc = clamp((int32_t)hscale_get(pos) + steps, 0, (int32_t)(sizeof N_SCALE / sizeof N_SCALE[0]) - 1);
+        if (sc != (int32_t)hscale_get(pos)) {           /* (at either end nothing is rewritten) */
+            hroot_set(pos, (uint8_t)harmony_root_in(harmony_slot_abs(pos), hroot_get(pos)));   /* keep what is shown */
+            hscale_set(pos, (uint8_t)sc);
+        }
+        harmony_del = 0;
+    } else if (slot == 3u) {
+        if (harmony_del) {
+            if (steps > 0)
+                harmony_del = 0;
+        } else {
+            int32_t d = (int32_t)hdur_get(pos) + steps;
+            if (d < 0 && n > 1u)
+                harmony_del = 1;
+            else
+                hdur_set(pos, (uint8_t)clamp(d, 0, 3));
+        }
+    }
+}
+/* ---- chord recognition: SEL held on PROGRESSION, play the chord on the keys or over MIDI ---- */
+static uint32_t harm_learn_panel;                       /* the panel keys read and still down */
+static uint8_t harm_learn_seen;
+/* the played chord as ROOT + SCALE of the chord in focus (on the free place: a new one). SCALE stays KEY where the key
+ * already gives this chord and holds every note played. */
+static void harm_learn_apply(uint32_t pcs, uint32_t bass)
+{
+#if !FELUCCA_FM4
+    static const uint8_t TRIAD[3] = {0x91u, 0x89u, 0x49u};   /* XK_MAJ MIN DIM; no scale gives aug, sus or a bare fifth */
+    uint32_t root, kind, rel, scale, key, pos;
+    uint16_t key_rel;
+    ui.force = 1;
+    harm_learn_bad = 1;
+    if (!ext_recognise(pcs, bass, &root, &kind) || kind > XK_DIM)
+        return;
+    harm_learn_bad = 0;
+    rel = ext_relative(pcs, root);
+    scale = kind == XK_MAJ ? (rel & 0x400u ? 4u : 1u)                              /* MIX : MAJ */
+          : kind == XK_MIN ? (rel & 0x800u ? 7u : (rel & 0x600u) == 0x200u ? 3u : 2u)  /* HARM, DOR : MIN */
+          : (rel & 0xE00u) == 0x200u ? 15u : 10u;                                   /* dim: DIMWH : LOC */
+    key = harmony_scale_abs();
+    if (!(pcs & ~key)) {
+        harmony_chord_desc(key, root, &key_rel);
+        if (key_rel == TRIAD[kind])
+            scale = 0;
+    }
+    pos = harm_prog_pos();
+    if (pos >= hcount() && !harmony_chord_add())
+        return;
+    hroot_set(pos, (uint8_t)root);
+    hscale_set(pos, (uint8_t)scale);
+    harmony_pos = (uint8_t)pos;
+    harmony_del = 0;
+#else
+    (void)pcs; (void)bass;
+#endif
+}
+/* keys: the panel keys pressed this pass (k: 0 = F3) */
+static void harm_learn_keys(uint32_t keys)
+{
+    uint32_t k, i, pcs = 0, bass = 128u, count = 0, acc[4];
+    uint8_t rev;
+    for (k = 0; k < 27u; k++) {
+        uint32_t bit = 1u << k;
+        if (keys & bit) {
+            fm1_irq_off(); harm_learn_note(53u + k, 1); fm1_irq_on();
+            harm_learn_panel |= bit;
+        }
+    }
+    fm1_irq_off();
+    rev = harm_learn_rev;
+    for (i = 0; i < 4u; i++)
+        acc[i] = harm_learn_acc[i];
+    for (k = 0; k < 27u; k++)                            /* let go: gone from the next chord, still part of this one */
+        if (((harm_learn_panel & ~fm1_in.notes) >> k) & 1u)
+            harm_learn_note(53u + k, 0);
+    fm1_irq_on();
+    harm_learn_panel &= fm1_in.notes;
+    if (rev == harm_learn_seen)
+        return;
+    harm_learn_seen = rev;
+    for (k = 0; k < 128u; k++)
+        if ((acc[k >> 5] >> (k & 31u)) & 1u) {
+            if (bass > 127u)
+                bass = k;
+            if (!((pcs >> (k % 12u)) & 1u))
+                count++;
+            pcs |= 1u << (k % 12u);
+        }
+    if (count >= 3u)
+        harm_learn_apply(pcs, bass);
+}
+/* DEL waits for OCT+ (OCT- cancels); both edges are taken before the octave and the page-set pin see them */
+static uint32_t harm_prog_oct(uint32_t pressed)
+{
+    uint32_t up = 1u << panel.btn[B_OCTUP], dn = 1u << panel.btn[B_OCTDN];
+    if (!harmony_del || !(pressed & (up | dn)) || !harm_prog_open())
+        return pressed;
+    if (pressed & up) {
+        if (harmony_chord_del(harm_prog_pos()))
+            ui_message("CHORD DELETED");
+    }
+    harmony_del = 0;
+    ui.force = 1;
+    return pressed & ~(up | dn);
+}
 static uint32_t oct_cancel_set_chord(uint32_t pressed);
 static int oct_chord_arming(uint32_t pressed);
 static uint32_t layer_oct(uint32_t pressed, uint32_t oct);
@@ -1802,7 +2005,7 @@ static int page_tap(uint32_t b)
         return 1;
     }
     if (b == B_SCL && !ui.home && cur_page()->fam == FAM_SCL) {
-        scl_page_turn(1); /* same physical button and SELECT share HARM-first sequence */
+        scl_page_turn(0); /* same physical button and SELECT share HARM-first sequence */
         return 1;
     }
     for (f = FAM_HOME + 1u; f < FAM_COUNT; f++)        /* (GLO SEQ SAVE ..: HOME is ui_input's, home_tap) */
@@ -1926,6 +2129,8 @@ static void ui_input(void)
     uint32_t pressed = fm1_input_edges(0), notes = fm1_input_note_edges(), now = fm1_ticks(), id, b, k;
     uint32_t home, rec, save;
     uint32_t oct;
+    if (link_setup_row && !harm_retrig_bits(TSEL))      /* (another track, another mode: this one has no RETRIG page) */
+        link_setup_row = 0, ui.force = 1;
     uint32_t lay, combo = 0, lytap, lkeys, glo, kq = 0;
     int32_t s, sel = 0, ks[4] = {0, 0, 0, 0};
     if (kb_oct_mask || kb_oct_edges) {
@@ -1964,6 +2169,7 @@ static void ui_input(void)
         fm1_irq_on();
         if (launched <= 4u) {
             pat_from_set(launched);
+            launch_springs();
             sync_reload = 1;             /* FULL may have replaced engines/patches; refresh the editor too */
             if (LAUNCH_STATE.live_full) {
                 mom.n = 0;              /* releasing a temporary edit must not restore the previous sound */
@@ -2000,6 +2206,7 @@ static void ui_input(void)
         return;                                         /* (before the buttons' timers: no tap or hold after it) */
     if (f2_input(pressed))                              /* FORMAT 2: the notice about an older version's data takes everything */
         return;
+    pressed = harm_prog_oct(pressed);
     pressed = oct_cancel_set_chord(pressed);
     const int set_chord = oct_chord_arming(pressed);    /* (before KEEP: the layer is not open yet) */
     if (mom.n && !mom_down()) {                         /* MOMENTARY: LFO let go (or the menu, a layer ..): back */
@@ -2055,6 +2262,7 @@ static void ui_input(void)
         pressed &= ~deferred;
     }
     layer_arm(pressed, now);
+    harm_learn_sync();
     if (ent_prev.valid && ui.ly && (pressed & layer_bits()) && (ent_prev.keys & fm1_in.notes) && fm1_ms - ent_prev.ms <= ENT_RACE_MS)
         entry_rollback();                               /* (a key just before the button: the button's combo, not a note) */
     if (((pressed >> panel.btn[B_REC]) & 1u) && ui.ly == LAYER_REC)
@@ -2107,6 +2315,8 @@ static void ui_input(void)
     if (lay)
         lkeys |= notes & ~fm1_in.notes;                 /* (tapped and let go already) */
     notes &= ~kb_layer;
+    if (harm_learn_mask)
+        lkeys |= notes;                                 /* PROGRESSION: those keys play and are read */
     if (lay) {                                          /* a layer's button held: keys, knobs and buttons are combos */
         combo |= (pressed & ~ly_bit(ui.ly) &            /* (REC + PLAY: PLAY plays and REC let go soon is still */
                   ~(ui.ly == LAYER_REC ? 1u << panel.btn[B_PLAY] : 0u)) != 0u;   /* a tap, it arms: as before) */
@@ -2136,8 +2346,16 @@ static void ui_input(void)
      * press into a layer combo; holding the button and then turning a knob or pressing a key still opens it. */
     if (ui.ly && (pressed & ly_bit(ui.ly)) && !fm1_in.notes && !lkeys && !(pressed & ~ly_bit(ui.ly)))
         combo = 0;
+    if (harm_learn_mask && harm_learn_rev != harm_learn_press)
+        combo = 1;                                      /* (a chord played, MIDI too: no tap) */
     lytap = layer_gesture(now, combo);
     layer_show();
+    if (harm_learn_mask) {                              /* PROGRESSION: SEL + keys play a chord, no key command */
+        harm_learn_keys(lkeys);
+        lkeys = 0;
+        if (harm_learn_end)
+            harm_learn_mask = 0;
+    }
     layer_keys(uxl_harm_keys(lkeys));
 #if CARAVEL_ACTION_BANKS
     action_dispatch(notes);
@@ -2240,9 +2458,16 @@ static void ui_input(void)
         return;
     }
 #if CARAVEL_UX_LAYERS
-    if (uxl.play && save == BT_HOLD) {
-        ui_message("UNDO: BUILD ONLY"); /* preserve existing hold meaning */
-    } else if (uxl.play && save == BT_TAP && !ui.confirm) {
+#if CARAVEL_UX_CAPTURE
+    if (save == BT_HOLD && undo_loop && cap_un[undo_loop - 1u]) {   /* SAVE held: the cleared loop first (PLAY and BUILD) */
+        if (!cap_post(CAP_OP_UNDO, undo_loop - 1u, 0u))
+            ui_message("CAPTURE BUSY");
+    } else
+#endif
+    if (uxl.play && save == BT_TAP && !ui.confirm) {
+#if UXL_LOOP_PAGE
+        uxl.loop = 0;
+#endif
 #if UXL_BUILD_PAGE_SETS
         play_project_save_only = 0;
         uxl_area_tap(UXL_SAVE);
@@ -2393,7 +2618,7 @@ static void ui_input(void)
         case B_OCTDN:
         case B_OCTUP: {
             uint32_t both = (1u << panel.btn[B_OCTDN]) | (1u << panel.btn[B_OCTUP]);
-            if (act_cols() || layer_set_open() || ui.ml.on
+            if (act_cols() || layer_set_open() || ui.ml.on || harm_learn_mask
 #if FELUCCA_HOME_PERF
                 || hp_oct_button(b)
 #endif
@@ -2519,6 +2744,14 @@ static void ui_input(void)
         uint64_t held;
         if ((s = panel_enc(EN_K1 + k)) == 0)
             continue;
+#if UXL_LOOP_PAGE
+        if (uxl_lp_here() && uxl_free()) {              /* the LOOP page's own four knobs */
+            if (fm1_in.buttons & (1u << panel.btn[B_LFO]))
+                ui.pg_down &= (uint16_t)~(1u << panel.btn[B_LFO]);
+            uxl_cap_knob(k, s);
+            continue;
+        }
+#endif
 #if FXA_SHM_PAGES
         /* No raw lock, edit or momentary side effect from ROUTE K4. */
         if(!UXL_PLAY&&!ui.home){

@@ -97,6 +97,8 @@ static void harmony_save(harmony_saved_t *s)
 {
     memcpy(s->root, harmony_root, sizeof s->root);
     memcpy(s->dur, harmony_dur, sizeof s->dur);
+    memcpy(s->scale, harmony_scale, sizeof s->scale);
+    s->count = harmony_count;
     memcpy(s->link_src, link_src, sizeof s->link_src);
     memcpy(s->link_retrig, link_retrig, sizeof s->link_retrig);
     memcpy(s->follow, harmony_follow, sizeof s->follow);
@@ -112,6 +114,9 @@ static void harmony_restore(const harmony_saved_t *s)
 {
     memcpy(harmony_root, s->root, sizeof s->root);
     memcpy(harmony_dur, s->dur, sizeof s->dur);
+    memcpy(harmony_scale, s->scale, sizeof s->scale);
+    harmony_count = s->count;
+    harmony_pos = harmony_del = 0;                      /* a waiting DEL belonged to the old project */
     memcpy(link_src, s->link_src, sizeof s->link_src);
     memcpy(link_retrig, s->link_retrig, sizeof s->link_retrig);
     memcpy(harmony_follow, s->follow, sizeof s->follow);
@@ -427,6 +432,9 @@ static void project_init_runtime(void)
     memset(motion_fx_owner, 0, sizeof motion_fx_owner);
     motion_fx_recording = 0;
     motion_base_valid = 0;
+#if CARAVEL_UX_CAPTURE
+    cap_forget();           /* the captured loops are music of the old project (interrupts are off) */
+#endif
     harmony_perf_clear();
     harmony_on = 0;
     harmony_key_mode = 1u;  /* fresh 1.0 project owns its global key */
@@ -437,6 +445,9 @@ static void project_init_runtime(void)
     harmony_base_bar = HARM_BAR();
     memset(harmony_root, 0, sizeof harmony_root);
     memset(harmony_dur, 0, sizeof harmony_dur);
+    memset(harmony_scale, 0, sizeof harmony_scale);
+    harmony_count = 0;
+    harmony_pos = harmony_del = 0;
     memset(link_src, 0, sizeof link_src);
     memset(link_retrig, 0, sizeof link_retrig);
     memset(harmony_follow, 0, sizeof harmony_follow); /* 1.0: new tracks start in NOTES */
@@ -640,7 +651,7 @@ static int project_restore_runtime(const project_t *input)
     proj_name_get(proj_name, (const uint8_t *)p->name);
     proj_cur = PROJ_NO_SLOT;                            /* (project_load: its slot) */
     pat_from_set(0);                                    /* (project_load: its slot; the header's letter) */
-    undo.trk = 0;                                       /* (ui.c) the undo copy belongs to the old project */
+    undo.trk = undo_loop = 0;                           /* (ui.c) the undo copies belong to the old project */
     undo_depth++;                                       /* and these loads take none */
     for(k=0;k<NTRK;k++)pat_sig[k]=~steps_sig(&trk[k]);
     undo_depth--;
@@ -773,6 +784,7 @@ static uint32_t project_pattern_queue(uint32_t slot)
 #endif
         project_sound_prepare(p);
     }
+    launch_stage(slot);
     LAUNCH_PATTERN.motion = p->motion;
     motion_fx_compact_off(&LAUNCH_PATTERN.motion, (1u << NTRK) - 1u);
     for (k = 0; k < NTRK; k++) {
@@ -908,6 +920,8 @@ static uint32_t autosave_sig(void)
     h = as_mix(h, &motion, sizeof motion);
     h = as_mix(h, harmony_root, sizeof harmony_root);    /* (round 7: FUN11 puts HARMONY / LINK in the project; the transient bar and SHIFT stay out) */
     h = as_mix(h, harmony_dur, sizeof harmony_dur);
+    h = as_mix(h, harmony_scale, sizeof harmony_scale);
+    h = as_mix(h, &harmony_count, sizeof harmony_count);
     h = as_mix(h, link_src, sizeof link_src);
     h = as_mix(h, link_retrig, sizeof link_retrig);
     h = as_mix(h, harmony_follow, sizeof harmony_follow);

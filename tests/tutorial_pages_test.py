@@ -76,7 +76,7 @@ class TutorialPagesTest(unittest.TestCase):
         for t in self.data["topics"]:
             if t["status"] == "ready":
                 seen |= set(re.findall(r"\]\(img/([^)\s]+\.png)\)", (TUT / t["md"]).read_text(encoding="utf-8")))
-        self.assertEqual(len(seen), 14)  # 1.x references 14 current one-*.png renderer screens
+        self.assertEqual(len(seen), 15)  # the one-*.png renderer screens the lessons use (2.1 added PROGRESSION)
         for name in sorted(seen):
             raw = (TUT / "img" / name).read_bytes()
             self.assertEqual((raw[:8], struct.unpack(">II", raw[16:24])), (b"\x89PNG\r\n\x1a\n", (240, 240)), name)
@@ -153,7 +153,7 @@ class TutorialPagesTest(unittest.TestCase):
             for name in tp.used_audio(self.data, ROOT):
                 self.assertTrue((site / "tutorials/audio" / name).is_file(), name)
             sem = (site / "tutorials/sem/index.html").read_text()
-            self.assertIn("SEM in Caravel 2.0", sem)
+            self.assertIn("SEM in Caravel 2.1", sem)
             self.assertIn("CUT", sem)
             self.assertNotIn('<audio controls preload=', sem)  # this 1.x lesson links no audio
             for slug in ("analog", "phys", "capture"):
@@ -176,7 +176,7 @@ class TutorialPagesTest(unittest.TestCase):
         # The 1.x release links its own source guide index and runtime;
         # the frozen Classic banner is not its tutorial entry point.
         self.assertIn("[Tutorials](docs/tutorials/README.md)", top)
-        self.assertIn("releases/tag/v2.0.0", top)
+        self.assertIn("releases/tag/v2.1.0", top)
         self.assertIn("/caravel/emulator/", top)
         self.assertIn("/caravel/webapp/installer/", top)
         self.assertNotIn("/caravel/v1/webapp/", top)

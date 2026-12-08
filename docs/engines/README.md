@@ -14,4 +14,4 @@ from physical FM-1 acceptance.
 - [ENSEMBLE](ensemble-engine.md): strings, choir and dark texture with a built-in ensemble (Caravel 0.10.0).
 - [DRONE](../drone-engine.md) and its [cell modes](drone-cells.md): coupled generators, opt-in selective cells.
 
-Historical components omitted from the 1.0 profile: [DRUM-X](drum-x.md), [PHASE feedback](morph-and-feedback.md) and [LOFI](lofi-byte-float.md). Their source and attribution remain documented; they are not current engine choices.
+Engines of earlier versions are not part of Caravel; their origin and licences are in [CREDITS.md](../../CREDITS.md).

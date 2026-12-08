@@ -3,7 +3,7 @@
 # Installing Caravel
 
 
-> **Caravel 1.0 candidate:** start fresh with FORMAT 2. Back up before updating using the old matching firmware/tool; pre-1.0 backups are not imported into 1.0. Keep the old firmware and backup for a return. [Current formats, controls, limits and device checklist](release-100.md). Historical recovery observations below keep their original version scope. UC25HQ80 is recognized but not tested on a real unit by this project; m-bootloader remains an external, documented tool, not integrated firmware.
+> **Before updating:** back up with the firmware and tool that read your FM-1 now, and keep both. Backups from before 1.0 are not imported. UC25HQ80 is recognized but not tested on a real unit by this project; m-bootloader is an external tool, not part of the firmware.
 
 **Connection or update problem?** See the [Troubleshooting & FAQ](faq.md), including
 [USB detection](faq.md#usb-device-not-recognized), [stock-return error -5](faq.md#stock-return-error--5)
@@ -26,8 +26,8 @@ still pending: read the notes below first.
   [Switching to another firmware](faq.md#switching-to-another-firmware-firmware-hub).
 - Hardware acceptance on a real FM-1 is pending; host tests and the emulator are not hardware measurements.
 - The web installer shows these warnings on its page and, for the way back to V15, saves a complete backup first. The command-line
-  installer prints a short notice, asks for confirmation (unless `--yes`) and makes **no** backup: save your projects and settings
-  yourself before you use it.
+  installer saves and verifies a complete backup before it updates a running Caravel, prints a short notice and asks for
+  confirmation (unless `--yes`). Keep a backup of your own too.
 
 ## Which release
 
@@ -39,7 +39,7 @@ one the web installer offers.
 Check the download against `SHA256SUMS` of the same release before installing:
 
 ```
-shasum -a 256 caravel-0.1.0.fwsc        # compare with the line in SHA256SUMS (macOS; sha256sum on Linux)
+shasum -a 256 caravel-2.1.0.fwsc        # compare with the line in SHA256SUMS (macOS; sha256sum on Linux)
 ```
 
 ## Web installer
@@ -104,21 +104,22 @@ cd caravel
 pip3 install mido python-rtmidi
 ```
 
-Download the package of the release you want next to it and install it:
+Download the package **and its `release-build.json`** into the same folder, then install it:
 
 ```
-curl -LO https://github.com/bonszaimusic/caravel/releases/download/v0.1.0/caravel-0.1.0.fwsc
-python3 tools/fm1_install.py caravel-0.1.0.fwsc
+curl -LO https://github.com/bonszaimusic/caravel/releases/download/v2.1.0/caravel-2.1.0.fwsc
+curl -LO https://github.com/bonszaimusic/caravel/releases/download/v2.1.0/release-build.json
+python3 tools/fm1_install.py caravel-2.1.0.fwsc --target-generation 2
 ```
 
-(Replace `0.1.0` in both places with the version you want.) Without a clone, `tools/fm1_install.py` alone is enough; it needs only the
-two Python packages.
+(For another release, replace the version in all places.) Run it from the clone: the installer uses other files in `tools/`.
 
 | Command | What it does |
 | --- | --- |
-| `python3 tools/fm1_install.py PACKAGE.fwsc` | installs the package, asks for confirmation |
+| `python3 tools/fm1_install.py PACKAGE.fwsc --target-generation 2` | installs a Caravel 1.x or 2.x package, saves a backup first, asks for confirmation |
 | `python3 tools/fm1_install.py --info` | prints the identity of the connected FM-1 |
-| `python3 tools/fm1_install.py FM-1.fwsc` | the official V15 file from M-VAVE: back to the stock firmware |
+| `python3 tools/fm1_install.py FM-1.fwsc --target-generation stock` | the official V15 file from M-VAVE: back to the stock firmware |
+| `--backup-dir FOLDER` | where the backup before the update is saved |
 | `--port NAME` | uses the MIDI port whose name contains NAME |
 | `--yes` | does not ask for confirmation |
 | `--force` | installs a package without the update loader's marker (normally not needed) |
@@ -138,17 +139,3 @@ python3 web/make_site.py build/caravel.fwsc dev /tmp/caravel-site
 cd /tmp/caravel-site && python3 -m http.server 8000
 # open http://localhost:8000/webapp/installer/
 ```
-
-## 0.6.0 profile and upgrade
-
-The public 0.6.0 package contains HALL/STASIS and omits ROOM, SPRING and the
-SLICE engine. The SLICER track effect remains. Back up first; incompatible
-projects offer CANCEL / TEST, preserve their original slots and can be saved as
-a separate copy. See [the STASIS tutorial](tutorials/home-and-stasis.md).
-
-Versioned builds use the fixed FM-1_999 identity prepared in 0.3.4; existing
-published releases retain their original packages and identities. HPM1 performance
-projects need matching backup tools. Preserve a pre-upgrade backup for downgrades.
-The loader marker remains unchanged. Test the final version label and USB identity
-before publication; D3 hardware acceptance does not automatically certify every
-version-labelled rebuild.

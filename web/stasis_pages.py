@@ -108,7 +108,7 @@ def markdown_sections(text):
     return title,"".join(intro),[(h,"".join(b)) for h,b in sections]
 def morph_page(look,ship,root=ROOT,version="0.9.0"):
     title,intro,sections=markdown_sections((root/MORPH_MD).read_text(encoding="utf-8"))
-    body=f'<div class="actions"><a href="../">All tutorials</a><a href="https://github.com/bonszaimusic/caravel/blob/main/docs/morph-journey.md">Reference: MORPH JOURNEY</a><a href="../../emulator/">Try the emulator</a></div>'
+    body=f'<div class="actions"><a href="../">All tutorials</a><a href="https://github.com/bonszaimusic/caravel/blob/v2.0.0/docs/morph-journey.md">Reference: MORPH JOURNEY</a><a href="../../emulator/">Try the emulator</a></div>'
     body+=f'<div class="lead">{intro}</div>'
     for i,(heading,html_body) in enumerate(sections,1):
         body+=f'<section class="chapter" id="step-{i}"><h2>{inline(heading)}</h2>{html_body}</section>'

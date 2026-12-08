@@ -205,6 +205,7 @@ static void stp_rest(track_t *t, uint32_t i) { t->step[i] = (step_t){{0}, 0, ST_
 
 static void harm(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, uint32_t dur)
 {
+    harmony_count = 4;                              /* this case uses four chords */
     hroot_set(0, (uint8_t)r0); hroot_set(1, (uint8_t)r1); hroot_set(2, (uint8_t)r2); hroot_set(3, (uint8_t)r3);
     hdur_set(0, (uint8_t)dur); hdur_set(1, (uint8_t)dur); hdur_set(2, (uint8_t)dur); hdur_set(3, (uint8_t)dur);
     harmony_on = 1;

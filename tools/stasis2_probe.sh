@@ -135,10 +135,10 @@ cc $CFLAGS $UI_FLAGS -DCARAVEL_UX_CAPTURE=1 -DCARAVEL_STASIS_SCOPE_V6=1 \
 build/stasis-v5/build-fx-orbit-v7
 if test "$continuity_failed" -ne 0; then
   if test "${STASIS2_A4_KNOWN_LIMIT:-0}" = 1; then
-    # Release 1.2.0: the HQ HOLD to LIVE seam is a documented known limit (docs/release-120.md); the join that closes
+    # Release 1.2.0: the HQ HOLD to LIVE seam is a documented known limit; the join that closes
     # it is the build flag CARAVEL_STASIS_SOURCE_JOIN_EXPERIMENT (tools/stasis2_join_ab.sh). Every other step above
     # already ran with set -e, so only A4 can reach this point. Unset the variable to make A4 fail the suite again.
-    echo 'STASIS2 A4 PCM discontinuity: KNOWN LIMIT (docs/release-120.md); all other probe steps passed' >&2
+    echo 'STASIS2 A4 PCM discontinuity: KNOWN LIMIT (since 1.2.0); all other probe steps passed' >&2
   else
     echo 'STASIS2 host probe suite FAILED: A4 PCM discontinuity (A5 and FORMAT-2 were still exercised)' >&2
     exit 1

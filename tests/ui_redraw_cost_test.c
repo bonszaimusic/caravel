@@ -6,6 +6,8 @@
  *   settled    150 ms of idle, 1.5 s after the last input: nothing is sent (no per-frame repaint)
  *   preset     PRESETS in PLAY loads the sound at once (no SAFE PREVIEW confirmation: uxl.pv stays 0)
  *   stale      a message line (HOLD [..] QUICK) is gone from the screen two frames after it expired, in every BUILD area
+ *   band       playing alone repaints nothing; a note just played runs the note band
+ *   gaps       a full redraw of the PLAY mixer fills nothing black straight onto the panel (it flashed across the page strip)
  *   flash      no pixel is sent twice with different content within 20 ms (a page strip or footer that is wiped by a body and repainted
  *              by a second blit flickers: PLAY pages that show a BUILD body, #107 third video), slicer on and off, K turned
  * Usage: ui_redraw_cost (run from the checkout root) */
@@ -16,6 +18,7 @@ static void od_blit(int x, int y, int r0, int w, int h);
 #define GFX_HOOK_BLIT(x, y, r) od_blit(x, y, r, cv_w, cv_h)
 #define GFX_HOOK_BEGIN() ((void)0)
 #define GFX_HOOK_PIXELS(n) ((void)0)
+#define WEB_LCD_TRACE 1
 #include "matrix_fixture.h"
 
 static uint16_t od_val[240 * 240];
@@ -145,6 +148,30 @@ int main(void)
         for (unsigned i = 0; i < 28u * 240u; i++) wrong_rows += rest[i] != web_screen()[i];
         CHECK(wrong_rows == 0, "tremor: %u header pixels stay out of place after the limiter rested", wrong_rows);
         { uint32_t p0 = web_screen_pixels(); steps(150); CHECK(web_screen_pixels() - p0 <= 57600u, "tremor: %u pixels sent in 150 ms at rest", (unsigned)(web_screen_pixels() - p0)); }
+    }
+    {   /* playing with an empty note band: a PLAY page is not sent again and again (device 2026-12-07: GLO mixer flickered at 16 full screens a second) */
+        uint32_t p0, n;
+        song.sel = 1; TSEL->p[P_SLCR] = 0; song.sel = 0;
+        press(B_HOME, 40); uxl.play = 1; ui.force = 1; steps(300);
+        press(B_GLO, 30); press(B_PLAY, 30); steps(1500);
+        CHECK(song.playing, "band: the transport does not run");
+        p0 = web_screen_pixels(); steps(2000); n = web_screen_pixels() - p0;
+        CHECK(n <= 3u * 57600u, "band: %u pixels sent in 2 s of playing with nothing to show", (unsigned)n);
+        web_keys(1u << 7); steps(60); web_keys(0); steps(200);
+        p0 = web_screen_pixels(); steps(500); n = web_screen_pixels() - p0;
+        CHECK(n >= 3u * 57600u, "band: it stands although a note was just played (%u pixels in 500 ms)", (unsigned)n);
+        press(B_PLAY, 30);
+    }
+    {   /* the mixer is a BUILD body inside PLAY: its full redraw must not black out rows before blitting them (device 2026-12-07) */
+        unsigned fills = 0;
+        press(B_HOME, 40); uxl.play = 1; ui.force = 1; steps(300);
+        press(B_GLO, 30); steps(600);
+        for (unsigned i = 0; i < 6u && strcmp(cur_page()->title, "MIXER"); i++) { web_enc(EN_SELECT, 1); steps(600); }
+        CHECK(!strcmp(cur_page()->title, "MIXER") && uxl.play, "gaps: no PLAY mixer (%s)", cur_page()->title);
+        web_trace_n = 0; ui.force = 1; steps(20);
+        for (unsigned i = 0; i < web_trace_n && i < 4096u; i++)
+            fills += !web_trace[i][5] && web_trace[i][1] + web_trace[i][3] > 28u;
+        CHECK(web_trace_n && !fills, "gaps: %u black fills under the PLAY mixer on a full redraw", fills);
     }
     printf("ui redraw cost: %s\n", bad ? "FAILED" : "ok");
     return bad ? 1 : 0;

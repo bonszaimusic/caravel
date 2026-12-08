@@ -85,6 +85,17 @@ static int i3_quiet(void) {
     return 1;
 }
 static uint32_t gate_set(uint8_t g[NTRK][128]) { uint32_t n = 0; memset(g, 0, NTRK * 128); for (uint32_t t = 0; t < NTRK; t++) for (uint32_t v = 0; v < NVOICE; v++) if (trk[t].v[v].active && trk[t].v[v].gate) { g[t][trk[t].v[v].note & 127u] = 1; n++; } return n; }
+/* RETRIG SCALE strikes a held MIDI note again in the source's new key: its owner then holds the new notes, and those are
+ * what the NoteOff has to end. Tracks without that bit keep the notes of the NoteOn. */
+static void i3_retrig(void) {
+    for (uint32_t m = 0; m < MCHORD_N; m++) {
+        const mchord_t *o = &mchord[m];
+        if (!o->id || !o->n || o->n > CHORD_MAX) continue;
+        uint32_t c = o->ch & 15u, n = o->src & 127u, t = o->id - 1u;
+        if (t >= NTRK || !(link_retrig[t] & 2u) || !mheld[c][n] || i3s[c][n].epoch != i3_epoch || i3s[c][n].trk != t) continue;
+        i3s[c][n].n = o->n; memcpy(i3s[c][n].note, o->note, o->n);
+    }
+}
 static void i3_midi_on(uint32_t c, uint32_t n, uint32_t vel) {
     static uint8_t b[NTRK][128], a[NTRK][128];
     int q = i3_quiet() && !mheld[c][n];
@@ -102,6 +113,7 @@ static void i3_midi_on(uint32_t c, uint32_t n, uint32_t vel) {
 }
 static void i3_midi_off(uint32_t c, uint32_t n) {
     static uint8_t b[NTRK][128], a[NTRK][128];
+    i3_retrig();
     int q = i3s[c][n].epoch == i3_epoch && i3_quiet();
     uint32_t tt = i3s[c][n].trk, k = i3s[c][n].n; uint8_t nn[CHORD_MAX]; memcpy(nn, i3s[c][n].note, sizeof nn);
     i3s[c][n].epoch = 0;
@@ -361,6 +373,7 @@ int main(int argc, char **argv){
     }
     if (prof == 1) { song.g[G_BPM] = 240; for (uint32_t i = 0; i < 4; i++) { hroot_set(i, rn(12)); hdur_set(i, 0); trk[i].p[P_LATCH] = 1 + rn(2); link_retrig[i] = 1 + rn(3); } trk[0].p[P_SCALE] = 1; transport_req = 1; }
     for (step_no = 0; step_no < iters; step_no++) {
+        i3_retrig();                                  /* (what the last step struck again) */
         if (prof == 4 && rn(4) == 0) live_gesture();
         for (uint32_t r = 1 + rn(3); r; r--) {
             switch (rn(prof >= 2 ? 14 : 10)) {

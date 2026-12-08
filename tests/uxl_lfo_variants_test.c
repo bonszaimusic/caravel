@@ -488,8 +488,8 @@ static void space_kb_draft(const char *dir)
         cv_begin(240,120,T_BG);cv_bg=T_BG;cv_oy=-0;uxl_y0=0;
         /* re-use the page strips: draw page, then the row */
         uxl_paint_any();
-        if(var==0){cv_rect(0,y-2,240,32,T_BG);uxl_pc_hold_kb(y,"FX",6,vb,bl,31,held,1,held?1:-1);}
-        else{cv_rect(0,y-2,240,32,T_BG);uxl_pc_hold_kb(y,"FX",6,vb,bl,31,held,1,held?1:-1);}
+        if(var==0){cv_rect(0,y-2,240,32,T_BG);uxl_pc_hold_kb(y,"FX",6,vb,held,1,held?1:-1);}
+        else{cv_rect(0,y-2,240,32,T_BG);uxl_pc_hold_kb(y,"FX",6,vb,held,1,held?1:-1);}
         cv_blit(0,0);
         cv_begin(240,120,T_BG);cv_bg=T_BG;cv_oy=-120;uxl_y0=120;uxl_paint_any();
         cv_oy=0;cv_blit(0,120);

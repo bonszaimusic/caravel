@@ -1153,7 +1153,13 @@ int main(void)
     uint32_t old_bars=perf_bars_q16;
     uint8_t old_playing=song.playing, old_cap_view=uxl.cap_view;
     song.playing=1u;uxl.cap_view=0u;
+    /* an empty note band stands: the clock alone repaints nothing */
+    cap_pub_t old_pub=cap_pub[cap_selected()];
+    memset(&cap_pub[cap_selected()],0,sizeof old_pub);
     perf_bars_q16=2047u;uint32_t cs0=uxl_cap_sig();
+    perf_bars_q16=8192u;assert(uxl_cap_sig()==cs0);
+    cap_pub[cap_selected()].w0=1u;               /* a take in the band: the beat runs it */
+    perf_bars_q16=2047u;cs0=uxl_cap_sig();
     perf_bars_q16=2048u;assert(uxl_cap_sig()==cs0);
     perf_bars_q16=8192u;assert(uxl_cap_sig()!=cs0);
     uxl.area=UXL_HARM;perf_bars_q16=2047u;cs0=uxl_cap_sig();
@@ -1162,6 +1168,7 @@ int main(void)
     perf_bars_q16=2047u;cs0=uxl_cap_sig();
     perf_bars_q16=2048u;assert(uxl_cap_sig()!=cs0);
     uxl.cap_view=old_cap_view;
+    cap_pub[cap_selected()]=old_pub;
     song.playing=old_playing;perf_bars_q16=old_bars;
 #endif
     puts("STASIS2 PLAY repaint signature: raw source growth ignored, status and clock retained");

@@ -346,8 +346,8 @@ static void uxl_b_map(const uxl_chorus_view_t *v,unsigned page)
     cv_rect(0,UXL_B_MAP_END,240,1,T_LINE);
 }
 static void uxl_pc_hold_kb(int y,const char *hold2,int nw,const char *const verb[],
-    const uint8_t black[],int kw,int held,int blink_on,int pressed);   /* ui_play_cols.h */
-/* PLAY SENDS while the reverb is STASIS: the HOLD FX keyboard (B C D E F G; FRZ NEW REL on B C D) sits between the map and the
+    int held,int blink_on,int pressed);   /* ui_play_cols.h */
+/* PLAY SENDS while the reverb is STASIS: the HOLD FX keys (D E F G; FRZ NEW REL on D E F) sit between the map and the
  * gauges, which are 14 px shorter then. The caller sets the flag (uxl_sends_kb). */
 static uint8_t uxl_sends_kb;
 /* ---- design language C (ui_design_c.h) on SPACE: the minimap band stays; one panel y68..145, numbered handles on the values,
@@ -371,8 +371,8 @@ static void uxl_c_legend_v(unsigned k,const char *name,const char *turn,int glob
     int cx=36+(int)k*UXL_B_W;
     const char *s=uxl_short_name(hot==k&&turn&&*turn?turn:name);
     uint16_t c=hot==k?T_TEXT:uxl_dc_col(global);
-    if(text_w(&AF_M,s)>54)cv_text(cx-text_w(&AF_S,s)/2,155,&AF_S,s,c);
-    else uxl_b_text(cx,153,s,c);
+    if(text_w(&AF_M,s)>54)cv_text(cx-text_w(&AF_S,s)/2,153,&AF_S,s,c);
+    else uxl_b_text(cx,150,s,c);                       /* (capitals end 3 rows above the K tag: closer, every name read as underlined) */
     uxl_dc_ktag(cx,168,k,global,hot==k);
 }
 static void uxl_c_legend(unsigned k,const char *name,int global,unsigned hot){uxl_c_legend_v(k,name,0,global,hot);}
@@ -457,11 +457,10 @@ static void uxl_b_sends(const uxl_chorus_view_t *v,const uxl_sends_view_t *s)
     uxl_b_map(v,2);
 #if CARAVEL_STASIS2
     if(uxl_sends_kb){
-        static const char *const vb[6]={"FRZ","NEW","REL",0,0,0};
-        static const uint8_t bl[5]={0,1,1,0,1};
+        static const char *const vb[4]={"FRZ","NEW","REL",0};
         int held=(fm1_in.buttons&(1u<<panel.btn[B_FX]))!=0,pr=-1;
-        for(int i=0;i<3;i++)if(fm1_in.notes&(1u<<UXL_SV_KEY[i]))pr=i;
-        uxl_pc_hold_kb(68,"FX",6,vb,bl,31,held,(int)((fm1_ms/450u)&1u),pr);
+        for(int i=0;i<3;i++)if(fm1_in.notes&(1u<<UXL_SK_KEY[i]))pr=i;
+        uxl_pc_hold_kb(68,"FX",4,vb,held,(int)((fm1_ms/450u)&1u),pr);
         y0=112;y1=134;
         uxl_dc_panel(UXL_B_X0,100,UXL_B_X1+1-UXL_B_X0,46);
     }else

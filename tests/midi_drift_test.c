@@ -5,19 +5,17 @@
 #include "ui_harness.h"
 #include <math.h>
 
-/* arp_idx is deliberately reset by ARP SYNC at every bar. Count emitted steps
- * across those resets instead of mistaking its within-bar index for elapsed time. */
+/* arp_idx counts the steps the ARP has played (the note order goes on across bars). */
 static uint64_t drift_arp_steps[NTRK];
-static uint32_t drift_arp_prev[NTRK], drift_arp_bar, drift_observe;
+static uint32_t drift_arp_prev[NTRK], drift_observe;
 static void drift_observe_arp(void)
 {
     if (!drift_observe) return;
     for (uint32_t k = 0; k < NTRK; k++) {
         uint32_t idx = trk[k].arp_idx;
-        drift_arp_steps[k] += arp_bar_last != drift_arp_bar ? (uint64_t)idx + 1u : (uint32_t)(idx - drift_arp_prev[k]);
+        drift_arp_steps[k] += (uint32_t)(idx - drift_arp_prev[k]);
         drift_arp_prev[k] = idx;
     }
-    drift_arp_bar = arp_bar_last;
 }
 
 static void drift_packet(uint32_t source, uint32_t status, uint32_t ms)
@@ -58,7 +56,7 @@ static int drift_run(uint32_t source, uint32_t bpm, uint32_t jitter, uint32_t in
     int bad=0; drift_observe=0; drift_setup(source,bpm);
     memset(drift_arp_steps,0,sizeof drift_arp_steps);
     for(uint32_t k=0;k<NTRK;k++) drift_arp_prev[k]=trk[k].arp_idx;
-    drift_arp_bar=arp_bar_last; drift_observe=1;
+    drift_observe=1;
     uint32_t steps[NTRK]={0},prev[NTRK]={0};
     uint32_t pulses=bpm*20u*24u;
     for(uint32_t i=1;i<=pulses;i++) {
@@ -81,7 +79,7 @@ static int drift_run(uint32_t source, uint32_t bpm, uint32_t jitter, uint32_t in
         printf("source %u, %u BPM, jitter %u, interpolate %u, T%u: seq %.4f ms, ARP %.4f ms after 20 min\n",
                source,bpm,jitter,interpolate,k+1u,seq_ms,arp_ms);
         bad+=check("sequencer phase stays within 2 ms of counted wire pulses",fabs(seq_ms)<2.);
-        bad+=check("ARP phase stays within 2 ms across intentional bar sync",fabs(arp_ms)<2.);
+        bad+=check("ARP phase stays within 2 ms of counted wire pulses",fabs(arp_ms)<2.);
         bad+=check("polymetric lengths, rates and held ARP chords are retained",t->p[P_SLEN]==(int16_t[]){16,17,23,64}[k] && t->nheld==2u);
     }
     bad+=check("long-run transport has no manual or automatic resync",song.playing && midi_resync_notice!=RS_DONE && !midi_in_overflow);

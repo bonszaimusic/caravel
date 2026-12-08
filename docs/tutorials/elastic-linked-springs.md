@@ -3,7 +3,7 @@
 
 # ELASTIC: linked springs
 
-Caravel **2.0** · BUILD / PLAY controls.
+Caravel **2.1** · BUILD / PLAY controls.
 
 > **In 60 seconds** Set up one spring first. BUILD / SPRINGS holds coupling settings; PLAY / MOVE / ELASTIC performs them.
 
@@ -19,6 +19,6 @@ Hold HOME one second for BUILD. Browse the LFO family to SPRINGS. COUPLE, REFLEC
 
 ## 3. Perform in PLAY
 
-Return to PLAY and choose MOVE / ELASTIC. Hold LFO to use the displayed verbs. Releasing the action and returning to an unarmed target is a useful way to compare the motion against the original sound. A stored setup does not restart the exact physical spring trajectory after reboot.
+Return to PLAY and choose MOVE / ELASTIC. Hold LFO to use the displayed verbs. Releasing the action and returning to an unarmed target is a useful way to compare the motion against the original sound. A saved project brings the springs back; one with RETURN INF swings again, but not from the place it was at.
 
-[Ambient recipes](elastic-ambient-recipes.md) · [Save and compatibility](../release-100.md)
+[Ambient recipes](elastic-ambient-recipes.md)

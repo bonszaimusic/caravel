@@ -76,7 +76,7 @@ typedef struct {
 typedef union { uint32_t align; uint8_t raw[PROJ_STORE_SIZE]; } project_store_t;
 project_store_t proj_slot[4] __attribute__((section(".noinit")));
 typedef struct {
-    uint8_t root[4], dur[4], on, link_src[NTRK], link_retrig[NTRK], follow[NTRK];
+    uint8_t root[HARM_MAX], dur[HARM_MAX], scale[HARM_MAX], count, on, link_src[NTRK], link_retrig[NTRK], follow[NTRK];
     uint8_t key_mode, key_root, key_scale;
     uint8_t local_shape[NTRK]; /* remembered KEY chord shapes, four nibbles in wire */
     uint32_t bar, base;
@@ -160,11 +160,75 @@ static int proj_engines_ok(const project_t *q) {
 }
 static int f2_harmony_valid(const harmony_saved_t *h) {
     if(h->on>1u)return 0;
-    for(uint32_t t=0;t<NTRK;t++)if(h->root[t]>11u||h->dur[t]>3u||h->link_src[t]>4u||h->link_retrig[t]>3u||h->follow[t]>1u)return 0;
+    for(uint32_t t=0;t<NTRK;t++)if(h->link_src[t]>4u||h->link_retrig[t]>3u||h->follow[t]>1u)return 0;
+    if(h->count>HARM_MAX)return 0;
+    for(uint32_t i=0;i<HARM_MAX;i++)if(h->root[i]>11u||h->dur[i]>3u||h->scale[i]>15u)return 0;
     if(h->key_mode>1u)return 0;
     if(h->key_mode && (h->key_root>11u || h->key_scale>=sizeof SCALE_MASK/sizeof SCALE_MASK[0]))return 0;
     for(uint32_t i=0;i<NTRK;i++)if(h->local_shape[i]>CH_POW)return 0;
     return 1;
+}
+/* PROGRESSION extension (own scales, other than four chords). The record has one free byte, so it takes bit 7 of the
+ * step meta byte of track 1, steps 1..60: always 0 before, and a set bit makes older firmware refuse the record
+ * instead of playing it wrongly. Bits, low first: chord count (4, 0 = absent), eight scales (4 each), root (4) and
+ * length (2) of chords 5..8.
+ * Without the extension (the record is byte-identical to the old one): an untouched progression (every chord C, one
+ * bar, KEY) is HARM_DEFAULT chords, which sounds the same as the former four; any other one on KEY has four. */
+#define PROJ_HX_BITS 60u
+#define PROJ_HX_AT(np, i) (68u + (np) + 2u + (i) * PROJ_STEP_SIZE + 4u)
+static int f2_harmony_untouched(const harmony_saved_t *h)
+{
+    uint32_t i, v = 0;
+    for (i = 0; i < HARM_MAX; i++)
+        v |= (uint32_t)h->root[i] | h->dur[i] | h->scale[i];
+    return !v;
+}
+static void f2_harmony_ext_pack(uint8_t *b, const harmony_saved_t *h)
+{
+    uint32_t n = h->count ? h->count : HARM_DEFAULT, i, at = 0, own = 0, plain = (uint32_t)f2_harmony_untouched(h);
+    for (i = 0; i < n; i++)
+        own |= h->scale[i];
+    if (!own && n == (plain ? HARM_DEFAULT : 4u))
+        return;
+#define HX_PUT(v, w) do { for (uint32_t k = 0; k < (w); k++, at++) \
+        if (((uint32_t)(v) >> k) & 1u) b[PROJ_HX_AT(P_COUNT, at)] |= 128u; } while (0)
+    HX_PUT(n, 4u);
+    for (i = 0; i < HARM_MAX; i++)
+        HX_PUT(i < n ? h->scale[i] : 0u, 4u);
+    for (i = 4u; i < HARM_MAX; i++) {
+        HX_PUT(i < n ? h->root[i] : 0u, 4u);
+        HX_PUT(i < n ? h->dur[i] : 0u, 2u);
+    }
+#undef HX_PUT
+}
+static int f2_harmony_ext_unpack(harmony_saved_t *h, const uint8_t *b)
+{
+    uint32_t i, at = 0, n, any = 0;
+    for (i = 0; i < PROJ_HX_BITS; i++)
+        any |= b[PROJ_HX_AT(P_COUNT, i)] & 128u;
+    if (!any) {
+        h->count = (uint8_t)(f2_harmony_untouched(h) ? HARM_DEFAULT : 4u);
+        return 1;
+    }
+#define HX_GET(v, w) do { uint32_t x = 0; for (uint32_t k = 0; k < (w); k++, at++) \
+        x |= (uint32_t)(b[PROJ_HX_AT(P_COUNT, at)] >> 7) << k; (v) = x; } while (0)
+    HX_GET(n, 4u);
+    if (!n || n > HARM_MAX)
+        return 0;
+    h->count = (uint8_t)n;
+    for (i = 0; i < HARM_MAX; i++) {
+        HX_GET(h->scale[i], 4u);
+        if (i >= n && h->scale[i])
+            return 0;
+    }
+    for (i = 4u; i < HARM_MAX; i++) {
+        HX_GET(h->root[i], 4u);
+        HX_GET(h->dur[i], 2u);
+        if (i >= n && (h->root[i] || h->dur[i]))
+            return 0;
+    }
+#undef HX_GET
+    return f2_harmony_valid(h);
 }
 static void f2_harmony_pack(uint8_t *b,const harmony_saved_t *h) {
     memset(b,0,PROJ_HARMONY_SIZE);
@@ -295,6 +359,7 @@ static int proj_pack(project_store_t *out, const project_t *q)
     if(!fx_arch_wire_pack(b+pos,&b[67],arch))return 0;
 #endif
 #endif
+    f2_harmony_ext_pack(b, &proj_harmony);
     pos += PROJ_HARMONY_SIZE;
     memcpy(b + pos, &q->motion, sizeof q->motion);
 #if CARAVEL_STASIS2 && !FELUCCA_FM4
@@ -431,6 +496,7 @@ static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
                 s->note[j] = b[pos++] & 127u;
             }
             meta = b[pos++];
+            if (!t && i < PROJ_HX_BITS) meta &= 127u;      /* the PROGRESSION extension, read below */
             s->n = meta & 7u; s->time = (meta >> 3) & 3u; s->flags = (meta >> 5) & 3u;
             s->vel = b[pos] & 127u; meta |= (b[pos++] & 128u) << 1;      /* (RATCH bit 0 at bit 8 of meta) */
             s->probability = b[pos] & 127u; meta |= (b[pos++] & 128u) << 2;   /* (bit 1 at bit 9) */
@@ -439,7 +505,7 @@ static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
             step_set_nudge(s, (int32_t)(nd ^ 8u) - 8);
         }
     }
-    if(!f2_harmony_unpack(&h,hb))return 0;
+    if(!f2_harmony_unpack(&h,hb)||!f2_harmony_ext_unpack(&h,b))return 0;
     pos+=PROJ_HARMONY_SIZE;
     memcpy(&q->motion,b+pos,sizeof q->motion);
 #if CARAVEL_STASIS2 && !FELUCCA_FM4

@@ -3,7 +3,7 @@
 # Troubleshooting & FAQ
 
 
-> **Caravel 1.0 candidate:** start fresh with FORMAT 2. Back up before updating using the old matching firmware/tool; pre-1.0 backups are not imported into 1.0. Keep the old firmware and backup for a return. [Current formats, controls, limits and device checklist](release-100.md). Historical recovery observations below keep their original version scope. UC25HQ80 is recognized but not tested on a real unit by this project; m-bootloader remains an external, documented tool, not integrated firmware.
+> **Before updating:** back up with the firmware and tool that read your FM-1 now, and keep both. Backups from before 1.0 are not imported. UC25HQ80 is recognized but not tested on a real unit by this project; m-bootloader is an external tool, not part of the firmware.
 
 > **Switching to another firmware (for example through the Firmware Hub) needs Caravel 1.1.1 or later.** Caravel 1.0.0 and 1.1.0 ignore the Hub's update command. [What to do](#switching-to-another-firmware-firmware-hub).
 
@@ -28,14 +28,6 @@ USB or switch off during writing. Recovery can change or erase stored data.
 | Caravel's installer works, but another installer does not find the unit | [Changing firmware](#changing-firmware) |
 | The Firmware Hub says "the device stopped after 0 requests" or "the loader stopped after 0 requests", or the FM-1 screen is black after an install from the Hub | [Switching to another firmware (Firmware Hub)](#switching-to-another-firmware-firmware-hub) |
 | Return to official firmware stops with Update Failed -5 | [Stock return error -5](#stock-return-error--5) |
-| After going back to 0.7.x a project says `PERF PROJECT INVALID` | [Projects saved by 0.8.0](#projects-saved-by-080) |
-| After going back to 0.8.0 a project slot is empty | [Projects saved by 0.9.0](#projects-saved-by-090) |
-| After going back to 0.9.0 a project slot that uses ENSEMB is empty | [Projects that use ENSEMBLE](#projects-that-use-ensemble) |
-| A Pair with SPRD above 0 on a member: what happens (0.11.0 and before) | [Pair Morph and SPRD](#pair-morph-and-sprd) |
-| After going back to 0.10.x a project with a stereo ENSEMBLE pad plays mono | [Stereo ENSEMBLE pads in older firmware](#stereo-ensemble-pads-in-older-firmware) |
-| A project saved by 0.13.0 does not load after going back to 0.12.0, or an earlier copy of `caravel_backup.py` says `Invalid HPM1 capsule` on a 0.13.0 device | [Things to know in 0.13.0](#things-to-know-in-0130) |
-| PIANO or FLUTE sound different after updating to 0.13.0 | [Things to know in 0.13.0](#things-to-know-in-0130) |
-| On 0.9.0 the journey stops at one slot, or `caravel_backup.py` says `Invalid HPM1 capsule` | [Two known problems in 0.9.0](#two-known-problems-in-090) |
 | You need to understand OCT-/OCT+, M-Flasher or m-bootloader | [Recovery tools](#recovery-tools) |
 
 ## USB device not recognized
@@ -173,65 +165,6 @@ does not. If UBOOT does not appear, do not repeatedly force firmware writes.
 Holding both octave buttons **during power-on** opens Caravel's hardware
 calibration instead. The running-firmware shortcut cannot help if Caravel never
 reaches its main loop. A blank screen alone does not confirm UBOOT or a permanent failure.
-
-## Things to know in 0.13.0
-
-**Projects saved by 0.13.0 do not load on 0.12.0 and earlier.** *Cause:* every project you save with 0.13.0 carries an HPM1 **version 5** HOME capsule (it holds the ELASTIC settings, nine bytes per track), whether or not you use ELASTIC. 0.12.0 reads HPM1 versions 1 to 3 only and does not accept version 5: in a host test it boots normally, the HOME project slot looks empty, and a USB write of the capsule is refused. *What to do:* make a backup before you update and keep it. Updating to 0.13.0 is safe, and 0.13.0 reads the projects of 0.7.1 to 0.12.0; going back is not safe for projects saved by 0.13.0, and reinstalling older firmware does not turn them back into an older format.
-
-**`caravel_backup.py` stops with `Invalid HPM1 capsule`.** *Symptom:* an earlier copy of the command-line backup tool stops while reading a device that holds projects saved by 0.13.0 (HPM1 version 5) and writes no backup, the same kind of problem as in 0.9.0. *Cause:* those copies accept HPM1 versions 1 to 3 only. *What to do:* use `tools/caravel_backup.py` of 0.13.0 (or later): it saves and restores HPM1 capsule versions 4 and 5 byte for byte without interpreting the capsule; that is tested on the host, not on a device. The backup of the web installer and editor checks sizes only, not the capsule version, and has not been tried on a device that holds version 5 projects.
-
-**PIANO and FLUTE sound different in some registers.** *Cause:* 0.13.0 ships a smaller factory sample set: PIANO uses three recordings (before: five), FLUTE two (before: three). Each recording covers a wider key range and is transposed further, so the timbre changes in some registers, and a one-shot that is transposed upwards can end earlier. Projects that play SAMPLE PIANO or FLUTE, or GRAIN or SLICE from PIANO, sound a little different. The PIANO HD user sample keeps all five zones. *What to do:* nothing is broken; this is a documented change of the factory set.
-
-## Two known problems in 0.9.0
-
-Both are fixed in **0.10.0**. Updating to 0.10.0 is the simple way out: it reads every 0.9.0 project (the project format did not change), so no going back is needed. Make a backup first, as before.
-
-**The journey stops at a slot.** *Symptom:* on 0.9.0 a journey reaches one slot (the screen says `SNAP REACHED`), then stops, for example at S3 while S4 looks empty. *Cause:* a following slot holds something a recall refuses (a leftover or migrated slot, or one saved under another engine), and 0.9.0 ended the journey there instead of skipping it. *Workaround on 0.9.0:* save a real snapshot into that slot (or into every slot after the last one you use), then press PLAY again. 0.10.0 skips such slots, and PLAY names the reason (`SNAP: TARGET CHANGED` or `NEED 2 SNAPS`) when fewer than two slots are playable.
-
-**`caravel_backup.py` stops with `Invalid HPM1 capsule`.** *Symptom:* the command-line backup tool of 0.9.0 and earlier stops while reading a device that holds projects saved by 0.9.0 (project format 3) and writes no backup. *Cause:* the tool only knew project formats 1 and 2. *Workaround:* use the backup of the web installer, which does not check the format, or take `tools/caravel_backup.py` from 0.10.0 (or from the current `main`), which accepts format 3.
-
-## Pair Morph and SPRD
-
-**Symptom:** in 0.10.x and earlier, switching a Pair on (K2 right on the Pair page) shows `SPREAD OFF`, or a running Pair switches itself off when you raise SPRD (EDIT, MORE page).
-
-Until 0.10.1 a Pair member had to have **SPRD 0**: the voice SPREAD (SPRD above 0 on a POLY or UNISON part) had no path through a Pair. **Since 0.11.0 any member may have SPRD above 0** and a Pair never says `SPREAD OFF` for it: the morph
-weight scales the member's sum and its side signal, and the Pair's level and pan apply. An ENSEMBLE member's width (its own stereo image) and another engine's voice SPREAD (its voices alternating left and right) both work this way; a member
-in MONO or LEGATO has no side, as outside a Pair. Most factory ENSEMBLE pads load with a width (SPRD 96 to 127). Tested on the host with the Pair, all 225 ordered engine pairs with SPRD 100 on both members, and the Pair's snapshots;
-not on a device. On 0.10.x, set SPRD to 0 on both members to switch a Pair on.
-
-## Stereo ENSEMBLE pads in older firmware
-
-**Symptom:** after going back to 0.10.x, an ENSEMBLE pad from a project (or a user preset) that was stereo in 0.11.0 plays mono.
-
-0.10.x reads the project and the pad's SPRD (it is shown on the MORE page) but ignores it for the ENSEMBLE engine; the sound is the mono ensemble. Nothing is lost: 0.11.0 plays the stored width again. Tested with real flash
-images on the host (0.10.1 code reading a project saved with a stereo pad). On any other engine a SPRD above 0 is the voice SPREAD in every version.
-
-## Projects that use ENSEMBLE
-
-**Symptom:** after going back to 0.9.0, a project slot (A to D, or RESTORE LAST) in which a track uses the ENSEMBLE engine (ENSEMB) shows as empty.
-
-0.9.0 does not know engine 17. The slot looks empty there; nothing is deleted and 0.10.0 reads it again, but **saving over that slot in 0.9.0 replaces it**. Make a backup before
-updating (the installer's backup, or `tools/caravel_backup.py save`). Projects without ENSEMB are not affected (the project format did not change). Tested with real flash images on the host; versions
-before 0.9.0 were not tested.
-
-## Projects saved by 0.9.0
-
-**Symptom:** after going back to 0.8.0, a project slot (A to D, or RESTORE LAST) that you saved with 0.9.0 shows as empty.
-
-0.9.0 saves performance projects in a new format (3: sixteen snapshot sets and the per-track settings). 0.8.0 does not read it, so the slot looks empty
-there. Nothing is deleted and 0.9.0 reads it again, but **saving over that slot in 0.8.0 replaces it**. **Before updating, make a backup** (the installer's backup, or
-`tools/caravel_backup.py save`) and keep it while you try 0.9.0. To go back, install 0.8.0 and restore that backup. Projects from 0.7.1 to 0.8.0 are migrated when
-0.9.0 loads them: each target moves into the slot of its own track, at most 32 per slot; anything over that is dropped and the load says `n TARGETS DROPPED`.
-
-## Projects saved by 0.8.0
-
-**Symptom:** after going back to 0.7.2 or earlier, loading a project shows `PERF PROJECT INVALID`.
-
-0.8.0 saves the Random Morph settings and the Morph Journey settings (BARS, DEPTH, SCOPE, SHAPE, WAIT, direction) with each
-project, in bytes that earlier firmware requires to be zero. The project is not damaged, but 0.7.x refuses it instead of
-misreading it. **Before updating, make a backup** (`tools/caravel_backup.py save` or the installer's backup) and keep it while
-you try 0.8.0. To go back, install 0.7.2 and restore that backup; projects saved by 0.8.0 stay readable by 0.8.0 and later.
-Projects made before 0.8.0 load in 0.8.0 with default settings.
 
 ## Recovery tools
 

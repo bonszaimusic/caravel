@@ -53,9 +53,8 @@ static void pt_rail(int v)
 }
 static void pt_hold(int v)
 {
-    static const char *const verb[5]={0,"PREV","NEXT","HOLD","RESET"};
-    static const uint8_t blk[4]={1,1,0,1};
-    uxl_pc_hold_kb(68,"SEL",5,verb,blk,36,v>=1,v==0||v==3,v==2?1:-1);
+    static const char *const verb[5]={0,"PREV","NEXT","HOLD","RST"};
+    uxl_pc_hold_kb(68,"SEL",5,verb,v>=1,v==0||v==3,v==2?1:-1);
 }
 static void pt_header(int v)
 {
@@ -80,14 +79,10 @@ int main(int argc,char **argv)
     unsigned checked=0;
     for(unsigned pal=0;pal<UI_NPALETTES;pal++){
         palette_set(pal);ux.style=ST_FLAT;
-        /* BUILD and HOLD colours differ from the track and global colours, or the palette has no hue to spare */
-        if(uxl_pc_plain()){
-            assert(uxl_pc_build()==T_TEXT&&uxl_pc_hold()==T_TEXT);
-        } else {
-            assert(uxl_pc_build()!=T_ACCENT&&uxl_pc_build()!=T_THEME&&uxl_pc_build()!=T_TEXT);
-            assert(uxl_pc_hold()!=T_ACCENT&&uxl_pc_hold()!=T_THEME&&uxl_pc_hold()!=T_TEXT);
-            assert(uxl_pc_build()!=uxl_pc_hold());
-        }
+        /* the BUILD colour differs from the track and global colours, or the palette has no hue to spare */
+        if(uxl_pc_plain()) assert(uxl_pc_build()==T_TEXT);
+        else assert(uxl_pc_build()!=T_ACCENT&&uxl_pc_build()!=T_THEME&&uxl_pc_build()!=T_TEXT);
+        assert(!strcmp(uxl_pc_word("FREEZE"),"FRZ")&&!strcmp(uxl_pc_word("NEXT"),"NEXT"));
         for(unsigned p=0;p<sizeof PT/sizeof PT[0];p++)for(int v=0;v<PT[p].nv;v++){
             for(int hp=0;hp<2;hp++){   /* the canvas is a 120 row strip: two passes, as the real pages */
                 cv_begin(240,120,T_BG);cv_bg=T_BG;cv_oy=-120*hp;uxl_y0=120*hp;

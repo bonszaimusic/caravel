@@ -476,7 +476,10 @@ static void lcd_rule(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
  * redraw). Rows y0 .. y1 - 1 across the screen; LINE: the rule on its middle row */
 static void gap_rows(uint32_t y0, uint32_t y1)
 {
-    uint32_t r = (y0 + y1) / 2u;
+    uint32_t r;
+    if (y1 > cv_clip_y1) y1 = cv_clip_y1;      /* a BUILD page inside PLAY: never over PLAY's page strip (it flickered) */
+    if (y0 >= y1) return;
+    r = (y0 + y1) / 2u;
     if (!ux.style) {
         lcd_fill(0, y0, 240, y1 - y0, T_BG);
         return;
@@ -524,6 +527,9 @@ static void draw_gaps(uint32_t y, uint32_t h)
 }
 static uint8_t ux_frame_cards = 1;                     /* 0: a screen with no card row of its own (the layers' maps, NAME) */
 static int dual_page(const page_t *pg);                 /* ui_lfo2.c: the two-group pages */
+#if UXL_BUILD_PAGE_SETS
+static uint8_t uxl_in_extra;                          /* ui_uxl.c: a BUILD page body inside PLAY */
+#endif
 static const char *dual_foot(const page_t *pg);
 /* full redraw: the strips (header, cards, panel, footer) cover the rest; only the BG between them is filled */
 static void draw_frame(void)
@@ -531,6 +537,10 @@ static void draw_frame(void)
     uint32_t ch = card_h(), gy = graph_y(), gh = graph_h();   /* (MENU > LARGE: tall cards, a strip) */
     int dual = !ui.home && dual_page(cur_page());
     int fr = ux_frame_cards && !dual && !ux.style;     /* (LINE: its rules are the frame) */
+#if UXL_BUILD_PAGE_SETS
+    /* inside PLAY these bodies blit every row down to the strip: black gap fills under them only flashed */
+    if (uxl_in_extra && (uxl_ring_page() || uxl_save_page())) return;
+#endif
 #if CARAVEL_UX_LAYERS
     if (uxl_build_now()) {                              /* BUILD: these rows (24..27) are the hazard strip's, drawn every frame: not cleared here (it flickered at every redraw) */
     } else
@@ -1245,6 +1255,7 @@ static void draw_columns(void)
                     k != EVK_ADD ? VAL(3u) : T_DIM, RATIO(d, enum_rank(d, v)), param_icon(d, v));
         return;
     }
+#if UI_OLD_SAVE_PAINT
     if (cur_page()->graph == GR_TOOLS) {
         static const char *const labels[] = {"PAT", "SOUND", "SEC", "SONG"};
         static const uint8_t icons[] = {ICON_AUTO, ICON_AUTO, ICON_X_SONG, ICON_X_SONG};   /* ROW, SONG: the song's */
@@ -1302,6 +1313,7 @@ static void draw_columns(void)
         draw_act_column(3, "SAVE", T_THEME, ICON_AUTO);
         return;
     }
+#endif
 
     if (detail_on()) {                                  /* DETAIL (1.5.1, #199): the cursor step's CHANCE RATCH NUDGE VEL;
                                                          * DIM where they do not play (ui_input.c sd_turn) */
@@ -1439,10 +1451,12 @@ static void draw_columns(void)
             continue;
         }
 #endif
+#if UI_OLD_SAVE_PAINT
         if (cur_page()->graph == GR_SLOTS && c == 1u) {
             draw_act_column(c, ui.proj_erase ? "ERASE" : "INIT", ui.proj_erase && !graph_project_used((uint32_t)song.g[G_SLOT] - 1u) ? T_DIM : T_THEME, ICON_AUTO);
             continue;
         }
+#endif
         if (!d || !d->label || d->label[0] == '-') {
             draw_column(c, "", "", "", T_THEME, -1, ICON_AUTO);
             continue;

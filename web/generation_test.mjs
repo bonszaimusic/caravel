@@ -72,7 +72,7 @@ const input={state:'connected',onmidimessage:null},sent=[];
 const output={state:'connected',send(frame){
  const h=Array.from(frame.slice(1,4)),cmd=frame[4],a=frame.slice(5,-1);sent.push(Array.from(frame));
  if(h.join()===V1_HEADER.join())return; // actual protocol17 ignores modern framing
- const data=cmd===1?development17:cmd===65?catalog(2):(()=>{
+ const data=cmd===1?development17:cmd===65?(a.length?[2,1,0]:catalog(2)):(()=>{
   const b=objects.get(a[0]),off=bkR32(a,1),n=a[6]|a[7]<<7;
   return [a[0],0,...bkU32(off),n&127,n>>7,...bkPack(b.subarray(off,off+n))];
  })();
@@ -95,7 +95,7 @@ function device(gen, initial=objects) {
  const data=new Map([...initial].map(([k,v])=>[k,v.slice()])),calls=[];let stage;
  return {data,calls,request:async([cmd,a])=>{
   calls.push([cmd,a]);
-  if(cmd===65)return catalog(gen,data);
+  if(cmd===65)return a.length?[2,1,0]:catalog(gen,data); // LIST [1]: firmware without the loop objects
   if(cmd===66){const b=data.get(a[0]),off=bkR32(a,1),n=a[6]|a[7]<<7;
    return [a[0],0,...bkU32(off),n&127,n>>7,...bkPack(b.subarray(off,off+n))];}
   assert.equal(cmd,67);const[op,id]=a;

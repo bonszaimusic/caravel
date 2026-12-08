@@ -82,6 +82,17 @@ static void drone_note_on(track_t *t, voice_t *v)
     drone_controls(t, 0, s->ctrl);
     s->ready = 1u; /* first render installs pitch without a glide from zero */
 }
+/* Which cell each cell listens to when TOPO sits on one of the three routes (4: none, the zero behind the four sources), and the
+ * crossfade between two of them while it moves */
+static const uint8_t DRONE_ROUTES[3][4] = {{1, 0, 3, 2}, {4, 0, 1, 2}, {3, 0, 1, 2}};
+static inline int32_t drone_route(const int32_t *x, uint32_t k, int32_t topo)
+{
+    static const uint8_t pairs[4] = {1, 0, 3, 2};
+    static const uint8_t ring[4] = {3, 0, 1, 2};
+    int32_t a = x[pairs[k]], b = k ? x[k - 1u] : 0, c = x[ring[k]];
+    return topo <= 32768 ? a + mulq15(b - a, topo)
+                        : b + mulq15(c - b, topo - 32768);
+}
 static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_legacy_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     if (!n) return;
@@ -90,8 +101,6 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_legacy_render(trac
     /* SPREAD continuously opens unison to 1 : 5/4 : 3/2 : 2. */
     static const uint32_t interval[4] = {0, 16384, 32768, 65536};
     static const int32_t detune[4] = {-3, -1, 1, 3};
-    static const uint8_t pairs[4] = {1, 0, 3, 2};
-    static const uint8_t ring[4] = {3, 0, 1, 2};
     if (!s->ready) drone_note_on(t, v);
     drone_controls(t, m, target);
     for (uint32_t k = 0; k < 4u; k++) {
@@ -103,20 +112,27 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_legacy_render(trac
         if (s->ready == 1u) s->inc[k] = freq[k];
     }
     s->ready = 2u;
+    /* A control or an increment already at its target stays there for the block (drone_follow stops on it), and with it everything
+     * made from it: follow, divide and route only while something moves. The same samples as doing it all every sample. */
+    uint32_t moving = 0, pitch_moving = 0, rate = 0;
+    for (uint32_t c = 0; c < DR_NCTRL; c++) moving |= (uint32_t)(s->ctrl[c] ^ target[c]);
+    for (uint32_t k = 0; k < 4u; k++)
+        if (s->inc[k] != freq[k]) pitch_moving |= 1u << k;
+    int32_t g = 0;
     for (uint32_t i = 0; i < n; i++) {
         int32_t next[4], sum = 0;
-        for (uint32_t c = 0; c < DR_NCTRL; c++)
-            s->ctrl[c] = drone_follow(s->ctrl[c], target[c]);
+        if (moving)
+            for (uint32_t c = 0; c < DR_NCTRL; c++)
+                s->ctrl[c] = drone_follow(s->ctrl[c], target[c]);
         int32_t topo = s->ctrl[DR_TOPO];
-        uint32_t rate = 1461u + (uint32_t)s->ctrl[DR_RATE] * 11u / 20u;
+        if (moving || !i) {
+            rate = 1461u + (uint32_t)s->ctrl[DR_RATE] * 11u / 20u;
+            g = 128 + s->ctrl[DR_TONE] * 30000 / 32512;
+        }
         /* Adjacent topologies crossfade their source signals, not oscillators.
          * All sources come from sample i-1, independent of evaluation order. */
         for (uint32_t k = 0; k < 4u; k++) {
-            int32_t a = s->prev[pairs[k]];
-            int32_t b = k ? s->prev[k - 1u] : 0;
-            int32_t c = s->prev[ring[k]];
-            int32_t src = topo <= 32768 ? a + mulq15(b - a, topo)
-                                                  : b + mulq15(c - b, topo - 32768);
+            int32_t src = drone_route(s->prev, k, topo);
             /* Bounded PM: <= a quarter turn. It never alters the carrier's
              * accumulated phase or increment, so feedback cannot run away. */
             int32_t pm = mulq15(src, s->ctrl[DR_COUPLE]);
@@ -133,7 +149,8 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_legacy_render(trac
             int32_t tri = q < 32768u ? (int32_t)q * 2 - 32768
                                            : 98303 - (int32_t)q * 2;
             int32_t drift = mulq15(tri, s->ctrl[DR_DRIFT]);
-            s->inc[k] = drone_follow(s->inc[k], freq[k]);
+            if (pitch_moving & (1u << k))
+                s->inc[k] = drone_follow(s->inc[k], freq[k]);
             int32_t step = s->inc[k] + drone_div2s((s->inc[k] >> 16) * drift, 7);
             s->phase[k] += (uint32_t)clamp(step, 0, 0x60000000);
             s->drift_phase[k] += rate * (8u + k) >> 3;
@@ -144,7 +161,6 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_legacy_render(trac
         int32_t hp = x - s->dc_in + s->dc_out - drone_div2s(s->dc_out, 9);
         s->dc_in = x;
         s->dc_out = hp;
-        int32_t g = 128 + s->ctrl[DR_TONE] * 30000 / 32512;
         int64_t lp = (int64_t)(hp - s->low) * g;
         s->low += (int32_t)((lp + ((lp >> 63) & 32767)) >> 15);
         /* Match the HADES/SEM voice_amp and output scaling conventions. */
@@ -287,14 +303,6 @@ static inline int32_t drone_cell_follow(int32_t a, int32_t b, uint32_t s, uint32
     int32_t step = drone_div2s(q * (int32_t)recip[m], 16);
     return a + (step ? step : (d > 0) - (d < 0));
 }
-static inline int32_t drone_route(const int32_t *x, uint32_t k, int32_t topo)
-{
-    static const uint8_t pairs[4] = {1, 0, 3, 2};
-    static const uint8_t ring[4] = {3, 0, 1, 2};
-    int32_t a = x[pairs[k]], b = k ? x[k - 1u] : 0, c = x[ring[k]];
-    return topo <= 32768 ? a + mulq15(b - a, topo)
-                        : b + mulq15(c - b, topo - 32768);
-}
 /* Interval roughness of the cells (ROUGH). Cents of 1 + i/16 for i = 0..16 (log2, rounded): the position of a
  * frequency inside its octave, read with a linear interpolation (error < 1 cent). A cell's interval to the anchor
  * cell 0 is the difference of two such positions, folded into one octave: no division, no float. */
@@ -374,8 +382,9 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_cell_render(track_
     for (uint32_t k = 0; k < 4u; k++)
         if (s->inc[k] != freq[k]) pitch_moving |= 1u << k;
     int32_t fixed_route = s->ctrl[DR_TOPO] == target[DR_TOPO] ? s->ctrl[DR_TOPO] / 32768 : -1;
-    static const uint8_t routes[3][4] = {{1,0,3,2},{4,0,1,2},{3,0,1,2}};
-    int32_t hold_goal[4];
+    const uint8_t *row = fixed_route >= 0 ? DRONE_ROUTES[fixed_route] : 0;
+    int32_t src_of[5] = {s->prev[0], s->prev[1], s->prev[2], s->prev[3], 0};   /* the PM sources of sample i-1 */
+    int32_t hold_goal[4], level_gain[4];
     for (uint32_t c = 0; c < DR_NCTRL; c++)
         if (s->ctrl[c] != target[c]) {moving[nmoving++] = (uint8_t)c; moving_mask |= 1u << c;}
     for (uint32_t k = 0; k < 4u; k++)
@@ -385,7 +394,8 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_cell_render(track_
      * held keys, TOPO's route, COUPLE, the neighbours' activity) are constant for the block, no later step in the block
      * changes anything either: the rest of the block leaves the step out (the same samples, a fifth less work). The
      * next block finds out again with its first sample. */
-    const uint32_t can_settle = fixed_route >= 0 && !(moving_mask & (1u << DR_COUPLE));
+    const uint32_t can_settle = fixed_route >= 0 && !(moving_mask & (1u << DR_COUPLE)) && !mix_moving;
+    const uint32_t pm_on = (moving_mask & (1u << DR_COUPLE)) || s->ctrl[DR_COUPLE];   /* COUPLE at rest on 0: no source reaches any cell */
     uint32_t settled = 0;
     uint32_t rate = 1461u + (uint32_t)s->ctrl[DR_RATE] * 11u / 20u;
     int32_t dmt = s->ctrl[DR_DRIFT], swing = mulq15(dmt, 22938), pmdep = mulq15(dmt, 19660);
@@ -423,38 +433,40 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_cell_render(track_
         if (!settled) {
             /* the cells' slow state: drive -> amp -> activity, all four before the sample's cell loop (a cell reads only its own
              * amp there; the neighbours' activity comes from the snapshot taken here, as ever) */
-            int32_t moved = 0, activity[4];
+            int32_t moved = 0, activity[5];
             for (uint32_t k = 0; k < 4u; k++) activity[k] = drone_div2s(s->activity[k], 8);
+            activity[4] = 0;
             for (uint32_t k = 0; k < 4u; k++) {
                 int32_t d0 = s->drive[k], a0 = s->amp[k], c0 = s->activity[k];
                 s->drive[k] = drone_cell_follow(d0, hold_goal[k], 15, 2 + k);
                 /* Snapshot activity -> at most half-scale inhibition. No physical
                  * energy model: a bounded, contractive competition law, not P3. */
-                int32_t neighbor = clamp(fixed_route >= 0 ? (routes[fixed_route][k] < 4u ? activity[routes[fixed_route][k]] : 0)
-                    : drone_route(activity, k, s->ctrl[DR_TOPO]), 0, 32767);
+                int32_t neighbor = clamp(row ? activity[row[k]] : drone_route(activity, k, s->ctrl[DR_TOPO]), 0, 32767);
                 int32_t inhibition = drone_div2s(mulq15(neighbor, s->ctrl[DR_COUPLE]), 1);
                 int32_t goal = mulq15(drone_div2s(s->drive[k], 8), 32767 - inhibition) * 256;
                 s->amp[k] = drone_follow(a0, goal);
                 s->activity[k] = drone_cell_follow(c0, s->amp[k], 13, 2 + k);
+                /* the cell's level before the breathing: constant while amp and cell_mix are */
+                level_gain[k] = 32767 - s->cell_mix + mulq15(drone_div2s(s->amp[k], 8), s->cell_mix);
                 moved |= (s->drive[k] ^ d0) | (s->amp[k] ^ a0) | (s->activity[k] ^ c0);
             }
             settled = can_settle && !moved;
         }
         for (uint32_t k = 0; k < 4u; k++) {
-            uint32_t from = fixed_route >= 0 ? routes[fixed_route][k] : 4u;
-            int32_t src = fixed_route >= 0 ? (from < 4u ? s->prev[from] : 0)
-                : drone_route(s->prev, k, s->ctrl[DR_TOPO]);
-            int32_t cple = s->ctrl[DR_COUPLE] -
-                           mulq15(s->ctrl[DR_COUPLE], mulq15(pmdep, 32767 - ((tri[k] + 32768) >> 1)));
             int32_t chr = s->ctrl[DR_CHAR];
-            if (k) {
-                /* ROUGH: a cell off a pure interval to the anchor leans harder on its neighbours and is brighter. */
-                cple = (cple * s->fcpl[k]) >> 15;
-                if (cple > 32512) cple = 32512;
-                chr = s->chrk[k];
+            if (k) chr = s->chrk[k];
+            uint32_t ph = s->phase[k];
+            if (pm_on) {
+                int32_t src = row ? src_of[row[k]] : drone_route(src_of, k, s->ctrl[DR_TOPO]);
+                int32_t cple = s->ctrl[DR_COUPLE] -
+                               mulq15(s->ctrl[DR_COUPLE], mulq15(pmdep, 32767 - ((tri[k] + 32768) >> 1)));
+                if (k) {
+                    /* ROUGH: a cell off a pure interval to the anchor leans harder on its neighbours and is brighter. */
+                    cple = (cple * s->fcpl[k]) >> 15;
+                    if (cple > 32512) cple = 32512;
+                }
+                ph += (uint32_t)mulq15(src, cple) * 32768u;
             }
-            int32_t pm = mulq15(src, cple);
-            uint32_t ph = s->phase[k] + (uint32_t)pm * 32768u;
             int32_t x = sine_i(ph);
             if (sh) {
                 /* SHARP: triangle from the same (phase-modulated) angle, then a soft clip with drive 1..3. */
@@ -469,9 +481,11 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_cell_render(track_
                 }
                 x = mulq15(x, scomp);
             }
-            int32_t cube = mulq15(mulq15(x, x), x);
-            x += mulq15(drone_div2s(x - cube, 1), chr);
-            int32_t gain = 32767 - s->cell_mix + mulq15(drone_div2s(s->amp[k], 8), s->cell_mix);
+            if (chr) {
+                int32_t cube = mulq15(mulq15(x, x), x);
+                x += mulq15(drone_div2s(x - cube, 1), chr);
+            }
+            int32_t gain = level_gain[k];
             gain -= mulq15(gain, mulq15(swing, (tri[(k + 1u) & 3u] + 32768) >> 1)); /* exactly neutral at DRIFT 0 */
             gain -= mulq15(gain, s->bred[k]);                                   /* BREATH: exactly neutral at DRIFT 0 */
             next[k] = mulq15(x, gain);
@@ -492,7 +506,7 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_cell_render(track_
             s->drift_phase[k] += rate * (8u + k) >> 3;
         }
         /* Audible and PM signals both follow the cell amplitude; PM has makeup. */
-        for (uint32_t k = 0; k < 4u; k++) s->prev[k] = pmsrc[k];
+        for (uint32_t k = 0; k < 4u; k++) src_of[k] = pmsrc[k];
         int32_t x = drone_div2s(sum, 2);
         int32_t hp = x - s->dc_in + s->dc_out - drone_div2s(s->dc_out, 9);
         s->dc_in = x;
@@ -503,6 +517,8 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void drone_cell_render(track_
         s->cell_last = soft_knee(s->low, 16000) * 2; /* pre-host-amp declick endpoint */
         out[i] += voice_amp(s->cell_last, m, i) * 2;
     }
+    if (n)
+        for (uint32_t k = 0; k < 4u; k++) s->prev[k] = src_of[k];
 }
 static void drone_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {

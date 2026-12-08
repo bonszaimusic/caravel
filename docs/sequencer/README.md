@@ -63,5 +63,6 @@ test on an FM-1.
   tones on the strong steps while the HARMONIC CLOCK is on. One undo; `SAVE` held puts the pattern back.
 - **ARP MODE TURING** — a 16-bit feedback register walks the held-note list, with an occasional random bit flip, so
   the line moves without locking onto one note. It uses the existing ARP controls; no new parameter. Every TURING
-  step follows HARMONY (like every ARP step). The ARP phase realigns on PLAY and at each transport bar for RATE
-  values up to one bar; 2BAR/4BAR keep their own longer cycle.
+  step follows HARMONY (like every ARP step). The ARP runs on the transport's grid from PLAY, with SWING (the ARP's
+  plus GLO's) like the sequencer; a new chord sounds at once and then falls into the grid. After a RATE change the grid
+  realigns at the next bar (RATE up to one bar); the note order runs on across bars.

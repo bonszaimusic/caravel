@@ -258,6 +258,9 @@ def build_app():
                        check=True)
     if size or audio_ram:
         codeflags = [f for f in flags if not f.startswith(("-I", "-D", "-W"))]
+        # Merge statics into one addressed block only where several uses share it. Without this the image is a few KB
+        # larger and one new 4-byte variable could move the grouping and cost ~0.5 KB of code.
+        codeflags += ["-mllvm", "-global-merge-ignore-single-use=false"]
         source_ir = OUT / ("felucca_size.ll" if size else "felucca.ll")
         if audio_ram:
             tc("cc", *codeflags, "-S", "-emit-llvm", source_ir, "-o", OUT / "felucca_opt.ll")

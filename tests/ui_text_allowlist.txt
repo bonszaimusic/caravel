@@ -6,6 +6,7 @@
 2|P|numbered handle of a graphic
 3|P|numbered handle of a graphic
 4|P|numbered handle of a graphic
+1/2|O|PROGRESSION page: which chord of how many (owner design 2026-12-07)
 120|S|tempo in the header
 PAGES IN PLAY|O|title of the page-set screen
 MACRO 1 ON T1|O|scope line: which macro on which track
@@ -42,6 +43,7 @@ PLAY|dup|header mode tag and the PLAY action word of a HOLD LFO legend (two diff
 WAIT|dup|action key word and the K3 label of the same bank
 HOLD|dup|the HOLD chip (key) and the HOLD action word
 HARM|dup|area name in the capture header and the page named HARM in the strip
+MOVE|dup|area name in the capture header and the action key word for MOTION (PAIR bank)
 MACRO|dup|header name and the K1 label of the MACRO page
 LOAD|dup|K label and the OCT+ key hint word
 CLEAR|dup|two guarded rows of TOOLS with the same word

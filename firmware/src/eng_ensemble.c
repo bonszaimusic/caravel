@@ -64,6 +64,9 @@ static inline __attribute__((always_inline)) int32_t ens_idx(int32_t base, int32
     return base + tone * num / den;
 }
 
+/* The voice renders in passes over the block: one tight loop per register that sounds (a register at gain 0 costs nothing), then the
+ * dark end's ring-modulated pulse, then the breath noise, the filter and the amplitude. The samples are those of one loop over all of it: the
+ * oscillators do not read the filter, the noise generator is drawn in the same order, and every sum is the same integer sum */
 static CARAVEL_AUDIO_HOT void ens_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -74,7 +77,8 @@ static CARAVEL_AUDIO_HOT void ens_render(track_t *t, voice_t *v, int32_t *out, u
     int32_t ic1 = v->s[0], ic2 = v->s[1], q20, cut, k, gl, gb, knee, rough, breath;
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1], ph2 = v->ph[2], i;
     uint32_t pw = (uint32_t)clamp(m->shape, 8 * 256, 120 * 256) << 17;
-    uint32_t inc0, inc1, inc2;
+    uint32_t inc0, inc1, inc2, shift = 15u;
+    int32_t x[CTL];                        /* the block's oscillator mix: Q15 above the signal until the rough pass has run (shift) */
     tsvf_t f;
     wS = clamp(wS, 0, 32767); wD = clamp(wD, 0, 32767); wC = clamp(wC, 0, 32767);
     if (++v->s[3] >= 1024) {                /* a new drift target about every 0.7 s, then a one-pole glide to it */
@@ -99,25 +103,70 @@ static CARAVEL_AUDIO_HOT void ens_render(track_t *t, voice_t *v, int32_t *out, u
     knee = 16000 - tex * 60;
     rough = mulq15(wD, 8192 + tex * 160);
     breath = mulq15(wC, 2200 + tex * 12);
+    {   /* 8' */
+        uint32_t ph = ph0;
+        for (i = 0; i < n; i++, ph += inc0)
+            x[i] = osc_saw(ph, inc0) * g8;
+    }
+    if (g4) {                               /* 4', locked to the 8' */
+        uint32_t ph = ph0 << 1, inc = inc0 << 1;
+        for (i = 0; i < n; i++, ph += inc)
+            x[i] += osc_saw(ph, inc) * g4;
+    }
+    if (g16) {                              /* 16' */
+        uint32_t ph = ph2;
+        for (i = 0; i < n; i++, ph += inc2)
+            x[i] += osc_tri(ph) * g16;
+    }
+    if (rough) {
+        uint32_t pha = ph0, phd = ph1;
+        for (i = 0; i < n; i++, pha += inc0, phd += inc1)
+            x[i] = (x[i] >> 15) + mulq15(mulq15(osc_saw(pha, inc0), osc_pulse(phd, inc1, pw)), rough);
+        shift = 0;
+    }
     for (i = 0; i < n; i++) {
-        int32_t a = osc_saw(ph0, inc0), b = osc_saw(ph0 << 1, inc0 << 1), c = osc_tri(ph2);
-        int32_t x = (a * g8 + b * g4 + c * g16) >> 15, v3, bp, lp, y;
-        if (rough)
-            x += mulq15(mulq15(a, osc_pulse(ph1, inc1, pw)), rough);
+        int32_t v3 = (x[i] >> shift) - ic2, bp, lp, y;
         if (breath)
-            x += (((int32_t)(noise32(&v->s[2]) >> 17) - 16384) * breath) >> 15;
-        v3 = x - ic2;
+            v3 += (((int32_t)(noise32(&v->s[2]) >> 17) - 16384) * breath) >> 15;
         bp = (f.a1 * ic1 + f.a2 * v3) >> 13;
         lp = ic2 + ((f.a2 * ic1 + f.a3 * v3) >> 13);
         ic1 = clamp(2 * bp - ic1, -150000, 150000);
         ic2 = clamp(2 * lp - ic2, -150000, 150000);
-        y = mulq15(lp, gl) + mulq15((bp * k) >> 12, gb);
+        y = mulq15(lp, gl);
+        if (gb)                             /* the band-pass share: the choir side of MORPH only */
+            y += mulq15((bp * k) >> 12, gb);
         out[i] += voice_amp(soft_knee(y, knee) * 2, m, i) * 2;
-        ph0 += inc0; ph1 += inc1; ph2 += inc2;
     }
+    ph0 += inc0 * n; ph1 += inc1 * n; ph2 += inc2 * n;
     v->ph[0] = ph0; v->ph[1] = ph1; v->ph[2] = ph2;
     v->s[0] = ic1; v->s[1] = ic2;
 }
+
+/* mulq16 (dsp.c) with the one 64-bit multiply the CPU has instead of two 32-bit ones and the joining: the same value for every a
+ * and every k below 65536 */
+static inline __attribute__((always_inline)) int32_t ens_mulq16(int32_t a, uint32_t k) { return (int32_t)(((int64_t)a * (int32_t)k) >> 16); }
+
+/* one tap at ring position w, d samples (Q8) back, linearly interpolated */
+static inline __attribute__((always_inline)) int32_t ens_tap(const int32_t *ring, uint32_t w, int32_t d)
+{
+    uint32_t idx0 = (w - ((uint32_t)d >> 8)) & (ENS_RING - 1u), idx1 = (idx0 - 1u) & (ENS_RING - 1u);
+    int32_t r0 = ring[idx0];
+    return r0 + (((ring[idx1] - r0) * (d & 255)) >> 8);
+}
+
+/* one channel's three taps over the block: sum[i] for the sample written at w + i. delay: as of the last block, step: per sample */
+static inline __attribute__((always_inline)) void ens_taps(const int32_t *ring, uint32_t w, const int32_t *delay, const int32_t *step, int32_t *sum, uint32_t n)
+{
+    int32_t d0 = delay[0], d1 = delay[1], d2 = delay[2], s0 = step[0], s1 = step[1], s2 = step[2];
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+        d0 += s0; d1 += s1; d2 += s2;
+        sum[i] = ens_tap(ring, w + i, d0) + ens_tap(ring, w + i, d1) + ens_tap(ring, w + i, d2);
+    }
+}
+/* The whole block goes into the ring before the taps read it. A tap sees what it saw with write and read sample by sample unless it is longer
+ * than the ring less a block: the longest (560 samples plus 128 of depth, and one for the interpolation) is far from that */
+_Static_assert(560 + 128 + 1 <= (int)ENS_RING - CTL, "ENSEMBLE: a tap would read samples of the block being written");
 
 /* the ensemble: b = the track's mono mix of this block (n <= CTL samples), processed in place; called by fx.c mix_part_inner for a part
  * whose engine is ENSEMBLE, also during the tail after its last voice. sd: the part's side buffer when it is stereo (SPRD above 0, POLY / UNISON), else 0 (the mono ensemble) */
@@ -159,30 +208,26 @@ static CARAVEL_AUDIO_HOT __attribute__((noinline)) void ens_post(track_t *t, int
     }
     for (j = 0; j < ENS_NT; j++)
         step[j] = (tgt[j] - s->delay[j]) / (int32_t)(n ? n : 1u);
-    for (i = 0; i < n; i++) {
-        int32_t dry = b[i], sum = 0;
-        s->ring[s->w] = dry;
-        for (j = 0; j < 3u; j++) {
-            int32_t d = s->delay[j] + step[j] * (int32_t)(i + 1u);
-            uint32_t di = (uint32_t)d >> 8, idx0 = (s->w - di) & (ENS_RING - 1u), idx1 = (idx0 - 1u) & (ENS_RING - 1u);
-            int32_t r0 = s->ring[idx0], r1 = s->ring[idx1];
-            sum += r0 + (((r1 - r0) * (d & 255)) >> 8);
-        }
-        if (sd) {                                       /* the right channel: three more taps; b = the mean of both, sd = left - right */
-            int32_t sumr = 0;
-            for (j = 3; j < ENS_NT; j++) {
-                int32_t d = s->delay[j] + step[j] * (int32_t)(i + 1u);
-                uint32_t di = (uint32_t)d >> 8, idx0 = (s->w - di) & (ENS_RING - 1u), idx1 = (idx0 - 1u) & (ENS_RING - 1u);
-                int32_t r0 = s->ring[idx0], r1 = s->ring[idx1];
-                sumr += r0 + (((r1 - r0) * (d & 255)) >> 8);
+    {
+        uint32_t w = s->w;
+        int32_t sum[CTL];                               /* the left taps */
+        for (i = 0; i < n; i++)
+            s->ring[(w + i) & (ENS_RING - 1u)] = b[i];
+        for (j = 0; j < (sd ? ENS_NT : 3u); j += 3u)    /* one copy of the tap loop for both channels (the RAM it runs from is small) */
+            ens_taps(s->ring, w, s->delay + j, step + j, j ? sd : sum, n);   /* sd holds the right taps' sum until it takes the side */
+        if (sd) {                                       /* stereo: b = the mean of both channels, sd = left - right */
+            for (i = 0; i < n; i++) {
+                int32_t dry = b[i], l = sum[i], r = sd[i];
+                b[i] = dry + ens_mulq16(ens_mulq16(l + r, ENS_MID_Q16) - dry, (uint32_t)mix);
+                sd[i] = ens_mulq16(ens_mulq16(l - r, ENS_WET_Q16), (uint32_t)mix);
             }
-            s->w = (s->w + 1u) & (ENS_RING - 1u);
-            b[i] = dry + mulq16(mulq16(sum + sumr, ENS_MID_Q16) - dry, (uint32_t)mix);
-            sd[i] = mulq16(mulq16(sum - sumr, ENS_WET_Q16), (uint32_t)mix);
-            continue;
+        } else {
+            for (i = 0; i < n; i++) {
+                int32_t dry = b[i];
+                b[i] = dry + ens_mulq16(ens_mulq16(sum[i], ENS_WET_Q16) - dry, (uint32_t)mix);   /* dry + (ensemble - dry) * MIX */
+            }
         }
-        s->w = (s->w + 1u) & (ENS_RING - 1u);
-        b[i] = dry + mulq16(mulq16(sum, ENS_WET_Q16) - dry, (uint32_t)mix);   /* dry + (ensemble - dry) * MIX */
+        s->w = (w + n) & (ENS_RING - 1u);
     }
     for (j = 0; j < ENS_NT; j++)
         s->delay[j] += step[j] * (int32_t)n;

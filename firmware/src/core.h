@@ -37,6 +37,8 @@
 #define NTRK NPART               /* tracks (the formats and the protocol count these): every track is a part */
 #include "lfo2_types.h"
 #define NSTEP 64
+#define HARM_MAX 8u        /* chords of the HARMONY progression, 1..8 (always four before) */
+#define HARM_DEFAULT 2u    /* a new project's progression */
 #define HALF_FRAMES 128          /* I2S half buffer: 2.9 ms at 44.1 kHz (a key waits 0..1 half, then plays 1 half later) */
 #ifndef FELUCCA_SLICE
 #define FELUCCA_SLICE 0          /* the SLICE engine (eng_slice.c), engine 13; FELUCCA_SLICE=0 builds without it */
@@ -562,7 +564,7 @@ typedef struct track {
     uint8_t arp_phys;            /* keys physically held for the arp */
     uint8_t latched;             /* HOLD: keep notes after release */
     /* arp runtime */
-    uint32_t arp_pos;            /* q8 samples into the current arp step */
+    uint32_t arp_pos;            /* samples into the current step of the arp's grid (0xFFFFFFF: it starts) */
     uint32_t arp_idx;
     uint8_t arp_note;            /* sounding arp pitch, including MIDI 0; arp_gate bit 0 owns it */
     uint8_t arp_walk;            /* WALK: the place in the note list it stands on */

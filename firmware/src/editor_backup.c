@@ -48,6 +48,47 @@ static uint32_t ed_bk_bank_crc(const uint8_t *p, uint32_t len)
     return ~c;
 }
 static int ed_bk_is_bank(uint32_t id) { return id == 6u || id == 7u; }
+#if FELUCCA_PERF_HW && HP_LP_KEPT
+/* The CAPTURE loops: optional objects beside the catalog, so a tool that does not know them keeps working. LIST with the
+ * one argument byte 1 names them (16: the loops now playing, 18..21: those saved with project A..D; size 0: none); GET and
+ * PUT as for the others. Older firmware answers that LIST with status 1. A project object restored comes without loops,
+ * so its loop object goes after it. */
+#define ED_BK_LOOP_WORK 254u                            /* hp_lp holds the playing loops for this backup (no flash slot) */
+static const uint8_t ED_BK_LOOP_IDS[] = {16,18,19,20,21};
+static int ed_bk_is_loop(uint32_t id) { return id == 16u || (id >= 18u && id <= 21u); }
+static uint32_t ed_bk_loop_size(uint32_t id, uint32_t *base, uint32_t *at)
+{
+    *base = *at = 0;
+    if (id == 16u) return hp_lp_slot == ED_BK_LOOP_WORK ? hp_lp_n : 0u;
+    return hp_lp_find(id - 18u, base, at);
+}
+static int ed_bk_loop_read(uint32_t id, uint32_t base, uint32_t at, uint32_t off, uint8_t *dst, uint32_t n)
+{
+    if (id == 16u) { memcpy(dst, hp_lp + off, n); return 0; }
+    return hp_hw_read(base, at + off, dst, n);
+}
+static void ed_bk_loop_list(void)
+{
+    uint32_t rc = !ed_bk_valid || ed_bk_usb != usb.resets ? 5u : transport_busy() || hp_pending_mask ? 3u : 0u;
+    ed_b(2u); ed_b(rc); ed_b(rc ? 0u : (uint32_t)sizeof ED_BK_LOOP_IDS);
+    if (rc) return;
+    hp_lp_take(ED_BK_LOOP_WORK, 0u);
+    for (uint32_t i = 0; i < sizeof ED_BK_LOOP_IDS; i++) {
+        uint32_t base, at, id = ED_BK_LOOP_IDS[i], len = ed_bk_loop_size(id, &base, &at), crc = 0xFFFFFFFFu;
+        for (uint32_t off = 0; off < len;) {
+            uint8_t b[128];
+            uint32_t k = len - off < sizeof b ? len - off : sizeof b;
+            if (ed_bk_loop_read(id, base, at, off, b, k)) { len = 0; crc = 0xFFFFFFFFu; break; }
+            crc = st_crc32_add(crc, b, k);
+            off += k;
+        }
+        ed_b(id); ed_bk_u32(len); ed_bk_u32(~crc);
+        fm1_wdt_feed();
+    }
+}
+#else
+static int ed_bk_is_loop(uint32_t id) { (void)id; return 0; }
+#endif
 static const uint8_t *ed_bk_object(uint32_t id, uint32_t *len)
 {
     *len = 0;
@@ -113,6 +154,19 @@ static uint32_t ed_bk_commit(void)
     uint8_t *raw = ED_BK_RAW;
     uint32_t obj;
     if (ed_bk_pos != ed_bk_len || st_crc32(raw, ed_bk_len) != ed_bk_crc) return 2;
+#if FELUCCA_PERF_HW && HP_LP_KEPT
+    if (ed_bk_is_loop(ed_bk_id)) {
+        if (ed_bk_len && !hp_lp_ok(raw, ed_bk_len)) return 2;
+        if (ed_bk_id == 16u) {
+            if (ed_bk_len) hp_lp_apply(raw, ed_bk_len);
+        } else {
+            uint32_t rc = hp_lp_store(ed_bk_id - 18u, raw, ed_bk_len);
+            if (rc) return rc;
+        }
+        ui.force = 1;
+        return 0;
+    }
+#endif
     if (ed_bk_id == 0u || (ed_bk_id >= 2u && ed_bk_id <= 5u)) {
 #if FELUCCA_PERF_HW
         if(ed_bk_len==sizeof(hp_store_t)||ed_bk_len==HP_V2_SIZE){
@@ -216,7 +270,7 @@ static int proj_store_len(uint32_t len)
 static uint32_t ed_bk_write(const uint8_t *a, uint32_t n)
 {
     /* the arguments first: a malformed request never stops the transport */
-    if (n < 2u || a[0] > 3u || a[1] > (CARAVEL_FORMAT2 ? 7u : 9u)) return 1;
+    if (n < 2u || a[0] > 3u || (a[1] > (CARAVEL_FORMAT2 ? 7u : 9u) && !ed_bk_is_loop(a[1]))) return 1;
     if (a[0] == 0u) {
         if (n != 12u || a[6] > 15u || a[11] > 15u) return 1;
         uint32_t len = ed_bk_r32(a + 2);
@@ -224,6 +278,9 @@ static uint32_t ed_bk_write(const uint8_t *a, uint32_t n)
             (a[1] == 1u && len != sizeof(persist_t) && len != PERSIST_PREENGINE_SIZE && len != PERSIST_PREVOICE_SIZE && len != PERSIST_BASE_SIZE) ||
             (a[1] >= 2u && a[1] <= 5u && len && !proj_store_len(len)) ||
             ((a[1] == 6u || a[1] == 7u) && len && len != sizeof(up_bank_t)) ||
+#if FELUCCA_PERF_HW && HP_LP_KEPT
+            (ed_bk_is_loop(a[1]) && len > HP_LP_MAX) ||
+#endif
             0) return 1;
         if (ed_flash_stop()) return 3;
         ed_bk_valid = 0; ed_bk_put = 1; ed_bk_id = a[1]; ed_bk_len = len; ed_bk_gen = ++proj_wire_gen;
@@ -251,6 +308,23 @@ static uint32_t ed_bk_write(const uint8_t *a, uint32_t n)
 }
 static int ed_backup_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
 {
+#if FELUCCA_PERF_HW && HP_LP_KEPT
+    if (cmd == ED_BACKUP_LIST && n == 1u && a[0] == 1u) {
+        ed_bk_loop_list();
+        return 1;
+    }
+    if (cmd == ED_BACKUP_GET && n == 8u && ed_bk_is_loop(a[0])) {
+        uint32_t base, at, off = ed_bk_r32(a + 1), count = (uint32_t)a[6] | (uint32_t)a[7] << 7;
+        uint32_t len = ed_bk_loop_size(a[0], &base, &at);
+        uint8_t tmp[256];
+        uint32_t rc = !ed_bk_valid || ed_bk_usb != usb.resets ? 5u : transport_busy() ? 3u :
+            a[5] > 15u || !count || count > 256u || off > len || count > len - off ? 1u : 0u;
+        if (!rc && ed_bk_loop_read(a[0], base, at, off, tmp, count)) rc = 4u;
+        ed_b(a[0]); ed_b(rc); ed_bk_u32(off); ed_b(rc ? 0u : count & 127u); ed_b(rc ? 0u : count >> 7);
+        if (!rc) ed_bk_pack(tmp, count);
+        return 1;
+    }
+#endif
     if (cmd == ED_BACKUP_LIST) {
         uint32_t rc = n ? 1u : ed_bk_capture();
         ed_b(CARAVEL_FORMAT2 ? 2u : 1u); ed_b(rc); ed_b(rc ? 0u : ED_BK_N);

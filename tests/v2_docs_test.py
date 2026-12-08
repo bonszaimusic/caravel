@@ -30,7 +30,7 @@ class DocsTests(unittest.TestCase):
         self.write("docs/tutorials/img/one-sound.png", b"\x89PNG fixture")
         self.write("web/other.py", "print('code')\n")
         self.release = self.commit("release")
-        self.write("docs/release-200.md", "# Caravel 2.0.0\n\nStatus: published.\n")
+        self.write("docs/release-210.md", "# Caravel 2.1.0\n\nStatus: published.\n")
         self.write("CHANGELOG.md", "changelog\n")
         self.docs = self.commit("docs")
         self.site = self.root / "site"

@@ -10,7 +10,6 @@
 static void cq_fresh(void)
 {
     fresh();
-    cap_qfailed = 0u;
     cap_qowner = NTRK;
     cap_qstage = cap_qpos = 0u;
     cap_cq_w = cap_cq_r = cap_rq_w = cap_rq_r = 0u;
@@ -118,23 +117,92 @@ static void test_no_prequant(void)
             cap_result()==CAPR_NO_LOOP &&
             !cap_qactive[0] && !cap_qwant[0] && !cap_qready[0]);
 }
+static void cq_apply(unsigned grid)
+{
+    REQUIRE("grid request accepted",cap_quant_request(0,grid));
+    cq_build(0);cap_pause(0);cap_quant_apply(0);
+    REQUIRE("the grid is taken, never refused",cap_qactive[0]==grid && cap_qwant[0]==grid);
+}
+static int cq_is(const cap_ev_t *want, unsigned n)
+{
+    if (cap_qn[0]!=n) return 0;
+    for (unsigned i=0;i<n;i++)
+        if (cap_qloop[0][i].t!=want[i].t || cap_qloop[0][i].note!=want[i].note || cap_qloop[0][i].vel!=want[i].vel) return 0;
+    return 1;
+}
 static void test_same_pitch_collision(void)
 {
     cap_ev_t ev[]={{100,60,90},{700,60,0},{800,60,95},{900,60,0}};
     cq_seed(0,1,ev,4);
     cap_ev_t original[4];memcpy(original,cap_loop[0],sizeof original);
-    REQUIRE("coarse grid request accepted before checking",cap_quant_request(0,5u));
-    for(unsigned i=0;i<200;i++)cap_quant_work();
-    REQUIRE("same-pitch collision is rejected as a whole",
-            cap_qwant[0]==0 && cap_qready[0] && cap_qfailed &&
+    cq_apply(5u);
+    const cap_ev_t one[]={{0,60,95},{600,60,0}};
+    REQUIRE("two of a pitch on one step become one note, the longer and louder",cq_is(one,2) &&
             !memcmp(cap_loop[0],original,sizeof original));
-    cap_pause(0);cap_quant_apply(0);
-    REQUIRE("collision keeps raw playback, no partial quant or orphan OFF",
-            cap_qactive[0]==0 && !memcmp(cap_loop[0],original,sizeof original));
+    /* struck again before its release (the owner's loop, 2026-12-08): the first ends where the second starts */
+    cap_ev_t again[]={{4600,55,100},{4960,55,100},{5280,55,0},{5476,55,0}};
+    cq_seed(0,2,again,4);cq_apply(1u);
+    const cap_ev_t cut[]={{4608,55,100},{4864,55,0},{4864,55,100},{5380,55,0}};
+    REQUIRE("a pitch struck again is cut there, each keeping its own release",cq_is(cut,4));
+    cap_ev_t lone[]={{100,60,90},{200,60,80},{600,60,0}};
+    cq_seed(0,1,lone,3);cq_apply(1u);
+    const cap_ev_t shared[]={{0,60,90},{256,60,0},{256,60,80},{656,60,0}};
+    REQUIRE("two strikes and one release: both end",cq_is(shared,4));
     cap_ev_t zero[]={{100,60,90},{100,60,0}};
-    cq_seed(0,1,zero,2);
-    cap_quant_request(0,1);for(unsigned j=0;j<200;j++)cap_quant_work();
-    REQUIRE("zero-length same-tick note rejected to avoid hanging gates",cap_qfailed && !cap_qwant[0]);
+    cq_seed(0,1,zero,2);cq_apply(1u);
+    const cap_ev_t tick[]={{0,60,90},{1,60,0}};
+    REQUIRE("a note of no length gets one unit, so it cannot hang",cq_is(tick,2));
+}
+/* any loop at any grid: sorted, every pitch strictly on/off in turn, every strike's step sounds, the take untouched */
+static void test_any_loop(void)
+{
+    unsigned bad_order=0,bad_turn=0,lost=0,touched=0,runs=0;
+    uint32_t seed=1u;
+#define RND(m) ((seed = seed * 1103515245u + 12345u) >> 8) % (m)
+    for (unsigned c=0;c<1500u;c++) {
+        unsigned bars=1u<<(RND(6u)), len=bars*4096u, notes=1u+RND(64u), n=0, pitches=1u+RND(4u);
+        unsigned span=RND(2u)?len:1024u;                 /* crowded or spread */
+        cap_ev_t ev[128];
+        for (unsigned i=0;i<notes;i++) {
+            unsigned on=RND(span), d=RND(2048u), p=60u+RND(pitches);
+            ev[n++]=(cap_ev_t){on,p,1u+RND(127u)};
+            if (RND(10u)) ev[n++]=(cap_ev_t){(on+d)&(len-1u),p,0};
+        }
+        for (unsigned i=1;i<n;i++){cap_ev_t e=ev[i];unsigned j=i;while(j&&ev[j-1u].t>e.t){ev[j]=ev[j-1u];j--;}ev[j]=e;}
+        cq_seed(0,bars,ev,n);
+        unsigned grid=1u+RND(5u), step=CAP_GRID[grid];
+        cap_quant_request(0,grid);
+        for (unsigned j=0;j<200u && !cap_qready[0];j++) cap_quant_work();
+        if (!cap_qready[0]) { lost++; continue; }
+        cap_pause(0);cap_quant_apply(0);runs++;
+        touched+=memcmp(cap_loop[0],ev,n*sizeof *ev)!=0;
+        unsigned m=cap_qn[0];
+        for (unsigned i=1;i<m;i++) bad_order+=cap_qloop[0][i-1u].t>cap_qloop[0][i].t;
+        for (unsigned p=60u;p<60u+pitches;p++) {
+            int ons=0,offs=0,last=-1,first=-1;
+            for (unsigned i=0;i<m;i++) {
+                if (cap_qloop[0][i].note!=p) continue;
+                int v=cap_qloop[0][i].vel!=0;
+                if (first<0) first=v;
+                if (last==v) bad_turn++;
+                last=v; ons+=v; offs+=!v;
+            }
+            bad_turn+=ons!=offs || (last>=0 && last==first);
+        }
+        for (unsigned i=0;i<n;i++) {
+            if (!ev[i].vel) continue;
+            unsigned want=((ev[i].t+step/2u)/step*step)&(len-1u), found=0;
+            for (unsigned k=0;k<m;k++) found|=cap_qloop[0][k].vel && cap_qloop[0][k].note==ev[i].note && cap_qloop[0][k].t==want;
+            lost+=!found;
+        }
+    }
+#undef RND
+    printf("any loop: %u loops quantised\n",runs);
+    REQUIRE("any loop: every one gets its grid",runs==1500u);
+    REQUIRE("any loop: playback list in time order",!bad_order);
+    REQUIRE("any loop: each pitch strictly on and off in turn, round the loop",!bad_turn);
+    REQUIRE("any loop: every strike sounds on its step",!lost);
+    REQUIRE("any loop: the take is untouched",!touched);
 }
 static void test_boundary_overdub_pause_clear(void)
 {
@@ -193,12 +261,19 @@ static void test_pair_and_rec_gesture(void)
     REQUIRE("REC+K2 does not create CAPTURE or overdub on release",cap_ln[0]==0u &&
             !cap_qactive[0] && !cap_qwant[0]);
 }
+/* the project store is not part of this fixture (QUANT never saves) */
+static int hp_project_save(uint32_t slot,const char*name){(void)slot;(void)name;return 1;}
+static int hp_project_load(uint32_t slot){(void)slot;return 0;}
+static int hp_project_rename(uint32_t slot,const char*name){(void)slot;(void)name;return -1;}
+static int hp_autosave_boot(int allowed){(void)allowed;return 0;}
+static int hp_forget(uint32_t slot){(void)slot;return 1;}
 int main(void)
 {
     test_grid_and_restore();
     test_wrap_short_simultaneous();
     test_same_pitch_touch_and_long_loop();
     test_same_pitch_collision();
+    test_any_loop();
     test_no_prequant();
     test_boundary_overdub_pause_clear();
     test_pair_and_rec_gesture();

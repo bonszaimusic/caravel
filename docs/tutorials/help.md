@@ -1,15 +1,15 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
 
-# Help with Caravel 2.0
+# Help with Caravel 2.1
 
-Caravel **2.0** · BUILD / PLAY controls.
+Caravel **2.1** · BUILD / PLAY controls.
 
 > **In 60 seconds** Check view, track, level and routing first. WAIT may mean CHORD EXT needs a source chord; FULL keeps the old loop.
 
 ## 1. Find the right view
 
-HOME held one second switches PLAY and BUILD; HOME tapped opens the LEVELS explanation in PLAY or the track overview in BUILD. SAVE opens PROJECT. Double-tap GLO in BUILD for the menu. STEP, DETAIL and AUTOMATION intentionally keep the old grid.
+HOME held one second switches PLAY and BUILD; HOME tapped opens the LEVELS explanation in PLAY or the track overview in BUILD. SAVE opens PROJECT. Double-tap GLO in BUILD for the menu. STEP, DETAIL and AUTOMATION use the step grid.
 
 ## 2. No sound?
 
@@ -17,7 +17,7 @@ Check selected track, level, mute, engine and MIDI channel. Turn off ARP or LATC
 
 ## 3. Capture did not take?
 
-Start transport first. Play live panel keys or MIDI input, then tap REC in PLAY. ARP/SEQ output and loop playback do not fill the live ring. FULL means the complete take did not fit; the old loop is retained. CAPTURE loops are not saved in projects.
+Start transport first. Play live panel keys or MIDI input, then tap REC in PLAY. ARP/SEQ output and loop playback do not fill the live ring. FULL means the complete take did not fit; the old loop is retained. A loop that does not fit into a very full project shows SAVED / LOOP TOO BIG.
 
 ## 4. Old project or refused save?
 

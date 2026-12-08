@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
 // fm1backup.js against a simulated device: 7-bit packing, CRC, manifest checks, a full capture,
 // validation before the first write, restore order (live music last) and abort on a failed chunk.
-import { BACKUP_IDS, BACKUP_IDS_F2, BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, readBackup, captureBackup, restoreBackup } from "./fm1backup.js";
+import { validateLoopObject, BACKUP_IDS, BACKUP_IDS_F2, BACKUP_LOOP_IDS, BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, readBackup, captureBackup, restoreBackup, readBackupFile } from "./fm1backup.js";
 
 let fails = 0;
 const ok = (c, what) => { console.log(`${what.padEnd(72)} ${c ? "ok" : "FAIL"}`); if (!c) fails++; };
@@ -141,6 +141,7 @@ ok(await athrows(() => restoreBackup(failing.request, file)) && failing.log.incl
     const d=device(items,{maxId:7});
     const request=async packet=>{
       if(packet[0]!==BACKUP_CMD.LIST)return d.request(packet);
+      if(packet[1].length)return [2,1,0];                    // (firmware before the loop objects)
       const payload=[2,0,8];
       for(const id of BACKUP_IDS_F2){
         const bytes=d.objs.get(id)||new Uint8Array();
@@ -197,6 +198,75 @@ ok(await athrows(() => restoreBackup(failing.request, file)) && failing.log.incl
       digests[o.id]===createHash("sha256").update(Buffer.from(o.data,"base64")).digest("hex"));
   }catch(e){console.error("FORMAT 2 CLI interoperability:",String(e.stderr||e));}
   ok(equal,"backup: every FORMAT 2 object byte equals Python CLI ZIP roundtrip");
+
+  // The CAPTURE loops: optional objects (16 playing, 18..21 with project A..D).
+  const blob=(track,notes)=>{
+    const b=new Uint8Array(24+notes*4),v=new DataView(b.buffer);
+    b.set([track,notes,2,1,0,1,3,1,0,2,0,0],12);
+    for(let i=0;i<notes;i++)v.setUint32(24+i*4,i*60|60<<18|100<<25,true);
+    let h=2166136261;for(const x of b.subarray(12))h=Math.imul(h^x,16777619)>>>0;
+    v.setUint32(0,0x504f4f4c,true);v.setUint16(4,b.length-12,true);v.setUint16(6,1,true);v.setUint32(8,h,true);
+    return b;
+  };
+  function loopDevice(items) {
+    const d=device(items,{maxId:21});let listed=false;
+    const request=async packet=>{
+      const [cmd,a]=packet;
+      if(cmd===BACKUP_CMD.PUT)listed=false;
+      if(cmd!==BACKUP_CMD.LIST)return d.request(packet);
+      if(a.length&&!listed)return [2,5,0];
+      listed=true;
+      const out=[2,0,a.length?BACKUP_LOOP_IDS.length:8];
+      for(const id of a.length?BACKUP_LOOP_IDS:BACKUP_IDS_F2){
+        const bytes=d.objs.get(id)||new Uint8Array();
+        out.push(id,...bkU32(bytes.length),...bkU32(bytes.length?bkCrc(bytes):0));
+      }
+      return out;
+    };
+    return {...d,request};
+  }
+  const same=(a,b)=>!!a&&a.length===b.length&&a.every((x,i)=>x===b[i]);
+  // ... and ELASTIC's record behind them: 36 bytes for a track
+  const springs=(loops,...records)=>{
+    const b=new Uint8Array(loops.length+records.reduce((n,r)=>n+r.length,0));b.set(loops);
+    let at=loops.length;for(const r of records){b.set(r,at);at+=r.length;}
+    const v=new DataView(b.buffer);let h=2166136261;for(const x of b.subarray(12))h=Math.imul(h^x,16777619)>>>0;
+    v.setUint16(4,b.length-12,true);v.setUint32(8,h,true);return b;
+  };
+  const spring=new Uint8Array(36);spring.set([0x11,3,31,5]);
+  const big=springs(blob(1,128),spring),small=blob(0,3);
+  const refused=b=>{try{validateLoopObject(b);return false;}catch{return true;}};
+  ok(!refused(big)&&refused(springs(small,spring,spring))&&refused(springs(small,spring.subarray(0,35)))&&
+     refused(springs(small,Uint8Array.from([0x14,...spring.subarray(1)]))),"backup: ELASTIC records are checked");
+  const with2=await captureBackup(loopDevice([...input,[16,big],[18,small]]).request,"CARAVEL 2.0.0");
+  ok(with2.objects.length===8&&with2.loops.map(o=>o.id).join()==="16,18"&&
+     same(readBackup(JSON.stringify(with2)).loops[0].bytes,big),"backup: loops are captured beside the 8 objects");
+  ok(!("loops" in backup)&&readBackup(backup).loops.length===0,"backup: no loops, no loops field; such a file still reads");
+  const dst2=loopDevice([input[0]]),done2=await restoreBackup(dst2.request,with2);
+  const seq=dst2.log.filter(x=>typeof x==="number");
+  ok(same(dst2.objs.get(16),big)&&same(dst2.objs.get(18),small)&&seq.slice(-3).join()==="0,18,16"&&done2.loopsSkipped===0,
+     "backup: loops restore after their projects, the playing ones last");
+  const olderFw=f2device([input[0]]),done3=await restoreBackup(olderFw.request,with2);
+  ok(done3.loopsSkipped===2&&!olderFw.objs.has(16)&&!olderFw.objs.has(18)&&olderFw.log.at(-1)===0,
+     "backup: firmware without loop objects takes everything else");
+  const broken=structuredClone(with2),raw=big.slice();raw[30]^=1;
+  broken.loops[0]={id:16,size:raw.length,crc:bkCrc(raw),data:Buffer.from(raw).toString("base64")};
+  const clean=loopDevice([input[0]]);
+  ok(await athrows(()=>restoreBackup(clean.request,broken))&&clean.log.length===0,
+     "backup: damaged loop data is refused before the first write");
+  const orphan=structuredClone(with2);orphan.loops[1].id=19;
+  ok(throws(()=>readBackup(orphan)),"backup: loops of a project the file does not hold are refused");
+  const zip=execFileSync("python3",["-c",[
+    "import base64,io,json,sys",
+    "sys.path.insert(0,'tools')",
+    "import caravel_backup as cb",
+    "a=json.loads(sys.stdin.read())",
+    "out=io.BytesIO()",
+    "cb.save_archive(out,{o['id']:base64.b64decode(o['data']) for o in a['objects']+a['loops']},2)",
+    "sys.stdout.buffer.write(out.getvalue())"
+  ].join("\n")],{input:JSON.stringify(with2)});
+  const fromZip=await readBackupFile(new Uint8Array(zip));
+  ok(fromZip.loops.map(o=>o.id).join()==="16,18"&&same(fromZip.loops[0].bytes,big),"backup: a CLI ZIP with loops reads in the browser");
 }
 console.log(fails ? `BACKUP WEB TESTS FAILED (${fails})` : "backup web tests passed");
 process.exit(fails ? 1 : 0);

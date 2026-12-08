@@ -3,7 +3,7 @@
 
 # Filter, FX and momentary changes
 
-Caravel **2.0** · BUILD / PLAY controls.
+Caravel **2.1** · BUILD / PLAY controls.
 
 > **In 60 seconds** Dim FILTER means the stored track filter; bright means the macro. An unlatched FX hold returns it on release.
 
@@ -13,7 +13,7 @@ In BUILD, EDIT exposes the sound engine's filter; the separate track filter is a
 
 ## 2. Read the FILTER value
 
-Hold FX to open the performance layer. FILTER now shows the **effective filter of the selected track**, with LP/HP and amount. A dim value means the stored track filter is in charge; a bright value means the temporary performance macro is in charge. OFF means the effective value is zero.
+Hold FX to open the performance layer. FILTER shows the **effective filter of the selected track**, with LP/HP and amount, in the track colour; CRUSH, THROW and DEPTH (SHIMR) are orange because they act on the whole mix. A dim value means the stored track filter is in charge; a bright value means the temporary performance macro is in charge. OFF means the effective value is zero.
 
 ![Effective track filter](img/one-filter.png)
 
@@ -21,10 +21,10 @@ The first turn starts at the track value. Returning to that starting value relea
 
 ## 3. Ordinary PLAY edits
 
-Tap FX for SPACE. SENDS, FILTER and STASIS are its groups. The ordinary FILTER arc stays where you put it after a page change; it is a performance value, not a saved track-filter edit. To save a filter sound, edit the track parameter in BUILD.
+Tap FX for SPACE; its pages begin with SENDS and FX MODE, then DELAY (or REGION and TEXTURE with STASIS), REVERB, CHORUS, FILTER, INSERT and SLICER. The ordinary FILTER arc stays where you put it after a page change; it is a performance value, not a saved track-filter edit. To save a filter sound, edit the track parameter in BUILD.
 
 ## 4. Try changes temporarily
 
-Hold LFO, turn a knob and listen. Releasing LFO returns the value; OCT+ accepts it. Use small changes first. STASIS holds audio texture, whereas CAPTURE records note gestures: they are separate features.
+Hold LFO, turn a knob and listen. Releasing LFO returns the value; OCT+ accepts it. Use small changes first. STASIS holds audio texture, whereas CAPTURE records note gestures: they are separate features. On PLAY SENDS with STASIS, FX held means D freeze, E new source and F release instead of this effect map ([STASIS guide](home-and-stasis.md)).
 
 [STASIS and performance](home-performance.md) · [Basics](basics.md)

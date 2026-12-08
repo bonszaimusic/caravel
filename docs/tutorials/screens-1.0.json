@@ -16,15 +16,90 @@
     [
       "keys",
       [
-        7,
-        11,
-        14
+        7
       ],
-      200
+      220
     ],
     [
       "keysoff",
-      200
+      260
+    ],
+    [
+      "keys",
+      [
+        11
+      ],
+      220
+    ],
+    [
+      "keysoff",
+      260
+    ],
+    [
+      "keys",
+      [
+        14
+      ],
+      220
+    ],
+    [
+      "keysoff",
+      260
+    ],
+    [
+      "keys",
+      [
+        9
+      ],
+      220
+    ],
+    [
+      "keysoff",
+      260
+    ],
+    [
+      "keys",
+      [
+        16
+      ],
+      220
+    ],
+    [
+      "keysoff",
+      260
+    ],
+    [
+      "keys",
+      [
+        12
+      ],
+      220
+    ],
+    [
+      "keysoff",
+      260
+    ],
+    [
+      "keys",
+      [
+        7
+      ],
+      220
+    ],
+    [
+      "keysoff",
+      260
+    ],
+    [
+      "keys",
+      [
+        19
+      ],
+      220
+    ],
+    [
+      "keysoff",
+      260
     ],
     [
       "tap",
@@ -32,11 +107,15 @@
     ],
     [
       "wait",
-      300
+      600
+    ],
+    [
+      "tap",
+      "SEQ"
     ],
     [
       "wait",
-      3500
+      900
     ],
     [
       "shot",
@@ -182,13 +261,13 @@
     ],
     [
       "turn",
-      "SELECT",
-      2
+      "K1",
+      3
     ],
     [
       "turn",
-      "K1",
-      2
+      "K2",
+      1
     ],
     [
       "midi",
@@ -376,6 +455,116 @@
     [
       "shot",
       "one-env"
+    ]
+  ],
+  "progression": [
+    [
+      "turn",
+      "ALGO",
+      1
+    ],
+    [
+      "tap",
+      "SCL"
+    ],
+    [
+      "turn",
+      "SELECT",
+      9
+    ],
+    [
+      "wait",
+      3500
+    ],
+    [
+      "shot",
+      "one-progression"
+    ]
+  ],
+  "region": [
+    [
+      "hold",
+      "HOME",
+      1100
+    ],
+    [
+      "release",
+      200
+    ],
+    [
+      "tap",
+      "FX"
+    ],
+    [
+      "tap",
+      "FX"
+    ],
+    [
+      "wait",
+      3500
+    ],
+    [
+      "shot",
+      "one-region"
+    ]
+  ],
+  "texture": [
+    [
+      "hold",
+      "HOME",
+      1100
+    ],
+    [
+      "release",
+      200
+    ],
+    [
+      "tap",
+      "FX"
+    ],
+    [
+      "tap",
+      "FX"
+    ],
+    [
+      "tap",
+      "FX"
+    ],
+    [
+      "wait",
+      3500
+    ],
+    [
+      "shot",
+      "one-texture"
+    ]
+  ],
+  "sends": [
+    [
+      "hold",
+      "HOME",
+      1100
+    ],
+    [
+      "release",
+      200
+    ],
+    [
+      "tap",
+      "FX"
+    ],
+    [
+      "turn",
+      "SELECT",
+      -12
+    ],
+    [
+      "wait",
+      3500
+    ],
+    [
+      "shot",
+      "one-sends"
     ]
   ]
 }

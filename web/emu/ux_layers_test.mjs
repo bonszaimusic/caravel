@@ -391,9 +391,13 @@ if (d.ex.web_test_ev) {
     u.tap("ARP"); const sum0 = u.ex.web_test_ev(12); u.turn("K1", 4);          // ARP, a parameter with no spring yet
     check("EVOLVE: ELASTIC: in the background a turn is plain (no new spring, the value changes)", u.ex.web_test_ev(13) === n0 && u.ex.web_test_ev(12) !== sum0);
     check("EVOLVE: .. and the springs are still armed", u.ex.web_test_ev(2) === 1);
+    u.tap("LFO");                                                              // (a held LFO has no verbs on the ARP page)
     u.ex.web_buttons(1 << B.LFO); u.render(100); u.ex.web_keys(1 << KEYV[1]); u.render(150); u.ex.web_keys(0); u.render(100); u.ex.web_buttons(0); u.render(200);
-    u.turn("K2", 3);
+    u.tap("ARP"); u.turn("K2", 3);
     check("EVOLVE: ELASTIC: A2 again: turns pull again", u.ex.web_test_ev(13) >= Math.min(4, n0 + 0) && u.ex.web_test_ev(2) === 1);
+    u.ex.web_buttons(1 << B.LFO); u.render(100); u.ex.web_keys(1 << KEYV[0]); u.render(150); u.ex.web_keys(0); u.render(100); u.ex.web_buttons(0); u.render(200);
+    check("EVOLVE: ELASTIC: LFO held and A1 on the ARP page let nothing go", u.ex.web_test_ev(2) === 1);
+    u.tap("LFO");
   }
   u.ex.web_buttons(1 << B.LFO); u.render(100); u.ex.web_keys(1 << KEYV[0]); u.render(150); u.ex.web_keys(0); u.render(100); u.ex.web_buttons(0); u.render(200);
   check("EVOLVE: ELASTIC: A1 again lets all go", u.ex.web_test_ev(2) === 0 && u.ex.web_test_ev(13) === 0);

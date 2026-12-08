@@ -29,8 +29,6 @@ int main(void) {
     trk[0].p[P_ROOT]=2;trk[0].p[P_SCALE]=3;
     assert(harmony_scale_abs()==bus_mask); /* no T1 dependence */
     scl_page_turn(1);assert(cur_page()->graph==GR_HARMONY&&harmony_edit_dur==1);
-    scl_page_turn(1);assert(cur_page()->graph==GR_HARMONY&&harmony_edit_dur==2);
-    scl_page_turn(-1);assert(harmony_edit_dur==1);
     scl_page_turn(-1);assert(harmony_edit_dur==0);
     scl_page_turn(-1);assert(cur_page()->graph==GR_SCALE);
     scl_page_turn(-1);assert(cur_page()->graph==GR_LINK);
@@ -80,6 +78,12 @@ int main(void) {
     trk[1].p[P_CHRD]=CH_DIA3;harmony_follow[1]=1; /* legacy mixed */
     key_link_sync();
     assert(trk[1].p[P_ROOT]==0 && trk[1].p[P_SCALE]==1);
+    /* CHORD K2 FROM follows the knob: right HARMONY, left KEY, a second detent the same way changes nothing */
+    link_src[1]=0;
+    harm_choose_role(TSEL,HROLE_NOTES);harm_choose_role(TSEL,HROLE_CHORD);
+    open_family(FAM_SCL);while(cur_page()->graph!=GR_LINK)scl_page_turn(-1);
+    edit_param(1,1);edit_param(1,1);assert(TSEL->p[P_CHRD]==CH_BUS&&harmony_follow[0]);
+    edit_param(1,-1);edit_param(1,-1);assert(TSEL->p[P_CHRD]!=CH_BUS&&!harmony_follow[0]);
     puts("HARM-first routing, CHORD K2, global key, legacy CUSTOM and BUS-off policy: PASS");
     return 0;
 }

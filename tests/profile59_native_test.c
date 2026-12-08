@@ -310,6 +310,42 @@ static void t_reboot(void)
     printf("reboot: sets, active set and the old profile bytes survive export + import; damage repaired; bad magic refused; PER8 = factory sets, profile bytes kept\n");
 }
 
+/* LEAN shows every harmony page ALL shows (owner 2026-12-07), and GLOBAL HARMONY switches harmony on from PLAY. */
+static void t_lean_harmony(void)
+{
+    unsigned pages = 0, roles = 0;
+    for (unsigned sel = 0; sel < NTRK; sel++) {
+        fresh(); song.sel = (uint8_t)sel; uxl.play = 1;
+        uint8_t all[UXL_VIEW_CAP], lean[UXL_VIEW_CAP];
+        play_sets.active = 0; unsigned na = uxl_view_order(UXL_HARM, all);
+        play_sets.active = 1; unsigned nl = uxl_view_order(UXL_HARM, lean);
+        unsigned extras = 0;
+        for (unsigned i = 0; i < na; i++) {
+            if (all[i] < UXL_EXTRA_BASE) continue;
+            unsigned in = 0;
+            for (unsigned j = 0; j < nl; j++) in |= lean[j] == all[i];
+            CHECK(in, "LEAN hides harmony page %u of track %u", all[i], sel + 1u);
+            extras++;
+        }
+        CHECK(extras >= 3u, "track %u: only %u harmony pages in ALL", sel + 1u, extras);
+        pages += extras; roles++;
+    }
+    fresh(); song.sel = 0; play_sets.active = 1; uxl.play = 1; harmony_on = 0;
+    uxl.area = UXL_HARM; uxl_group_set(UXL_HARM, UXL_EXTRA_HARM + 4u);
+    ui.force = 1; settle_ms(100);
+    CHECK(uxl_group_now() == UXL_EXTRA_HARM + 4u, "LEAN PLAY does not stay on GLOBAL HARMONY (group %u)", uxl_group_now());
+    for (unsigned k = 0; k < 4u && !harmony_on; k++) { web_enc(EN_K1 + k, 4); ui_input(); }
+    CHECK(harmony_on, "no knob of GLOBAL HARMONY switches harmony on in LEAN PLAY");
+    /* from the PROGRESSION page of BUILD, PLAY opens on the same page */
+    fresh(); song.sel = 0; play_sets.active = 1; uxl.play = 0; ui.home = 0;
+    for (unsigned i = 0; i < NPAGES; i++) if (PAGES[i].fam == FAM_SCL && PAGES[i].graph == GR_HARMONY) ui.page = (uint8_t)i;
+    harmony_edit_dur = 1; uxl_area_from_page(); uxl.play = 1;
+    CHECK(uxl.area == UXL_HARM && uxl_group_now() == UXL_EXTRA_HARM + 5u, "BUILD PROGRESSION -> LEAN PLAY lands on group %u", uxl_group_now());
+    harmony_edit_dur = 0;
+    printf("lean harmony: %u pages over %u tracks as in ALL, harmony switched on from PLAY\n", pages, roles);
+    harmony_on = 0;
+}
+
 int main(void)
 {
     if (getenv("PROFILE59_REPORT")) rep = fopen(getenv("PROFILE59_REPORT"), "w");
@@ -319,6 +355,7 @@ int main(void)
     t_menu();
     t_no_effect();
     t_sets();
+    t_lean_harmony();
     t_ui();
     t_nowrite();
     t_reboot();

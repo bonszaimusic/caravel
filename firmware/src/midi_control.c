@@ -134,7 +134,7 @@ static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
 {
     uint8_t nn[CHORD_MAX];
     uint32_t src = note;                           /* the MIDI key: release identity, never the snapped note */
-    if (harmony_on && harmony_follow[trk_index(t)] && t->p[P_CHRD] != CH_BUS && !chord_kit(t))
+    if (!harm_raw() && harmony_on && harmony_follow[trk_index(t)] && t->p[P_CHRD] != CH_BUS && !chord_kit(t))
         note = harmony_snap(t, note);              /* live MIDI notes follow HARMONY */
     ext_cfg_t ec = ext_cfg(t);                     /* SOURCE / EXT / OCT once: the build and 'mapped' agree */
     ext_from_midi = 1;
@@ -480,6 +480,10 @@ static void __attribute__((noinline)) midi_event_source(uint32_t st, uint32_t ch
 #endif
     if (st == 0x90u || st == 0x80u) {
         uint32_t vel = st == 0x90u ? d2 : 0u;
+        if (!vel)
+            harm_learn_note(d1, 0);
+        else if (fm1_in.buttons & harm_learn_mask)      /* PROGRESSION, SEL held: the note is read and plays */
+            harm_learn_note(d1, 1);
         if (source >= 1u && source <= EXT_PORTS) {
             uint32_t before = ext_phys_any(ch, d1);
             uint32_t same = ext_phys_get(source - 1u, ch, d1);

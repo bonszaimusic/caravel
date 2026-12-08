@@ -15,6 +15,10 @@ static int uxl_pcp_page(uint32_t area, uint32_t g)
 {
     if (uxl.pv || uxl_chorus_frame_on)
         return 0;
+#if CARAVEL_UX_CAPTURE
+    if (uxl.cap_view)                                                   /* REC held: the LENGTH and QUANT cards on every page */
+        return 1;
+#endif
     if (area == UXL_MOVE && uxl_ev_group() >= 0)                        /* the verb pages: RANDOM, JOURNEY, ELASTIC, PAIR */
         return 1;
     if (area == UXL_HARM && g == 0u)                                    /* the chord page */
@@ -124,7 +128,7 @@ static void uxl_pcp_strip(int y)
     if (hi - lo < 12) hi = lo + 12;
     cv_rrect(X0, y, W, H, UXL_DC_R, T_SURF, T_BG);
     if (st && len) {                                       /* a loop: fixed bar lines, its notes by position, the head */
-        uint32_t ph = CAP_U(st == 1u ? (now - v.o) % (len << 4) : v.o);
+        uint32_t ph = cap_head(&v, now);
         uint16_t c = st == 1u ? T_ACCENT : T_MID;
         for (k = 0; k <= nb; k += nb > 16u ? 4u : nb > 8u ? 2u : 1u)
             cv_rect(X0 + (int32_t)(k * (uint32_t)(W - 1) / nb), y, 1, H, T_LINE);
@@ -173,6 +177,7 @@ static void uxl_pcp_strip(int y)
     if (cap_gen[i] != g0) ui.force = 1;                    /* a write fell inside the frame: draw it again */
 }
 
+#if !UXL_LOOP_PAGE
 /* ---- REC held: LENGTH (K1) and QUANT (K2) as the two choice cards ---- */
 static void uxl_pcp_rec(void)
 {
@@ -214,6 +219,7 @@ static void uxl_pcp_rec(void)
     else if (cv.quant_pending) uxl_b_text(177, 133, "NEXT LOOP", T_ACCENT);
     else if (cv.st == 2u) uxl_b_text(177, 133, "PAUSED", T_MID);
 }
+#endif
 
 /* ---- the graphics of the generic pages in design language C (ui_design_c.h): one panel y68..131, the value of a knob
  * is the position of its numbered handle ---- */
@@ -460,9 +466,9 @@ static void uxl_eng_row(int x, int y, int w, int h, int row, uint16_t c)
 #ifdef UXL_ENG_BG_TEST
 static uint8_t uxl_eng_bg_off;                                /* tests only: the same page without the picture */
 #endif
-static void uxl_pcp_eng_bg(int x, int y, int w, int h)
+static void uxl_pcp_eng_bg(unsigned engine, int x, int y, int w, int h)
 {
-    unsigned st = uxl_eng_style_of(TSEL->engine);          /* the track's own, whichever painter draws the panel */
+    unsigned st = uxl_eng_style_of(engine);                /* of the track the panel or row shows, whichever painter draws it */
 #ifdef UXL_ENG_BG_TEST
     if (uxl_eng_bg_off) return;
 #endif
@@ -570,7 +576,7 @@ static void uxl_pcp_eng_bg(int x, int y, int w, int h)
                 }
             }
             cv_rect(x + 6, hy, w - 12, 1, ink);
-            for (int j = 1; j <= 3; j++) cv_rect(x + 30 + j * 12, hy + j * 5, w - 60 - j * 24, 1, ink);
+            for (int j = 1; j <= 3; j++) if (hy + j * 5 < y + h - 1) cv_rect(x + 30 + j * 12, hy + j * 5, w - 60 - j * 24, 1, ink);   /* inside a low row too */
             break;
         }
         default: { /* ENSEMBLE: a swarm in three clusters, a few bigger members */
@@ -754,7 +760,7 @@ static void uxl_pcp_foot(const uxl_pcp_t *o, unsigned hot, int show)
         cc = o->blocked[k] ? T_DIM : (unsigned)k == hot ? T_TEXT : o->glob[k] ? T_THEME : T_ACCENT;
         const char *label = uxl_short_name(show && hot == (unsigned)k ? o->t[k] : o->l[k]);
         const aafont_t *face = text_w(&AF_M, label) <= 54 ? &AF_M : &AF_S;
-        uxl_text_c(cx, 152 + CAP_IN(M, 15) - (face == &AF_M ? CAP_IN(M, 15) : CAP_IN(S, 15)),
+        uxl_text_c(cx, 149 + CAP_IN(M, 15) - (face == &AF_M ? CAP_IN(M, 15) : CAP_IN(S, 15)),
                    face, label, cc);
         uxl_dc_ktag(cx, 167, (unsigned)k, o->glob[k], (unsigned)k == hot);
         if (o->en[k]) {                                    /* a named choice is a chip above its name, always showing its value */
@@ -778,7 +784,7 @@ static void uxl_pcp_foot(const uxl_pcp_t *o, unsigned hot, int show)
 #define UXL_PCP_KB_Y 68       /* the keyboard row y68..96 */
 #define UXL_PCP_VG0 100       /* the verb's graphic, y100..133 */
 #define UXL_PCP_VG1 133
-static int uxl_pcp_lfo(void) { return (fm1_in.buttons & (1u << panel.btn[B_LFO])) != 0; }
+static int uxl_pcp_lfo(void) { return uxl_lfo_down(); }
 static unsigned uxl_pcp_blink(void) { return (unsigned)(fm1_ms / 450u) & 1u; }
 /* the pages with a HOLD chip: the blink phase is part of what they show while the key is not down */
 static uint32_t uxl_pcp_blink_sig(void)
@@ -802,8 +808,7 @@ static int uxl_pcp_pressed(const uint8_t keys[4])
 }
 static void uxl_pcp_verbs_kb(const char *hold2, const char *const verb[4], const uint8_t keys[4], int held)
 {
-    static const uint8_t bl[3] = {1, 0, 1};      /* D#, F# */
-    uxl_pc_hold_kb(UXL_PCP_KB_Y, hold2, 4, verb, bl, 46, held, (int)uxl_pcp_blink(), uxl_pcp_pressed(keys));
+    uxl_pc_hold_kb(UXL_PCP_KB_Y, hold2, 4, verb, held, (int)uxl_pcp_blink(), uxl_pcp_pressed(keys));
 }
 #if CARAVEL_ELASTIC_P1
 static uint32_t uxl_pcp_spring_sig(void)
@@ -946,7 +951,6 @@ static void uxl_pcp_verb_graphic(uint32_t ev, const uxl_pcp_t *o, unsigned hot)
 /* a MOVE verb page (or any column page while LFO is held): the verbs on the keys, the verb's setup below */
 static void uxl_pcp_verb(uint32_t ev, unsigned hot)
 {
-    static char lb[4][12];
     const char *vb[4];
     uxl_pcp_t o;
     uint32_t b = UXL_EVB[ev], k;
@@ -956,7 +960,6 @@ static void uxl_pcp_verb(uint32_t ev, unsigned hot)
     for (k = 0; k < 4u; k++) {
         char nm[16], val[24];
         int32_t f;
-        uint32_t j;
         uxl_ev_cap(b, k, nm, val);
         if (nm[0] == '-') continue;
         f = uxl_ev_frac(b, k);
@@ -966,28 +969,18 @@ static void uxl_pcp_verb(uint32_t ev, unsigned hot)
         o.neutral[k] = -1;
         o.en[k] = f < 0;
         o.n = (uint8_t)(k + 1u);
-        (void)j;
     }
-    for (k = 0; k < 4u; k++) {                           /* the keys: short words that fit 45 px */
-        uint32_t j = 0;
-        str_cpy(lb[k], action_labels[b][k], sizeof lb[k]);
-        if (ev == 0u && k == 0u) str_cpy(lb[k], "RAND", sizeof lb[k]);
-        if (ev == UXL_EV_PAIR) while (lb[k][j]) { if (lb[k][j] == ' ') { lb[k][j] = 0; break; } j++; }
-#if CARAVEL_ELASTIC_P1
-        if (b == ACT_BANK_ELASTIC && k == 1u) str_cpy(lb[k], "SPRING", sizeof lb[k]);
-#endif
-        vb[k] = lb[k];
-    }
+    for (k = 0; k < 4u; k++) vb[k] = uxl_pc_word(action_labels[b][k]);
     uxl_pcp_verbs_kb("LFO", vb, action_keys, held);
     uxl_pcp_verb_graphic(ev, &o, hot);
     uxl_pcp_foot(&o, hot, uxl.hot_t != 0);
 }
 
 
-/* HARM, chord page: ROOT (piano), CHORD (four slots, the target lit), LEFT (bars left, 16 cells), LATCH; SEL + D E F G are PREV NEXT HOLD RESET */
+/* HARM, chord page: ROOT (piano), CHORD (one slot per chord, the target lit), LEFT (bars left, 16 cells), LATCH; SEL + D E F G are PREV NEXT HOLD RESET */
 static void uxl_pcp_harm(const uxl_tg_t tg[4], uint32_t n, unsigned hot)
 {
-    static const char *const hn[4] = {"PREV", "NEXT", "HOLD", "RESET"};
+    static const char *const hn[4] = {"PREV", "NEXT", "HOLD", "RST"};
     static const uint8_t HK[4] = {21, 23, 24, 26}, blk[12] = {0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0}, bl2[3] = {1, 0, 1};
     uxl_tg_t t2[4];
     uxl_pcp_t o;
@@ -998,6 +991,15 @@ static void uxl_pcp_harm(const uxl_tg_t tg[4], uint32_t n, unsigned hot)
     t2[1].kind = t2[2].kind = 0;                          /* the chord and the countdown are not parameters */
     uxl_pcp_get(&o, t2, n);
     uxl_hc_get(&hc);
+    if (!harm_has_key(TSEL)) {                            /* K1 turns the HARMONY key there: show that one, as global */
+        root = harmony_key_root_eff() % 12u;
+        str_cpy(o.l[0], "H ROOT", sizeof o.l[0]);
+        str_cpy(o.t[0], N_NOTE[root], sizeof o.t[0]);
+        o.norm[0] = (uint8_t)(root * 127u / 11u);
+        o.live[0] = 255u;
+        o.orig[0] = o.noeff[0] = 0;
+        o.glob[0] = 1;
+    }
     str_cpy(o.l[1], "CHORD", sizeof o.l[1]);
     str_cpy(o.l[2], "LEFT", sizeof o.l[2]);
     o.en[1] = 1;
@@ -1025,12 +1027,12 @@ static void uxl_pcp_harm(const uxl_tg_t tg[4], uint32_t n, unsigned hot)
         cv_rrect(x, UXL_PCP_VG0 + 2, 7, blk[i] ? 7 : 14, 2, i == (int)root ? uxl_dc_col(o.glob[0]) : blk[i] ? T_LINE : T_MID, T_SURF);
     }
     uxl_pcp_hdl(&o, hot, 0, 14 + (int)root * 8 + 3 < 22 ? 22 : 14 + (int)root * 8 + 3, UXL_PCP_VG0 + 12);
-    for (i = 0; i < 4; i++) {                             /* K2: four slots, the target lit */
-        int x = 14 + i * 26, cur = hc.ok && i == (int)uxl_hc_target(), act = hc.ok && i == (int)hc.cur;
+    for (i = 0; i < (int)hcount(); i++) {                 /* K2: one slot per chord (narrow from five on), the target lit */
+        int sw = hcount() > 4u ? 11 : 24, x = 14 + i * (sw + 2), cur = hc.ok && i == (int)uxl_hc_target(), act = hc.ok && i == (int)hc.cur;
         uint16_t c = cur ? uxl_dc_col(1) : T_MID;
-        if (cur) cv_rrect(x, UXL_PCP_VG0 + 19, 24, 12, 3, c, T_SURF);
-        else uxl_dc_outline(x, UXL_PCP_VG0 + 19, 24, 12, c, T_SURF);
-        if (!cur && act) cv_rrect(x + 8, UXL_PCP_VG0 + 23, 8, 4, 1, T_TEXT, T_SURF);
+        if (cur) cv_rrect(x, UXL_PCP_VG0 + 19, sw, 12, 3, c, T_SURF);
+        else uxl_dc_outline(x, UXL_PCP_VG0 + 19, sw, 12, c, T_SURF);
+        if (!cur && act) cv_rrect(x + (sw > 11 ? 8 : 3), UXL_PCP_VG0 + 23, sw > 11 ? 8 : 5, 4, 1, T_TEXT, T_SURF);
     }
     {
         int last = 130, lit = 0;
@@ -1053,10 +1055,12 @@ static void uxl_pcp_body(const uxl_tg_t tg[4], uint32_t n, uint32_t area, uint32
     uxl_pcp_strip(44);
     if (area == UXL_SOUND && g == 0u && TSEL->engine == ENGI_PHYS && !uxl.cap_view)   /* PHYS: the model decides what K1..K4 are */
         uxl_pc_chip(182, 28, 48, N_PHYS_MODEL[(unsigned)TSEL->p[P_E0] & 3u], T_ACCENT, T_ACCENT, 0);
+#if !UXL_LOOP_PAGE
     if (uxl.cap_view) {
         uxl_pcp_rec();
         return;
     }
+#endif
     if (area == UXL_MOVE && (uxl_ev_group() >= 0 || uxl_pcp_lfo())) {                /* the verb pages; LFO held on any other column page shows the verbs last shown */
         uxl_pcp_verb(uxl_ev_group() >= 0 ? (uint32_t)uxl_ev_group() : uxl.ev, hot);
         return;
