@@ -9713,6 +9713,42 @@ static const char *uxl_head_short(const char *title, char *buf, uint32_t n, int 
     buf[k] = 0;
     return buf;
 }
+/* A message or a name in BUILD's header, readable whole (2.1 viewer report: "SEQUEN..." after SEQ + F3): at px as before
+ * while it fits up to x1, else moved left as far as x0 (x0..x1 is free while it shows); a message still too long breaks
+ * at a space into two rows (y 1, 13), as the sound's two rows. Only a single word wider than x0..x1 is ellipsised. */
+static int32_t uxl_head_x(int32_t px, int32_t x0, int32_t x1, int32_t w)
+{
+    return px + w <= x1 ? px : x1 - w >= x0 ? x1 - w : x0;
+}
+static void uxl_head_rows(int32_t px, int32_t x0, int32_t x1, const char *a, uint16_t ia, const char *b, uint16_t ib)
+{
+    int32_t wa = text_w(&AF_S, a), wb = text_w(&AF_S, b), x = uxl_head_x(px, x0, x1, wa > wb ? wa : wb);
+    cv_free_text(x, 0, &AF_S, a, ia, T_BG, x1 - x);
+    cv_free_text(x, 13, &AF_S, b, ib, T_BG, x1 - x);
+}
+static void uxl_head_msg(int32_t px, int32_t x0, int32_t x1, const char *m)
+{
+    char a[24];
+    uint32_t k, cut = 0;
+    int32_t w = text_w(&AF_S, m);
+    if (w <= x1 - x0) {
+        int32_t x = uxl_head_x(px, x0, x1, w);
+        cv_free_text(x, 5, &AF_S, m, T_TEXT, T_BG, x1 - x);
+        return;
+    }
+    for (k = 0; m[k] && k + 1u < sizeof a; k++) {      /* the last space whose first part fits */
+        a[k] = 0;
+        if (m[k] == ' ' && k && text_w(&AF_S, a) <= x1 - x0)
+            cut = k;
+        a[k] = m[k];
+    }
+    if (!cut) {
+        cv_free_text(x0, 5, &AF_S, m, T_TEXT, T_BG, x1 - x0);
+        return;
+    }
+    a[cut] = 0;
+    uxl_head_rows(px, x0, x1, a, T_TEXT, m + cut + 1u, T_TEXT);
+}
 /* BUILD pages without the classic foot (the ring, C, SAVE and EVOLVE pages) showed no engine and no preset anywhere (owner 2026-12-05):
  * the header's free slot x106..174 carries them: two rows where the page's name is in the strip (engine, sound), else one row under the title */
 static int uxl_head_sound_wanted(void)
@@ -9769,8 +9805,10 @@ static void uxl_layer_header(void)
     cv_begin(240, 28, T_BG);
     cv_bg = T_BG;
     uxl_set_head(1);
-    cv_free_text(179, 0, &AF_S, ui.msg_t ? ui.msg : fam, T_TEXT, T_BG, 57);
-    cv_free_text(179, 13, &AF_S, ui.msg_t ? "" : title, T_MID, T_BG, 57);
+    if (ui.msg_t)                                       /* x108..236 free right of the track (uxl_set_head) */
+        uxl_head_msg(179, 108, 236, ui.msg);
+    else
+        uxl_head_rows(179, 108, 236, fam, T_TEXT, title, T_MID);
 #else
     uint16_t band = ux_mix(T_SURF, T_ACCENT, 20);
     int32_t cw;
@@ -9958,7 +9996,10 @@ static void uxl_build_mark(void)
                 /* one row (UI-18): the name left of the chip, x104..174 is free now that the set pills are gone */
                 char hb[20];
                 const int sw = uxl_head_sound_wanted();
-                cv_free_text(tx, sw ? 1 : 5, &AF_S, uxl.inter ? "INTERACT" : ui.msg_t ? ui.msg : uxl_head_short(title, hb, sizeof hb, (int)tw), T_TEXT, T_BG, tw);
+                if (ui.msg_t && !uxl.inter)             /* (sw and sym are off with a message: x106..174 free left of the chip) */
+                    uxl_head_msg(106, 106, 174, ui.msg);
+                else
+                    cv_free_text(tx, sw ? 1 : 5, &AF_S, uxl.inter ? "INTERACT" : uxl_head_short(title, hb, sizeof hb, (int)tw), T_TEXT, T_BG, tw);
                 if (sw) uxl_head_sound(0);
                 if (pin) uxl_pc_in_play_btn(175, 5, 1); else uxl_pc_in_play(175, 5);
             }
@@ -9969,7 +10010,7 @@ static void uxl_build_mark(void)
                 cv_free_text(tx, sw ? 1 : 5, &AF_S, uxl_head_short(title, hb, sizeof hb, (int)tw), T_TEXT, T_BG, tw);
                 if (sw) uxl_head_sound(0);
             } else if (ui.msg_t) {
-                cv_free_text(106, 5, &AF_S, ui.msg, T_TEXT, T_BG, 68);
+                uxl_head_msg(106, 106, 174, ui.msg);
             } else if (sw) {
                 uxl_head_sound(1);
             }
@@ -9977,7 +10018,10 @@ static void uxl_build_mark(void)
         } else if (uxl.inter || ui.msg_t || !(uxl_strip_build_names_page() || uxl_save_tab_names_page())) {
             {
                 char hb[20];
-                cv_free_text(178, 5, &AF_S, uxl.inter ? "INTERACT" : ui.msg_t ? ui.msg : uxl_head_short(title, hb, sizeof hb, 62), T_TEXT, T_BG, 62);
+                if (ui.msg_t && !uxl.inter)             /* (no sound rows with a message: x106..236 free) */
+                    uxl_head_msg(178, 106, 236, ui.msg);
+                else
+                    cv_free_text(178, 5, &AF_S, uxl.inter ? "INTERACT" : uxl_head_short(title, hb, sizeof hb, 62), T_TEXT, T_BG, 62);
             }
             if (uxl_head_sound_wanted()) uxl_head_sound(1);
         } else {

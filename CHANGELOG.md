@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-09
+
+- **Fixed: the BUILD header cut messages and layer titles short.** After SEQ held and F3, SEQUENCE CLEARED read "SEQUEN...", and STEP CLEARED, RANDOM NOTES or the SEQ TOOLS title were cut the same way; reported by a viewer. A message now uses the free part of the header and is shown whole, in two rows next to the IN PLAY chip when it is long, like the sound's engine and preset. Only a single word wider than the whole space is still shortened. Screens without a message are unchanged. Project format unchanged.
+
 ## [2.1.0] - 2026-12-08
 
 - **HARMONY: a progression of 1 to 8 chords**, each with ROOT, SCALE and BARS, on one PROGRESSION page in PLAY and BUILD (it replaces HARMONY CHORDS and HARMONY DURATION). A new project starts with two chords; NEW on the place after the last one, DEL confirmed with OCT+. SCALE KEY behaves as before; an own scale allows all twelve roots. A project with an own scale or another number of chords does not load on 2.0.0 and older.

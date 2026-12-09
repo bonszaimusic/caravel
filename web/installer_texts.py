@@ -22,8 +22,8 @@ from pathlib import Path
 
 PATH = "webapp/installer/index.html"
 APPROVED = {
-    # git blob of web/index_pkg.html in v2.0.0 and v2.1.0 (the reviewed template, unchanged) -> the releases reviewed with it
-    "486ed3c01d78a3e11b62010dd39ae4d8f616eaef": ("2.0.0", "2.1.0"),
+    # git blob of web/index_pkg.html in v2.0.0, v2.1.0 and v2.1.1 (the reviewed template, unchanged) -> the releases reviewed with it
+    "486ed3c01d78a3e11b62010dd39ae4d8f616eaef": ("2.0.0", "2.1.0", "2.1.1"),
 }
 
 # key -> (Japanese, English); {V} is the release version. No quotes or backslashes: the values live in JS string literals.

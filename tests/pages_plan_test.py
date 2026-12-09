@@ -30,7 +30,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual((plan["LEGACY_VER"], plan["LEGACY_TAG"]), ("1.2.2", "v1.2.2"))
 
     def test_a_release_without_a_docs_pin_uses_its_own_tag(self):
-        self.assertEqual(pages_plan.plan("2.1.0", self.pins())["DOCS_COMMIT"], "")
+        self.assertEqual(pages_plan.plan("2.1.1", self.pins())["DOCS_COMMIT"], "")
 
     def test_old_generations_never_become_the_default(self):
         for version in ("1.2.2", "1.0.0", "0.13.0", "0.6.0"):

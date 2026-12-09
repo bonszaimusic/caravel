@@ -9,7 +9,7 @@ for everything here unless a guide says otherwise; host tests are not hardware m
 - **[Tutorials](tutorials/README.md)**: start here, engines, sequencer, HOME performance, HARMONY, MIDI and help, with real firmware screens (illustrated version: [tutorials on the site](https://bonszaimusic.github.io/caravel/tutorials/)).
 - **[Tutorial: Random Morph and Morph Journey](tutorials/random-morph-journey.md)**: save sounds, morph between them and chain the morphs, step by step with real firmware screens.
 - [STASIS: hold a sound and play its grains](tutorials/home-and-stasis.md)
-- [Release notes 2.1.0](release-210.md)
+- [Release notes 2.1.1](release-211.md) (a fix of the BUILD header); [what is new in 2.1](release-210.md)
 - [Troubleshooting & FAQ](faq.md): USB detection, firmware changes, stock-return error -5, UBOOT and recovery tools.
 - [Installing Caravel](installing.md): web installer, command line, a specific release, going back to the official firmware.
 - [Screens, page strip and sets](screens-and-sets.md): the header, the strip, the sets ALL / LEAN / MY 1 / MY 2, WET / MIX.

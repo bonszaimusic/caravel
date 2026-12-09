@@ -176,7 +176,7 @@ class TutorialPagesTest(unittest.TestCase):
         # The 1.x release links its own source guide index and runtime;
         # the frozen Classic banner is not its tutorial entry point.
         self.assertIn("[Tutorials](docs/tutorials/README.md)", top)
-        self.assertIn("releases/tag/v2.1.0", top)
+        self.assertIn("releases/tag/v2.1.1", top)
         self.assertIn("/caravel/emulator/", top)
         self.assertIn("/caravel/webapp/installer/", top)
         self.assertNotIn("/caravel/v1/webapp/", top)

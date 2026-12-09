@@ -57,6 +57,10 @@ class InstallerTextTests(unittest.TestCase):
         self.assertEqual(installer_texts.apply(self.site, "2.1.0", BLOB)["version"], "2.1.0")
         self.assertIn("2.1.0", (self.site / installer_texts.PATH).read_text(encoding="utf-8"))
 
+    def test_the_unchanged_template_is_reviewed_for_2_1_1(self):
+        self.assertEqual(installer_texts.apply(self.site, "2.1.1", BLOB)["version"], "2.1.1")
+        self.assertIn("2.1.1", (self.site / installer_texts.PATH).read_text(encoding="utf-8"))
+
     def test_the_guard_wiring_and_the_script_are_untouched(self):
         before = self.page.read_text(encoding="utf-8")
         installer_texts.apply(self.site, "2.0.0", BLOB)
