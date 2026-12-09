@@ -34,6 +34,17 @@ PAGES = {**{f"docs/tutorials/{name}.md": f"tutorials/{name}/index.html" for name
 DOC_FILES = re.compile(r"(?:docs/.*|CHANGELOG\.md|RELEASE-NOTES\.md|README\.md)")
 VERSION = re.compile(r"[2-9]\.[0-9]+\.[0-9]+")
 EDITOR_OLD = v1_docs.OLD_EDITOR_BLURB
+# The user manual sits at /manual/ (web/manual_site.py, built by web/pages_site.sh after this step): every guide page links it
+# first and highlighted, and the guides index opens with it. web/manual_links.py checks that these links resolve.
+MANUAL_PILL = "background:#ffbd58;color:#1a1205;border-radius:99px;padding:3px 10px;font-weight:700;text-decoration:none"
+
+
+def manual_callout(output):
+    href = relative(output, "manual/index.html")
+    return (f'<p style="border:2px solid #ffbd58;border-radius:10px;padding:12px 16px"><strong><a href="{href}">Caravel manual</a>'
+            '</strong>: every page and every knob, one chapter per button, with search, an A to Z index and a PLAY ALL / '
+            f'PLAY LEAN / BUILD filter. <a href="{href}" style="{MANUAL_PILL}">Open the manual</a></p>'
+            '<p>The guides below walk through single topics.</p>')
 
 
 def git(repo, *args):
@@ -56,7 +67,8 @@ def page_shell(label, body, output, docs_commit, version):
     esc = html.escape
     nav = [("Guides", "tutorials/index.html"), ("Installer", "webapp/installer/index.html"),
            ("Editor", "webapp/editor/index.html"), ("Emulator", "emulator/index.html"), ("All versions", "versions/index.html")]
-    links = " ".join(f'<a href="{relative(output, target)}">{text}</a>' for text, target in nav)
+    links = (f'<a href="{relative(output, "manual/index.html")}" style="{MANUAL_PILL}">MANUAL</a> '
+             + " ".join(f'<a href="{relative(output, target)}">{text}</a>' for text, target in nav))
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{esc(label)} — Caravel {esc(version)}</title><style>{STYLE}</style></head><body><nav>{links}</nav>'
             f'<aside class="status"><strong>Caravel {esc(version)}</strong><br>Release documentation. '
@@ -128,7 +140,7 @@ def build(site, source, release_commit, docs_commit, out):
             path = stage / output
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(page_shell(title(text), render(text, name, output, assets), output, docs_commit, version), encoding="utf-8")
-        links = "<ul>" + "".join(f'<li><a href="{relative("tutorials/index.html", target)}">{html.escape(title(sources[name][0].decode()))}</a></li>'
+        links = manual_callout("tutorials/index.html") + "<ul>" + "".join(f'<li><a href="{relative("tutorials/index.html", target)}">{html.escape(title(sources[name][0].decode()))}</a></li>'
                                  for name, target in PAGES.items()) + "</ul>"
         (stage / "tutorials/index.html").write_text(
             page_shell(f"Caravel {version} guides", links, "tutorials/index.html", docs_commit, version), encoding="utf-8")

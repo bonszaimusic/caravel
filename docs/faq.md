@@ -2,6 +2,8 @@
 <!-- Copyright (C) 2026 bonszaimusic -->
 # Troubleshooting & FAQ
 
+> **📖 How does a page or a knob work? See the [Caravel manual](https://bonszaimusic.github.io/caravel/manual/)**: every page and every knob, with search and an A to Z index.
+
 
 > **Before updating:** back up with the firmware and tool that read your FM-1 now, and keep both. Backups from before 1.0 are not imported. UC25HQ80 is recognized but not tested on a real unit by this project; m-bootloader is an external tool, not part of the firmware.
 

@@ -1,0 +1,396 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Copyright (C) 2026 bonszaimusic -->
+# 7 LFO: modulation
+
+<!-- manual:toc -->
+**Contents**
+
+- [7.1 LFO LIVE: the LFO while you play](#71-lfo-live-the-lfo-while-you-play)
+- [7.2 RANDOM: a random change, and back](#72-random-a-random-change-and-back)
+- [7.3 JOURNEY: from snapshot to snapshot](#73-journey-from-snapshot-to-snapshot)
+- [7.4 ELASTIC and SPRINGS: knobs that spring back](#74-elastic-and-springs-knobs-that-spring-back)
+- [7.5 PAIR: two tracks, one sound between them](#75-pair-two-tracks-one-sound-between-them)
+- [7.6 LFO DEST, LFO SOURCE and LFO SYNC: the LFO in detail](#76-lfo-dest-lfo-source-and-lfo-sync-the-lfo-in-detail)
+- [7.7 LFO2 and LFO2 SYNC: a second LFO for the MOD matrix](#77-lfo2-and-lfo2-sync-a-second-lfo-for-the-mod-matrix)
+- [7.8 MOD: the modulation matrix](#78-mod-the-modulation-matrix)
+<!-- /manual:toc -->
+
+<!-- manual:summary -->
+The MOVE area of PLAY, the LFOs, RANDOM, JOURNEY and ELASTIC.
+<!-- /manual:summary -->
+
+<!-- manual:part play -->
+
+The keys D5, E5, F5 and G5 are the pads of the MOVE pages: hold [LFO] and press them. The page shows what each pad does
+(`D`, `E`, `F`, `G` under their names).
+
+## 7.1 LFO LIVE: the LFO while you play
+
+<!-- manual:task "LFO" "vibrato" "tremolo" "wobble" "LFO rate" -->
+<!-- manual:page LFO LFO LIVE -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [LFO], page 1 of 16
+<!-- /manual:where-out -->
+
+<!-- manual:covers play-move aeebb8f2d291 -->
+
+**For:** a regular wobble of pitch, filter or volume, set while you play.
+
+| Knob | On the screen | What it does |
+| --- | --- | --- |
+| K1 | `RATE` | How fast the LFO moves, in `Hz`. |
+| K2 | `PIT` | How much it moves the pitch, up or down. |
+| K3 | `FLT` | How much it moves the filter. |
+| K4 | `AMP` | How much it moves the volume. |
+
+<!-- manual:example
+in PLAY, tap LFO -> "RATE" and "PIT" and "FLT" and "AMP" and "LFO LIVE"
+in PLAY, tap LFO, turn K1 +1 -> "1.24Hz"
+in PLAY, tap LFO, turn K2 +5 -> "+7%"
+in PLAY, tap LFO, turn K4 +5 -> "4%"
+-->
+
+## 7.2 RANDOM: a random change, and back
+
+<!-- manual:task "random" "randomize" "morph" "snapshot" "variation" -->
+<!-- manual:page LFO RANDOM -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [LFO], page 2 of 16
+<!-- /manual:where-out -->
+<!-- manual:page LFO RAND SETUP -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [LFO], page 13 of 16; in BUILD: tap [LFO], turn SELECT -5 (page `RANDOM`) · applies to: this track
+<!-- /manual:where-out -->
+
+<!-- manual:covers page-random c46af82454c1 -->
+
+**For:** letting the sound drift to a random new setting over some bars, freezing it there or going back.
+
+| Knob | On the screen | What it does |
+| --- | --- | --- |
+| K1 | `BARS` | How long the change takes: `16 BAR`, `64 BAR` … |
+| K2 | `DEPTH` | How far it goes, `50%` to `100%`. |
+| K3 | `SCOPE` | `TRACK`: this track. `ALL`: all tracks. |
+| K4 | `SHAPE` | `SMOOTH` or `DRIFT`. |
+
+**Pads (hold [LFO]):** D5 `RAND` starts (`RANDOM MORPH START`), E5 `FRZ` stops where it is (`RANDOM MORPH FROZEN`), F5
+`BACK` returns (`RANDOM MORPH RETURN`), G5 `SNAP` picks the next of four snapshots (`SNAP S2 EMPTY`).
+
+RAND SETUP has the same four knobs and lists the areas a change moves (`EDIT` `ENV` `LFO` `FX` `ARP` `SEL` `GLO`).
+
+<!-- maintainer: G held stores the snapshot (ui_uxl.c uxl_ev_a4, is_long): from the source, not checked on the emulator
+     (the probe cannot hold a key), so not in the reader text. BUILD RANDOM: K1/K2 values are drawn, the probe sees none. -->
+
+<!-- manual:example
+in PLAY, tap LFO, tap LFO -> "BARS" and "DEPTH" and "SCOPE" and "SHAPE" and "RANDOM READY"
+in PLAY, tap LFO, tap LFO, turn K1 +1 -> "16 BAR"
+in PLAY, tap LFO, tap LFO, turn K2 +5 -> "100%"
+in PLAY, tap LFO, tap LFO, turn K3 +1 -> "ALL" and "RANDOM: RECAPTURE SCOPE"
+in PLAY, tap LFO, tap LFO, turn K4 +1 -> "DRIFT"
+in PLAY, tap LFO, tap LFO, hold LFO, D5 -> "RANDOM MORPH START"
+in PLAY, tap LFO, tap LFO, hold LFO, D5, wait 500, E5 -> "RANDOM MORPH FROZEN"
+in PLAY, tap LFO, tap LFO, hold LFO, D5, wait 3000, F5 -> "RANDOM MORPH RETURN"
+in PLAY, tap LFO, tap LFO, hold LFO, G5 -> "SNAP S2 EMPTY"
+in BUILD, tap LFO, turn SELECT -5, wait 2000 -> "BARS" and "SCOPE" and "TRACK" and "SMOOTH" and "EDIT" and "GLO"
+in BUILD, tap LFO, turn SELECT -5, wait 2000, turn K4 +1 -> "DRIFT"
+-->
+
+## 7.3 JOURNEY: from snapshot to snapshot
+
+<!-- manual:task "journey" "walk through snapshots" "evolving sound" -->
+<!-- manual:page LFO JOURNEY -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ○ — in PLAY: tap [LFO], page 3 of 16
+<!-- /manual:where-out -->
+<!-- manual:page LFO JOURNEY SETUP -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [LFO], page 14 of 16; in BUILD: tap [LFO], turn SELECT -4 (page `JOURNEY`) · applies to: this track
+<!-- /manual:where-out -->
+
+<!-- manual:covers page-journey 5ef330dc6f58 -->
+
+**For:** letting the sound travel through the stored snapshots on its own, with a wait at each.
+
+| Knob | On the screen | What it does |
+| --- | --- | --- |
+| K1 | `SCOPE` | `THIS` track or `ALL` tracks. |
+| K2 | `TRNSP` | How it follows the transport: `FREE`, `CONT` (continue) or `START`. |
+| K3 | `WAIT` | How long it stays at each snapshot: `1 BAR` to `16 BAR`. |
+
+**Pads (hold [LFO]):** D5 `PLAY` starts (it needs two snapshots: `NEED 2 SNAPS`), E5 `DIR` turns the direction
+(`JOURNEY REVERSE`), F5 `NEXT` goes to the next snapshot, G5 `WAIT` steps the wait (`JOURNEY WAIT 1 BAR`).
+
+JOURNEY SETUP has the same three knobs.
+
+<!-- manual:example
+in PLAY, tap LFO, tap LFO, tap LFO -> "SCOPE" and "TRNSP" and "WAIT" and "JOURNEY OFF"
+in PLAY, tap LFO, tap LFO, tap LFO, turn K1 +1 -> "JOURNEY: ALL TRACKS"
+in PLAY, tap LFO, tap LFO, tap LFO, turn K2 +1 -> "TRANSPORT CONTINUE"
+in PLAY, tap LFO, tap LFO, tap LFO, turn K2 +5 -> "TRANSPORT START"
+in PLAY, tap LFO, tap LFO, tap LFO, turn K3 +5 -> "JOURNEY WAIT 16 BAR"
+in PLAY, tap LFO, tap LFO, tap LFO, hold LFO, D5 -> "NEED 2 SNAPS"
+in PLAY, tap LFO, tap LFO, tap LFO, hold LFO, E5 -> "JOURNEY REVERSE"
+in PLAY, tap LFO, tap LFO, tap LFO, hold LFO, G5 -> "JOURNEY WAIT 1 BAR"
+in BUILD, tap LFO, turn SELECT -4, wait 2000 -> "SCOPE" and "THIS" and "FREE" and "WAIT"
+-->
+
+## 7.4 ELASTIC and SPRINGS: knobs that spring back
+
+<!-- manual:task "elastic" "spring" "knob springs back" "bounce" -->
+<!-- manual:page LFO ELASTIC -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [LFO], page 4 of 16
+<!-- /manual:where-out -->
+<!-- manual:page LFO SPRINGS -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [LFO], page 5 of 16; in BUILD: tap [LFO], turn SELECT +5 · applies to: this track
+<!-- /manual:where-out -->
+<!-- manual:page LFO SPRING SETUP -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [LFO], page 15 of 16; in BUILD: tap [LFO], turn SELECT -3 (page `SPRING`) · applies to: this track
+<!-- /manual:where-out -->
+
+<!-- manual:covers page-spring 86ed5921dcdc -->
+<!-- manual:covers page-springs 0defc1c28bec -->
+
+**For:** turning a knob that then swings back to where it was, like a spring.
+
+| Knob | On the screen | What it does |
+| --- | --- | --- |
+| K1 | `PULL` | How fast the value follows your turn (`ms`). |
+| K2 | `RETRN` | How long it takes to come back (`s`). |
+| K3 | `RANGE` | How far a spring may go. |
+| K4 | `BOUNC` | How it swings: a note value (`1/2`) up to `8 BAR`. |
+
+**Pads (hold [LFO]):** D5 `ARM` arms ELASTIC (`ARMED: TURN ANY KNOB`), E5 lets the springs run on while your turns no
+longer pull them (`SPRINGS RUN ON`; again: `SPRINGS ON: TURNS PULL`), F5 `HOLD` holds them, G5 `RST` resets
+(`ELASTIC RESET`). Without D5 first the others say `ELASTIC: A1 FIRST`. The E5 pad still reads `KICK`.
+
+**SPRINGS** (the next page) sets how the springs act together:
+
+| Knob | On the screen | What it does |
+| --- | --- | --- |
+| K1 | `COUPL` | How much one spring pulls the others, in `%`. |
+| K2 | `REFLCT` | How strongly a spring bounces back from its limit, in `%`. |
+| K3 | `SEED` | A number for the random part: the same seed, the same movement. |
+
+SPRING SETUP has PULL, RETURN, RANGE and BOUNCE and the four springs of the track (`--` `FREE` while none is set).
+
+<!-- maintainer: the meanings of COUPL, REFLCT, SEED and of E5 (uxl_el_bg_toggle: turns are plain while the springs run on)
+     are from the source, not checked on the emulator; F5 HOLD only answered "TURN A KNOB FIRST".
+     Owner question "E5 KICK vs SPRINGS RUN ON" (2026-12-09): the message is right, the label is stale. E5 was EXCITE
+     (ui_play_cols.h uxl_pc_word shortens EXCITE to KICK); since E64 the pad calls uxl_el_bg_toggle (ui_uxl.c
+     "EXCITE is gone: E64"), but the bank's label (experiments/action-banks/action_state.h) still says EXCITE.
+     The full message SPRINGS RUN ON: TURNS ARE PLAIN is cut to "SPRINGS RUN ON: TURNS A" on the screen. Firmware
+     findings, reported, not fixed. Checked: KICK on the pad, the cut message. -->
+
+<!-- manual:example
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO -> "PULL" and "RETRN" and "RANGE" and "BOUNC" and "ELASTIC OFF: A1 ARMS"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, turn K1 +1 -> "256ms"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, turn K2 +1 -> "6.4s"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, turn K3 +1 -> "19"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, turn K4 +5 -> "8 BAR"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, D5 -> "ARMED: TURN ANY KNOB"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, E5 -> "ELASTIC: A1 FIRST"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, D5, F5 -> "TURN A KNOB FIRST"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, D5, G5 -> "ELASTIC RESET"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, D5, E5 -> "KICK" and "SPRINGS RUN ON: TURNS A"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO -> "COUPL" and "REFLCT" and "SEED"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, turn K1 +5 -> "5%"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, turn K2 +1 -> "71%"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, turn K3 +1 -> "1"
+in BUILD, tap LFO, turn SELECT +5, wait 2000 -> "COUPLE" and "SEED"
+in BUILD, tap LFO, turn SELECT -3, wait 2000 -> "PULL" and "RETURN" and "RANGE" and "BOUNCE" and "FREE"
+in BUILD, tap LFO, turn SELECT -3, wait 2000, turn K4 +1 -> "1/2"
+-->
+
+## 7.5 PAIR: two tracks, one sound between them
+
+<!-- manual:task "pair" "morph two tracks" "blend sounds" -->
+<!-- manual:page LFO PAIR -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ○ — in PLAY: tap [LFO], page 6 of 16
+<!-- /manual:where-out -->
+<!-- manual:page LFO PAIR SETUP -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [LFO], page 16 of 16; in BUILD: tap [LFO], turn SELECT -2 (page `PAIR`) · applies to: this track
+<!-- /manual:where-out -->
+
+<!-- manual:covers page-pair 7be53d5b0b0b -->
+
+**For:** blending the sound of this track with a partner track and moving between the two.
+
+PAIR SETUP switches it on:
+
+| Knob | On the screen | What it does |
+| --- | --- | --- |
+| K1 | `WITH` | The partner track: `T2`, `T3`, `T4`. |
+| K2 | `PAIR` | `ON` pairs the two tracks (`PAIR ON / K3 MORPH`). |
+| K3 | `MORPH` | Where the sound is between the two, `0` to `100`: `ANALOG =T3 50%`. |
+| K4 | `MOTION` | `ON`: the blend keeps the loudness even and the filter (DRONE: the tone) moves a little in the middle. |
+
+**PAIR** in PLAY plays the pair (`PAIR T1+T3`: this track is A, the partner B):
+
+| Knob or pad | On the screen | What it does |
+| --- | --- | --- |
+| K1 | `MORPH` | Moves the sound between A and B while you play. |
+| D5 (hold [LFO]) | `A` | Jumps to A's sound. |
+| E5 (hold [LFO]) | `MID` | Jumps to the middle. |
+| F5 (hold [LFO]) | `B` | Jumps to B's sound. |
+| G5 (hold [LFO]) | `MOVE` | MOTION on or off, as K4 on PAIR SETUP. |
+
+Here `MORPH` runs from `0%` to `127%` (the middle is `64%`); PAIR SETUP shows the same place as `0` to `100`.
+Without a pair the page says `NO PAIR` (`PAIR NOT ACTIVE`).
+
+<!-- maintainer: owner question "PAIR MOTION and the pads" (2026-12-09). Checked with the pair switched on in BUILD and
+     PLAY opened after it (long press HOME): PAIR T1+T3, the pad labels D5 A, E5 MID, F5 B, G5 MOVE (positions), D5 then
+     K1 +1 = 1%, E5 then +1 = 65%, F5 then -1 = 126%. From the source, not checked on the emulator: G5 toggles MOTION
+     (experiments/action-banks/action_control.c action_pair: !ep.motion), what MOTION does
+     (experiments/engine-pair-morph/pair_motion.c: equal-power curve, a bell-shaped filter / DRONE TONE offset).
+     Firmware finding, not fixed: PLAY's MORPH shows the raw 0..127 with a % sign. Sound: NOT RUN (owner). -->
+
+<!-- manual:example
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO -> "MORPH" and "NO PAIR" and "MID"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, turn K1 +1 -> "PAIR NOT ACTIVE"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, D5 -> "PAIR NOT ACTIVE"
+in BUILD, tap LFO, turn SELECT -2, wait 2000 -> "WITH" and "PAIR" and "MORPH" and "MOTION" and "T3"
+in BUILD, tap LFO, turn SELECT -2, wait 2000, turn K1 +1 -> "T4"
+in BUILD, tap LFO, turn SELECT -2, wait 2000, turn K2 +1 -> "PAIR ON / K3 MORPH"
+in BUILD, tap LFO, turn SELECT -2, turn K2 +1, wait 1500, turn K3 +1 -> "51"
+in BUILD, tap LFO, turn SELECT -2, turn K2 +1, wait 1500, turn K4 +1 -> "ON"
+in BUILD, tap LFO, turn SELECT -2, turn K2 +1, wait 1500, long press HOME, wait 500, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO -> "PAIR T1+T3" and "MID" and "MOVE"
+in BUILD, tap LFO, turn SELECT -2, turn K2 +1, wait 1500, long press HOME, wait 500, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, D5, let go, turn K1 +1 -> "1%"
+in BUILD, tap LFO, turn SELECT -2, turn K2 +1, wait 1500, long press HOME, wait 500, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, E5, let go, turn K1 +1 -> "65%"
+in BUILD, tap LFO, turn SELECT -2, turn K2 +1, wait 1500, long press HOME, wait 500, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, F5, let go, turn K1 -1 -> "126%"
+-->
+
+## 7.6 LFO DEST, LFO SOURCE and LFO SYNC: the LFO in detail
+
+<!-- manual:task "LFO wave" "LFO shape" "LFO sync" "LFO to tempo" "LFO fade in" "unipolar" -->
+<!-- manual:page LFO LFO DEST -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [LFO], page 7 of 16; in BUILD: tap [LFO], turn SELECT -1 · applies to: this track
+<!-- /manual:where-out -->
+<!-- manual:page LFO LFO SOURCE -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [LFO], page 8 of 16; in BUILD: tap [LFO] (page `LFO`) · applies to: this track
+<!-- /manual:where-out -->
+<!-- manual:page LFO LFO SYNC -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [LFO], page 9 of 16; in BUILD: tap [LFO], turn SELECT +1 · applies to: this track
+<!-- /manual:where-out -->
+
+<!-- manual:covers page-lfo-dest c2b2ce04d7f9 -->
+<!-- manual:covers page-lfo 984bb982d3d5 -->
+<!-- manual:covers page-lfo-sync fa5cfad9d15c -->
+
+**For:** the LFO's wave, its start and its tempo, and how much it moves.
+
+**LFO DEST**: K1 `PIT`, K2 `FLT`, K3 `SHP` (the engine's shape), K4 `AMP`: how much the LFO moves each, in `%`.
+
+**LFO SOURCE** (`LFO` in BUILD):
+
+| Knob | On the screen | What it does |
+| --- | --- | --- |
+| K1 | `RATE` | Speed in `Hz` (when SYNC is `OFF`). |
+| K2 | `WAVE` | `SIN`, `TRI`, `SAW`, `SQR`, `S&H` (random steps). |
+| K3 | `PHS` | Where in its wave the LFO starts. |
+| K4 | `FADE` | How long the LFO takes to fade in (`FADE IN: NEW PHRASE`). |
+
+**LFO SYNC**:
+
+| Knob | On the screen | What it does |
+| --- | --- | --- |
+| K1 | `SYNC` | `OFF`: free in Hz. Else to the tempo: `4BAR`, `2BAR`, `1/1` … `1/32`. |
+| K2 | `TRIG` | `NOTE`: restarts with each note. `FREE`: runs on. |
+| K3 | `POL` | `BI`: up and down. `UNI`: only up. |
+
+<!-- manual:example
+in BUILD, tap LFO, turn SELECT -1, wait 2000 -> "PIT" and "FLT" and "SHP" and "AMP"
+in BUILD, tap LFO, turn SELECT -1, wait 2000, turn K1 -1 -> "-1%"
+in BUILD, tap LFO, wait 2000 -> "RATE" and "WAVE" and "PHS" and "FADE" and "SIN"
+in BUILD, tap LFO, wait 2000, turn K2 +2 -> "SAW"
+in BUILD, tap LFO, wait 2000, turn K2 +4 -> "S&H"
+in BUILD, tap LFO, wait 2000, turn K4 +1 -> "FADE IN: NEW PHRASE"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO -> "RATE" and "WAVE" and "LFO SOURCE"
+in BUILD, tap LFO, turn SELECT +1, wait 2000 -> "SYNC" and "TRIG" and "POL" and "OFF" and "NOTE" and "BI"
+in BUILD, tap LFO, turn SELECT +1, wait 2000, turn K1 +1 -> "4BAR"
+in BUILD, tap LFO, turn SELECT +1, wait 2000, turn K1 +8 -> "1/16"
+in BUILD, tap LFO, turn SELECT +1, wait 2000, turn K2 +1 -> "FREE"
+in BUILD, tap LFO, turn SELECT +1, wait 2000, turn K3 +1 -> "UNI"
+-->
+
+## 7.7 LFO2 and LFO2 SYNC: a second LFO for the MOD matrix
+
+<!-- manual:task "second LFO" "LFO 2" -->
+<!-- manual:page LFO LFO2 -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [LFO], page 10 of 16; in BUILD: tap [LFO], turn SELECT +2 · applies to: this track
+<!-- /manual:where-out -->
+<!-- manual:page LFO LFO2 SYNC -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [LFO], page 11 of 16; in BUILD: tap [LFO], turn SELECT +3 · applies to: this track
+<!-- /manual:where-out -->
+
+<!-- manual:covers page-lfo2 25728b6069cd -->
+<!-- manual:covers page-lfo2-sync d54a3bc23ac2 -->
+
+**For:** a second LFO, slow by default, that moves only what MOD (7.8) sends it to (`MATRIX SOURCE`).
+
+The knobs are those of LFO SOURCE (`RATE` from `.05Hz`, `WAVE`, `PHS`, `FADE`) and LFO SYNC (`SYNC`, `TRIG`, `POL`).
+
+<!-- manual:example
+in BUILD, tap LFO, turn SELECT +2, wait 2000 -> "MATRIX SOURCE" and "RATE" and "WAVE" and "SIN"
+in BUILD, tap LFO, turn SELECT +2, wait 2000, turn K1 +1 -> ".05Hz"
+in BUILD, tap LFO, turn SELECT +3, wait 2000 -> "MATRIX SOURCE" and "SYNC" and "TRIG" and "POL"
+in BUILD, tap LFO, turn SELECT +3, wait 2000, turn K1 +5 -> "1/4"
+-->
+
+## 7.8 MOD: the modulation matrix
+
+<!-- manual:task "modulation matrix" "mod matrix" "velocity to" "mod wheel" "aftertouch" -->
+<!-- manual:page LFO MOD -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [LFO], page 12 of 16; in BUILD: tap [LFO], turn SELECT +4 · applies to: this track
+<!-- /manual:where-out -->
+
+<!-- manual:covers page-mod 50bda87098d9 -->
+
+**For:** any source moving any destination, in four slots.
+
+| Knob | On the screen | What it does |
+| --- | --- | --- |
+| K1 | `SLOT` | Which of the four slots (`1` to `4`) you set. |
+| K2 | `SRCE` | The source: `LFO1`, `S&H`, `SLEW`, `LFO2`, `S&H2`, `SLEW2`, `ENV`, `VEL`, `KEY` and more. |
+| K3 | `DEST` | What it moves: `PITCH`, `CUT`, `SHP`, `AMP`, `PAN` … |
+| K4 | `AMNT` | How much, `+` or `-`, in `%`. |
+
+A slot without a source says `NO SOURCE`; with a source and no destination, `NO DEST`.
+
+<!-- manual:example
+in BUILD, tap LFO, turn SELECT +4, wait 2000 -> "SLOT" and "SRCE" and "DEST" and "AMNT" and "NO SOURCE"
+in BUILD, tap LFO, turn SELECT +4, wait 2000, turn K2 +1 -> "LFO1" and "NO DEST"
+in BUILD, tap LFO, turn SELECT +4, wait 2000, turn K2 +7 -> "ENV"
+in BUILD, tap LFO, turn SELECT +4, wait 2000, turn K3 +1 -> "PITCH"
+in BUILD, tap LFO, turn SELECT +4, wait 2000, turn K3 +5 -> "PAN"
+in BUILD, tap LFO, turn SELECT +4, wait 2000, turn K4 -1 -> "-1%"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO -> "SLOT" and "SRCE" and "NO SOURCE"
+-->
+
+<!-- manual:screens -->
+<!--
+For the maintainers, not the reader: the screens of this chapter (screen reference docs/manual/screens/).
+- MOVE (screens/play-move.md): PLAY area MOVE.
+- LFO (screens/page-lfo.md): BUILD page in the LFO family.
+- LFO SYNC (screens/page-lfo-sync.md): BUILD page in the LFO family.
+- LFO2 (screens/page-lfo2.md): BUILD page in the LFO family.
+- LFO2 SYNC (screens/page-lfo2-sync.md): BUILD page in the LFO family.
+- LFO DEST (screens/page-lfo-dest.md): BUILD page in the LFO family.
+- MOD (screens/page-mod.md): BUILD page in the LFO family.
+- RANDOM (screens/page-random.md): BUILD page in the LFO family.
+- JOURNEY (screens/page-journey.md): BUILD page in the LFO family.
+- SPRING (screens/page-spring.md): BUILD page in the LFO family.
+- SPRINGS (screens/page-springs.md): BUILD page in the LFO family.
+- PAIR (screens/page-pair.md): BUILD page in the LFO family.
+-->
+<!-- /manual:screens -->

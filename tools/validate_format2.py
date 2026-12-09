@@ -138,6 +138,12 @@ def run(r):
    r.command('chordext-diff-scale',[exe,'check'],{'CE_F2_RETRIG':'2'})
    r.command('chordext-diff-negative-control',[sys.executable,'tools/chordext_negative.py',exe])
  if s=='ui_storage':
+  # the user manual (docs/manual): a page per UI section, its screen facts and examples run on the WEB_DOC emulator
+  r.command('user-manual',[sys.executable,'tools/manual.py','check'])
+  # its website: links, and the view switch (PLAY ALL / PLAY LEAN / BUILD) agrees with the page facts above
+  r.command('user-manual-site',[sys.executable,'web/manual_site.py','--out','build/manual-site-check/manual','--check'])
+  # the MANUAL links that web/pages_site.sh adds to the site's headers and landing page
+  r.command('user-manual-links',[sys.executable,'tests/manual_links_test.py'])
   r.command('uxl-shared-pages-isolated',[sys.executable,SCRIPTED['uxl_shared_pages']])
   r.command('ui-message-length',[sys.executable,SCRIPTED['ui_message_length']])
   # Combined opt-in profile: both UI and FX V2. Keep legacy test names above.

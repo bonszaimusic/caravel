@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 bonszaimusic
+"""web/manual_links.py: the MANUAL header links and the landing banner, idempotent, archives untouched, dead links fail."""
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "web"))
+import manual_links as L  # noqa: E402
+
+
+def page(nav_extra=""):
+    return ('<html><head><style>:root{--amb:#ffaa29;--onamb:#1a1205}</style></head><body><header class="site"><nav aria-label="Caravel">'
+            f'<a href="webapp/installer/">INSTALL</a>{nav_extra}{L.DOCS}</nav></header><main>\n<p>x</p></main></body></html>')
+
+
+class ManualLinksTest(unittest.TestCase):
+    def site(self, root, manual=True):
+        for rel in list(L.PAGES) + ["v1/index.html", "tutorials/index.html"]:
+            f = root / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(page())
+        if manual:
+            (root / "manual").mkdir()
+            (root / "manual/index.html").write_text("<html></html>")
+            (root / "manual/print.html").write_text("<html></html>")
+        return root
+
+    def test_adds_links_once_and_leaves_archives(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = self.site(Path(d))
+            archive = (root / "v1/index.html").read_text()
+            L.add(root)
+            first = {rel: (root / rel).read_text() for rel in L.PAGES}
+            L.add(root)
+            for rel, up in L.PAGES.items():
+                text = (root / rel).read_text()
+                self.assertEqual(text, first[rel], rel)
+                self.assertEqual(text.count(f'href="{up}manual/"'), 3 if rel == "index.html" else 1, rel)
+                self.assertLess(text.index(">MANUAL</a>"), text.index(">DOCS</a>"), rel)
+            self.assertEqual((root / "index.html").read_text().count('id="manual-banner"'), 1)
+            self.assertEqual((root / "v1/index.html").read_text(), archive)
+            self.assertEqual(L.check(root)[0], [])
+
+    def test_existing_header_link_is_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = self.site(Path(d))
+            (root / "emulator/index.html").write_text(page('<a href="../manual/">MANUAL</a>'))
+            L.add(root)
+            self.assertEqual((root / "emulator/index.html").read_text().count(">MANUAL</a>"), 1)
+
+    def test_fails_closed(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ValueError):
+                L.add(self.site(Path(d), manual=False))
+        with tempfile.TemporaryDirectory() as d:
+            root = self.site(Path(d))
+            (root / "webapp/editor/index.html").write_text(page().replace(L.DOCS, ""))
+            with self.assertRaises(ValueError):
+                L.add(root)
+        with tempfile.TemporaryDirectory() as d:
+            root = self.site(Path(d))
+            L.add(root)
+            (root / "tutorials/index.html").write_text('<a href="../manual/missing.html">x</a>')
+            bad, _ = L.check(root)
+            self.assertTrue(any("missing.html" in b for b in bad))
+
+
+if __name__ == "__main__":
+    unittest.main()

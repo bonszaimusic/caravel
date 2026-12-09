@@ -121,7 +121,7 @@ jobs:
           git -C "$RUNNER_TEMP/DaisySP" fetch --depth 1 origin 2c72eaf9eac5fc0dca1919d65d606da907832618
           git -C "$RUNNER_TEMP/DaisySP" checkout --detach FETCH_HEAD
       - name: Install pinned Emscripten for required browser tests
-        if: matrix.shard == 'web_target'
+        if: matrix.shard == 'web_target' || matrix.shard == 'ui_storage'
         run: |
           git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
           "$RUNNER_TEMP/emsdk/emsdk" install 3.1.64

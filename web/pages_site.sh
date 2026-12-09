@@ -15,7 +15,8 @@
 # Needs emcc (Emscripten 3.1.64) in PATH, Python 3 with Pillow and fonttools, node, git. No deployment, no GitHub write.
 # The 1.x site is built by web/legacy_v1_site.sh with the tooling of ITS tag; the current one by the tooling of ITS tag.
 # Only the composition (dual_site.py --current, default_routes.py), the guides (v2_docs.py), the emulator preparation
-# (emulator_academy.py) and the installer text correction (installer_texts.py) come from CONTENT.
+# (emulator_academy.py), the installer text correction (installer_texts.py), the user manual (manual_site.py, /manual/) and
+# its links (manual_links.py) come from CONTENT.
 set -eu
 abs() { (cd "$1" && pwd); }
 content=$(abs "${1:?content}"); cur=$(abs "${2:?current tree}"); curnote=$(abs "${3:?current release dir}")
@@ -29,7 +30,7 @@ rel_commit=$(git -C "$cur" rev-parse HEAD)
 [ -n "$docs" ] || docs=$rel_commit
 
 # 1. The composition and page tests (CONTENT), before anything is built.
-for t in default_routes_test dual_site_test v2_docs_test emulator_academy_test installer_texts_test pages_plan_test; do
+for t in default_routes_test dual_site_test v2_docs_test emulator_academy_test installer_texts_test pages_plan_test manual_links_test; do
     python3 "$content/tests/$t.py"
 done
 
@@ -66,6 +67,15 @@ sh "$content/web/legacy_v1_site.sh" "$leg" "$legrel" "$legzip" "$legver" "$work/
 # 4. Composition: 2.x default, 1.x archive, frozen Classic. dual_site re-verifies every input and the assembled default.
 python3 "$content/web/dual_site.py" --classic "$work/legacy-work/classic-frozen" --v1 "$work/legacy-site/v1" \
     --current "$work/current-site" --out "$out"
+
+# 5. The user manual under /manual/, from CONTENT's docs/manual (the chapters the gate checks), with the release label of
+#    the newest released CHANGELOG heading. Its own --check fails the build on a dead link inside the manual or a broken view
+#    switch. The archives (/v1/, /classic/, /0.13/) are not touched.
+[ ! -e "$out/manual" ] || { echo "pages_site: the composed site already has /manual/" >&2; exit 2; }
+python3 "$content/web/manual_site.py" --out "$out/manual" --release --check
+# The manual is linked prominently: a highlighted MANUAL entry in the headers of landing page, emulator, installer and editor,
+# a banner on the landing page (the guides link it from v2_docs.py); every link into /manual/ must resolve.
+python3 "$content/web/manual_links.py" "$out"
 node "$content/web/check_generation_site.mjs" "$out"
 node "$content/web/check_generation_site.mjs" "$out/v1"
-echo "pages site ready: $out (current $VER, archive $legver, work $work)"
+echo "pages site ready: $out (current $VER, archive $legver, manual, work $work)"

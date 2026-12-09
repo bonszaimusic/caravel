@@ -172,7 +172,10 @@ class TutorialPagesTest(unittest.TestCase):
         self.assertIn("tutorials/stasis/", overview)
         self.assertIn("tutorials/random-morph-journey/", overview)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        top = "\n".join(readme.splitlines()[:8])
+        top = "\n".join(readme.splitlines()[:14])
+        # The manual comes first, right under the title, and leads the link row.
+        self.assertIn("## 📖 [Caravel manual](https://bonszaimusic.github.io/caravel/manual/)", "\n".join(readme.splitlines()[:4]))
+        self.assertIn("**[Manual](https://bonszaimusic.github.io/caravel/manual/)** · [Browser emulator]", top)
         # The 1.x release links its own source guide index and runtime;
         # the frozen Classic banner is not its tutorial entry point.
         self.assertIn("[Tutorials](docs/tutorials/README.md)", top)

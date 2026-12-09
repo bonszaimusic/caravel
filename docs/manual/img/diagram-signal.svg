@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 250" font-family="Helvetica, Arial, sans-serif">
+  <!-- SPDX-License-Identifier: GPL-3.0-only -->
+  <!-- Copyright (C) 2026 bonszaimusic -->
+  <!-- The sound path of Caravel, for the manual (docs/manual/02-workflow.md). Cyan: each track's own; orange: shared by
+       all tracks (the screen's colour rule). Facts: firmware/src/perform.c (FX HOLD after the master level), ui_uxl.c
+       UXL_AREA (SENDS are track values). -->
+  <rect width="780" height="250" rx="12" fill="#17161a"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c9c6cf"/>
+    </marker>
+  </defs>
+  <rect x="14" y="34" width="356" height="170" rx="10" fill="none" stroke="#3fd0e0" stroke-dasharray="5 4"/>
+  <text x="26" y="26" fill="#3fd0e0" font-size="13" font-weight="700">EACH TRACK (T1 TO T4): APPLIES TO THIS TRACK</text>
+  <rect x="384" y="34" width="382" height="170" rx="10" fill="none" stroke="#f5a623" stroke-dasharray="5 4"/>
+  <text x="396" y="26" fill="#f5a623" font-size="13" font-weight="700">SHARED: APPLIES TO ALL TRACKS</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="28" y="60" width="104" height="58" rx="8" fill="#0f3b40" stroke="#3fd0e0"/>
+    <text x="80" y="84" fill="#fff" font-weight="700">SOUND</text>
+    <text x="80" y="102" fill="#c9c6cf" font-size="11">engine [EDIT]</text>
+    <rect x="148" y="60" width="96" height="58" rx="8" fill="#0f3b40" stroke="#3fd0e0"/>
+    <text x="196" y="84" fill="#fff" font-weight="700">ENVELOPE</text>
+    <text x="196" y="102" fill="#c9c6cf" font-size="11">[ENV]</text>
+    <rect x="260" y="60" width="96" height="58" rx="8" fill="#0f3b40" stroke="#3fd0e0"/>
+    <text x="308" y="84" fill="#fff" font-weight="700">LEVEL</text>
+    <text x="308" y="102" fill="#c9c6cf" font-size="11">[GLO]</text>
+    <rect x="148" y="140" width="208" height="50" rx="8" fill="#0f3b40" stroke="#3fd0e0"/>
+    <text x="252" y="161" fill="#fff" font-weight="700">SENDS</text>
+    <text x="252" y="178" fill="#c9c6cf" font-size="11">DIST · CHO · DLY · REV [FX]</text>
+    <rect x="28" y="140" width="104" height="50" rx="8" fill="#0f3b40" stroke="#3fd0e0"/>
+    <text x="80" y="161" fill="#fff" font-weight="700">MOVEMENT</text>
+    <text x="80" y="178" fill="#c9c6cf" font-size="11">LFO [LFO]</text>
+    <rect x="400" y="60" width="112" height="130" rx="8" fill="#3d2a0b" stroke="#f5a623"/>
+    <text x="456" y="84" fill="#fff" font-weight="700">EFFECTS</text>
+    <text x="456" y="106" fill="#c9c6cf" font-size="11">delay, reverb,</text>
+    <text x="456" y="122" fill="#c9c6cf" font-size="11">chorus, STASIS</text>
+    <text x="456" y="146" fill="#c9c6cf" font-size="11">[FX] pages</text>
+    <rect x="528" y="60" width="96" height="58" rx="8" fill="#3d2a0b" stroke="#f5a623"/>
+    <text x="576" y="84" fill="#fff" font-weight="700">MASTER</text>
+    <text x="576" y="102" fill="#c9c6cf" font-size="11">MASTER knob</text>
+    <rect x="640" y="60" width="112" height="58" rx="8" fill="#3d2a0b" stroke="#f5a623"/>
+    <text x="696" y="84" fill="#fff" font-weight="700">FX HOLD</text>
+    <text x="696" y="102" fill="#c9c6cf" font-size="11">hold [FX] + keys</text>
+    <rect x="640" y="140" width="112" height="50" rx="8" fill="#26252b" stroke="#c9c6cf"/>
+    <text x="696" y="170" fill="#fff" font-weight="700">OUT</text>
+  </g>
+  <g stroke="#c9c6cf" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M132 89 H146"/>
+    <path d="M244 89 H258"/>
+    <path d="M308 60 V46 H560 V58"/>
+    <path d="M308 118 V138"/>
+    <path d="M356 165 H398"/>
+    <path d="M512 125 H546 V120"/>
+    <path d="M624 89 H638"/>
+    <path d="M696 118 V138"/>
+    <path d="M80 140 V120"/>
+  </g>
+  <text x="390" y="234" fill="#c9c6cf" font-size="12" text-anchor="middle">The LFO moves values of its track; the envelope shapes each note. The tempo and the page sets are shared too.</text>
+</svg>

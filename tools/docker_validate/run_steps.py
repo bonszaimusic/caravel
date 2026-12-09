@@ -39,8 +39,8 @@ def fill(text, where):
 def enabled(step):
     cond = str(step.get("if", "")).strip()
     if not cond or cond in ("always()", "success()"): return True
-    m = re.fullmatch(r"matrix\.(\w+)\s*==\s*'([^']*)'", cond)
-    if m: return matrix.get(m.group(1)) == m.group(2)
+    terms = [re.fullmatch(r"matrix\.(\w+)\s*==\s*'([^']*)'", t.strip()) for t in cond.split("||")]   # (a || b || ...)
+    if all(terms): return any(matrix.get(m.group(1)) == m.group(2) for m in terms)
     raise SystemExit(f"step '{step.get('name')}': cannot evaluate if: {cond}")
 
 # tools the image already holds: their install steps would only download them again

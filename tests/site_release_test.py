@@ -332,6 +332,17 @@ class SiteReleaseTest(unittest.TestCase):
             result = subprocess.run(["sh", "-n", str(ROOT / name)], text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, name + result.stderr)
 
+    def test_the_manual_is_built_from_main_after_the_composition(self):
+        script = (ROOT / "web/pages_site.sh").read_text()
+        line = 'python3 "$content/web/manual_site.py" --out "$out/manual" --release --check'
+        self.assertIn(line, script)
+        # after dual_site.py (which re-verifies the default site) and before the final transport checks of the assembled site
+        self.assertLess(script.index("web/dual_site.py"), script.index(line))
+        self.assertLess(script.index(line), script.index('node "$content/web/check_generation_site.mjs" "$out"'))
+        links = 'python3 "$content/web/manual_links.py" "$out"'
+        self.assertLess(script.index(line), script.index(links))
+        self.assertLess(script.index(links), script.index('node "$content/web/check_generation_site.mjs" "$out"'))
+
     def test_the_emulator_is_labelled_with_the_release_and_built_by_the_release_tag(self):
         script = (ROOT / "web/pages_site.sh").read_text()
         self.assertIn('EMU_VERSION="v$VER" EMU_PREVIEW=0 sh web/emu/build.sh', script)

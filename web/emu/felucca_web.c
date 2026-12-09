@@ -32,6 +32,51 @@
 #define FELUCCA_VERSION "WEB"
 #endif
 
+#if WEB_DOC
+/* (the user manual, tools/manual.py, only with -DWEB_DOC=1: never in the page's build nor in the firmware) what the UI draws,
+ * through gfx.c's host hooks, as a log web_doc_screen() returns (manual_probe.mjs puts it together as tests/ui_render.c does):
+ *   B                         a canvas begun
+ *   T x0 y0 x1 y1 flags text  a text's ink box on that canvas (flags: gfx.c GFX_HOOK_TEXT)
+ *   S x y r0 w h              the canvas sent to the screen at x y, its rows r0..h-1 */
+static char web_doc_buf[49152];
+static uint32_t web_doc_len, web_doc_full;
+static void web_doc_num(int32_t v)
+{
+    char t[12];
+    uint32_t n = 0, u = v < 0 ? (uint32_t)-v : (uint32_t)v;
+    if (web_doc_len + 14u >= sizeof web_doc_buf) { web_doc_full = 1; return; }
+    web_doc_buf[web_doc_len++] = '\t';
+    if (v < 0) web_doc_buf[web_doc_len++] = '-';
+    do { t[n++] = (char)('0' + u % 10u); u /= 10u; } while (u);
+    while (n) web_doc_buf[web_doc_len++] = t[--n];
+}
+static void web_doc_ev(char kind)
+{
+    if (web_doc_len + 2u >= sizeof web_doc_buf) { web_doc_full = 1; return; }
+    if (web_doc_len) web_doc_buf[web_doc_len++] = '\n';
+    web_doc_buf[web_doc_len++] = kind;
+}
+static void web_doc_text(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *s, uint32_t flags)
+{
+    web_doc_ev('T');
+    web_doc_num(x0); web_doc_num(y0); web_doc_num(x1); web_doc_num(y1); web_doc_num((int32_t)flags);
+    if (web_doc_len + 2u < sizeof web_doc_buf) web_doc_buf[web_doc_len++] = '\t';
+    for (; *s; s++) {
+        if (web_doc_len + 2u >= sizeof web_doc_buf) { web_doc_full = 1; return; }
+        web_doc_buf[web_doc_len++] = *s == '\t' || *s == '\n' ? ' ' : *s;
+    }
+}
+static void web_doc_blit(uint32_t x, uint32_t y, uint32_t r0, uint32_t w, uint32_t h)
+{
+    web_doc_ev('S');
+    web_doc_num((int32_t)x); web_doc_num((int32_t)y); web_doc_num((int32_t)r0); web_doc_num((int32_t)w); web_doc_num((int32_t)h);
+}
+#define GFX_HOOK_TEXT(x0, y0, x1, y1, s, flags) web_doc_text((x0), (y0), (x1), (y1), (s), (flags))
+#define GFX_HOOK_BLIT(x, y, r0) web_doc_blit((x), (y), (r0), cv_w, cv_h)
+#define GFX_HOOK_BEGIN() web_doc_ev('B')
+#define GFX_HOOK_PIXELS(n) ((void)0)
+#endif
+
 static uint8_t nor[
 #if FELUCCA_HOME_PERF && !FELUCCA_PERF_HW
 0x140000
@@ -1251,4 +1296,110 @@ EXPORT uint32_t web_sample_rate(void) { return FS; }
 #include "../../experiments/home-perf/home_web.c"
 #endif
 
+#endif
+
+#if WEB_DOC
+/* (the user manual, tools/manual.py) the whole screen drawn again: the log above */
+static void web_doc_put(const char *s)
+{
+    for (; *s && web_doc_len + 2u < sizeof web_doc_buf; s++)
+        web_doc_buf[web_doc_len++] = *s;
+}
+EXPORT const char *web_doc_screen(void)
+{
+    web_doc_len = web_doc_full = 0;
+    ui.force = 1;
+#if CARAVEL_UX_LAYERS
+    uxl_build_head_owner = 0;                           /* (the BUILD header is sent only when it changed: send it now) */
+#endif
+    ui_draw();
+    if (web_doc_full) web_doc_ev('F');                  /* (the log did not fit: the probe fails) */
+    web_doc_buf[web_doc_len] = 0;
+    return web_doc_buf;
+}
+/* the header's transient message ("" when none is shown) */
+EXPORT const char *web_doc_msg(void) { return ui.msg_t ? ui.msg : ""; }
+/* the UI's sections, from the firmware's own tables: the quick layers (LAYERS[]), the PLAY areas (UXL_AREA[]) and the
+ * pages (PAGES[]: title and family), one per line: kind TAB name [TAB family] */
+EXPORT const char *web_doc_sections(void)
+{
+    uint32_t i;
+    web_doc_len = 0;
+    for (i = LAYER_FX; i < LAYER_N; i++) { web_doc_put("layer\t"); web_doc_put(LAYERS[i].head); web_doc_put("\n"); }
+#if CARAVEL_UX_LAYERS
+    for (i = 0; i < UXL_N; i++) { web_doc_put("play\t"); web_doc_put(UXL_AREA[i].name); web_doc_put("\n"); }
+#endif
+    for (i = 0; i < NPAGES; i++) {
+        web_doc_put("page\t"); web_doc_put(PAGES[i].title);
+        web_doc_num((int32_t)PAGES[i].fam);
+        web_doc_put("\n");
+    }
+    web_doc_buf[web_doc_len] = 0;
+    return web_doc_buf;
+}
+/* the page map of the manual (tools/manual.py page_map): where each page is, from the firmware's own rules.
+ * view TAB set TAB area TAB position TAB name TAB page: what PLAY shows in each area, in order, with the set (0 ALL, 1 LEAN)
+ * active; page is the BUILD page that view is (PAGES index), -1 for a view only PLAY has.
+ * page TAB index TAB family TAB title TAB visible TAB scope: every BUILD page; visible: BUILD shows it on track 1 now.
+ * Called on a fresh device (the factory sets); the active set and the level are put back. */
+/* where the UI is: "PLAY" in PLAY, "HOME" on BUILD's HOME page, else the BUILD page's PAGES index (as text) */
+EXPORT const char *web_doc_where(void)
+{
+    static char w[12];
+    uint32_t n = ui.page, k = 0;
+    char t[8];
+#if CARAVEL_UX_LAYERS && UXL_SPACE_PLAY_B
+    if (uxl.play) return "PLAY";
+#endif
+    if (ui.home) return "HOME";
+    do { t[k++] = (char)('0' + n % 10u); n /= 10u; } while (n && k < sizeof t);
+    for (n = 0; k; ) w[n++] = t[--k];
+    w[n] = 0;
+    return w;
+}
+EXPORT const char *web_doc_pagemap(void)
+{
+    web_doc_len = 0;
+#if CARAVEL_UX_LAYERS && UXL_SPACE_PLAY_B
+    {
+        uint8_t keep_set = play_sets.active, keep_play = uxl.play, o[UXL_VIEW_CAP];
+        uint32_t s, a, p, n, g, pg;
+        for (s = 0; s < 2u; s++) {
+            play_sets.active = (uint8_t)s;
+            uxl.play = 1;
+            for (a = 0; a < UXL_N; a++) {
+                n = uxl_view_order(a, o);
+#if UXL_LOOP_PAGE
+                if (a == UXL_SEQ) {                     /* PLAY's SEQ opens the LOOP page, never the step pages */
+                    web_doc_put("view"); web_doc_num((int32_t)s); web_doc_put("\tSEQ"); web_doc_num(0); web_doc_put("\tLOOP");
+                    web_doc_num(-1); web_doc_put("\n");
+                    continue;
+                }
+#endif
+                for (p = 0; p < n; p++) {
+                    g = o[p];
+                    pg = g >= UXL_EXTRA_BASE ? uxl_extra_page(g) : uxl_play_page_at(a, g);
+                    web_doc_put("view"); web_doc_num((int32_t)s); web_doc_put("\t"); web_doc_put(UXL_AREA[a].name);
+                    web_doc_num((int32_t)p); web_doc_put("\t");
+                    web_doc_put(g >= UXL_EXTRA_BASE ? uxl_extra_name(g) : uxl_strip_play_name(a, g, 1));
+                    web_doc_num(pg < NPAGES ? (int32_t)pg : -1);
+                    web_doc_put("\n");
+                }
+            }
+        }
+        play_sets.active = keep_set;
+        uxl.play = keep_play;
+    }
+#endif
+    {
+        uint32_t i;
+        for (i = 0; i < NPAGES; i++) {
+            web_doc_put("page"); web_doc_num((int32_t)i); web_doc_num((int32_t)PAGES[i].fam); web_doc_put("\t");
+            web_doc_put(PAGES[i].title); web_doc_num(page_visible(i)); web_doc_num((int32_t)PAGES[i].scope);
+            web_doc_put("\n");
+        }
+    }
+    web_doc_buf[web_doc_len] = 0;
+    return web_doc_buf;
+}
 #endif

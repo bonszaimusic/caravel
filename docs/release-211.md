@@ -4,6 +4,8 @@
 
 Released 2026-12-09. [Downloads](https://github.com/bonszaimusic/caravel/releases/tag/v2.1.1). Caravel 2.1.1 is 2.1.0 with one fix; what is new in 2.1 is in the [release notes of 2.1.0](https://github.com/bonszaimusic/caravel/blob/v2.1.1/docs/release-210.md). The checks are listed at the end, including what has not been run.
 
+> **📖 New: the [Caravel manual](https://bonszaimusic.github.io/caravel/manual/)** explains every page and every knob of 2.1.1, one chapter per button, with search, an A to Z index and a PLAY ALL / PLAY LEAN / BUILD filter.
+
 ## What is fixed
 
 ### The BUILD header shows messages whole

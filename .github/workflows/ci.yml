@@ -42,3 +42,6 @@ jobs:
           python3 tests/pages_plan_test.py
           python3 tests/tutorial_pages_test.py
           python3 web/tutorial_pages.py --check-readme
+          python3 tools/manual.py check --static
+          python3 web/manual_site.py --check
+          python3 tests/manual_links_test.py
