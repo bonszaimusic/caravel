@@ -52,6 +52,17 @@ class ManualLinksTest(unittest.TestCase):
             L.add(root)
             self.assertEqual((root / "emulator/index.html").read_text().count(">MANUAL</a>"), 1)
 
+    def test_a_manual_link_outside_the_header_does_not_replace_the_header_link(self):
+        # the landing box of web/v2_docs.py links manual/ in <main>: the header still needs its MANUAL entry (2026-12-10)
+        with tempfile.TemporaryDirectory() as d:
+            root = self.site(Path(d))
+            (root / "index.html").write_text(page().replace("<p>x</p>", '<p><a href="manual/">MANUAL — every page</a></p>'))
+            self.assertIn("index.html: no MANUAL link in the header", L.check(root)[0])
+            L.add(root)
+            text = (root / "index.html").read_text()
+            self.assertIn(L.nav_link("") + L.DOCS, text)
+            self.assertEqual(L.check(root)[0], [])
+
     def test_fails_closed(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(ValueError):

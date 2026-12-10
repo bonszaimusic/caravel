@@ -34,6 +34,13 @@ def nav_link(up):
     return f'<a href="{up}manual/" style="{PILL}">MANUAL</a>'
 
 
+def header(text):
+    """the header nav up to its DOCS link (a link to the manual elsewhere on the page, e.g. in the landing box, does not count)"""
+    end = text.find(DOCS)
+    start = text.rfind("<nav", 0, end)
+    return text[start:end] if end >= 0 and start >= 0 else ""
+
+
 def add(site):
     site = Path(site)
     if not (site / "manual/index.html").is_file():
@@ -41,7 +48,7 @@ def add(site):
     for rel, up in PAGES.items():
         page = site / rel
         text = page.read_text(encoding="utf-8")
-        if f'href="{up}manual/"' not in text:
+        if f'href="{up}manual/"' not in header(text):
             if text.count(DOCS) != 1:
                 raise ValueError(f"{rel}: DOCS header link missing or doubled")
             text = text.replace(DOCS, nav_link(up) + DOCS, 1)
@@ -57,8 +64,8 @@ def check(site):
     site = Path(site).resolve()
     bad, seen = [], 0
     for rel, up in PAGES.items():
-        if f'href="{up}manual/"' not in (site / rel).read_text(encoding="utf-8"):
-            bad.append(f"{rel}: no MANUAL link")
+        if f'href="{up}manual/"' not in header((site / rel).read_text(encoding="utf-8")):
+            bad.append(f"{rel}: no MANUAL link in the header")
     for page in sorted(site.rglob("*.html")):
         rel = page.relative_to(site).as_posix()
         if rel.startswith(ARCHIVES):
