@@ -45,3 +45,4 @@ jobs:
           python3 tools/manual.py check --static
           python3 web/manual_site.py --check
           python3 tests/manual_links_test.py
+          python3 tests/guide_redirects_test.py

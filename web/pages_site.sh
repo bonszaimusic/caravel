@@ -15,8 +15,8 @@
 # Needs emcc (Emscripten 3.1.64) in PATH, Python 3 with Pillow and fonttools, node, git. No deployment, no GitHub write.
 # The 1.x site is built by web/legacy_v1_site.sh with the tooling of ITS tag; the current one by the tooling of ITS tag.
 # Only the composition (dual_site.py --current, default_routes.py), the guides (v2_docs.py), the emulator preparation
-# (emulator_academy.py), the installer text correction (installer_texts.py), the user manual (manual_site.py, /manual/) and
-# its links (manual_links.py) come from CONTENT.
+# (emulator_academy.py), the installer text correction (installer_texts.py), the user manual (manual_site.py, /manual/),
+# its links (manual_links.py) and the redirects of the old guides into it (guide_redirects.py) come from CONTENT.
 set -eu
 abs() { (cd "$1" && pwd); }
 content=$(abs "${1:?content}"); cur=$(abs "${2:?current tree}"); curnote=$(abs "${3:?current release dir}")
@@ -30,7 +30,7 @@ rel_commit=$(git -C "$cur" rev-parse HEAD)
 [ -n "$docs" ] || docs=$rel_commit
 
 # 1. The composition and page tests (CONTENT), before anything is built.
-for t in default_routes_test dual_site_test v2_docs_test emulator_academy_test installer_texts_test pages_plan_test manual_links_test; do
+for t in default_routes_test dual_site_test v2_docs_test emulator_academy_test installer_texts_test pages_plan_test manual_links_test guide_redirects_test; do
     python3 "$content/tests/$t.py"
 done
 
@@ -76,6 +76,9 @@ python3 "$content/web/manual_site.py" --out "$out/manual" --release --check
 # The manual is linked prominently: a highlighted MANUAL entry in the headers of landing page, emulator, installer and editor,
 # a banner on the landing page (the guides link it from v2_docs.py); every link into /manual/ must resolve.
 python3 "$content/web/manual_links.py" "$out"
+# The manual replaced the old guides: every /tutorials/ page of the table in web/guide_redirects.py redirects to a manual
+# chapter or section that exists in the manual just built (or stays with the outdated banner).
+python3 "$content/web/guide_redirects.py" "$out"
 node "$content/web/check_generation_site.mjs" "$out"
 node "$content/web/check_generation_site.mjs" "$out/v1"
 echo "pages site ready: $out (current $VER, archive $legver, manual, work $work)"

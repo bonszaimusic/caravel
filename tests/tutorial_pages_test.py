@@ -176,15 +176,17 @@ class TutorialPagesTest(unittest.TestCase):
         # The manual comes first, right under the title, and leads the link row.
         self.assertIn("## 📖 [Caravel manual](https://bonszaimusic.github.io/caravel/manual/)", "\n".join(readme.splitlines()[:4]))
         self.assertIn("**[Manual](https://bonszaimusic.github.io/caravel/manual/)** · [Browser emulator]", top)
-        # The 1.x release links its own source guide index and runtime;
-        # the frozen Classic banner is not its tutorial entry point.
-        self.assertIn("[Tutorials](docs/tutorials/README.md)", top)
+        # The manual replaced the guides (owner 2026-12-10): no Tutorials entry, the text links point into the manual.
+        self.assertNotIn("[Tutorials](docs/tutorials/README.md)", top)
+        self.assertIn("> **Archive: the [Caravel manual](https://bonszaimusic.github.io/caravel/manual/) replaces these guides.**",
+                      "\n".join(overview.splitlines()[:6]))
         self.assertIn("releases/tag/v2.1.1", top)
         self.assertIn("/caravel/emulator/", top)
         self.assertIn("/caravel/webapp/installer/", top)
         self.assertNotIn("/caravel/v1/webapp/", top)
         self.assertIn("/caravel/classic/", top)
-        self.assertIn("docs/tutorials/start-here.md", readme)
+        self.assertNotIn("docs/tutorials/start-here.md", readme)
+        self.assertIn("[First steps](https://bonszaimusic.github.io/caravel/manual/first-steps/)", readme)
         for url in re.findall(r'(?:src|href)="(docs/[^"]+)"', (ROOT / "README.md").read_text(encoding="utf-8")):
             self.assertTrue((ROOT / url).is_file(), url)
 

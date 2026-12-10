@@ -9,7 +9,9 @@ No firmware/emulator build, deployment or source-tree mutation. Differences to t
     corrected without a new release, and unreleased work of main never leaks onto the site;
   * guides, release notes (docs/release-211.md) and docs/screens-and-sets.md; the 1.0 audio diagrams are NOT published
     (they show the 1.x FX routing with AFTERBURNER);
-  * no Academy: the lessons were written for the 1.x screens and live in the /v1/ archive.
+  * no Academy: the lessons were written for the 1.x screens and live in the /v1/ archive;
+  * the user manual (/manual/) replaced the guides: web/guide_redirects.py says per page whether it redirects to a manual
+    chapter or stays with an "Outdated, see the manual" banner, and the guides index redirects to the manual.
 Only the landing page changes besides the added files.
 """
 import argparse
@@ -23,6 +25,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import guide_redirects
 import v1_docs
 from v1_docs import GUIDES, PIN, STYLE, digest, read_source, relative, render, source_path, title, tree
 
@@ -34,17 +37,9 @@ PAGES = {**{f"docs/tutorials/{name}.md": f"tutorials/{name}/index.html" for name
 DOC_FILES = re.compile(r"(?:docs/.*|CHANGELOG\.md|RELEASE-NOTES\.md|README\.md)")
 VERSION = re.compile(r"[2-9]\.[0-9]+\.[0-9]+")
 EDITOR_OLD = v1_docs.OLD_EDITOR_BLURB
-# The user manual sits at /manual/ (web/manual_site.py, built by web/pages_site.sh after this step): every guide page links it
-# first and highlighted, and the guides index opens with it. web/manual_links.py checks that these links resolve.
+# The user manual sits at /manual/ (web/manual_site.py, built by web/pages_site.sh after this step): every remaining guide page
+# links it first and highlighted. web/manual_links.py checks that these links resolve, web/guide_redirects.py the redirects.
 MANUAL_PILL = "background:#ffbd58;color:#1a1205;border-radius:99px;padding:3px 10px;font-weight:700;text-decoration:none"
-
-
-def manual_callout(output):
-    href = relative(output, "manual/index.html")
-    return (f'<p style="border:2px solid #ffbd58;border-radius:10px;padding:12px 16px"><strong><a href="{href}">Caravel manual</a>'
-            '</strong>: every page and every knob, one chapter per button, with search, an A to Z index and a PLAY ALL / '
-            f'PLAY LEAN / BUILD filter. <a href="{href}" style="{MANUAL_PILL}">Open the manual</a></p>'
-            '<p>The guides below walk through single topics.</p>')
 
 
 def git(repo, *args):
@@ -63,14 +58,14 @@ def check_pin(repo, release_commit, docs_commit):
         raise ValueError("documentation commit changes non-documentation files: " + ", ".join(other[:5]))
 
 
-def page_shell(label, body, output, docs_commit, version):
+def page_shell(label, body, output, docs_commit, version, notice=""):
     esc = html.escape
-    nav = [("Guides", "tutorials/index.html"), ("Installer", "webapp/installer/index.html"),
+    nav = [("Installer", "webapp/installer/index.html"),
            ("Editor", "webapp/editor/index.html"), ("Emulator", "emulator/index.html"), ("All versions", "versions/index.html")]
     links = (f'<a href="{relative(output, "manual/index.html")}" style="{MANUAL_PILL}">MANUAL</a> '
              + " ".join(f'<a href="{relative(output, target)}">{text}</a>' for text, target in nav))
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>{esc(label)} — Caravel {esc(version)}</title><style>{STYLE}</style></head><body><nav>{links}</nav>'
+            f'<title>{esc(label)} — Caravel {esc(version)}</title><style>{STYLE}</style></head><body><nav>{links}</nav>{notice}'
             f'<aside class="status"><strong>Caravel {esc(version)}</strong><br>Release documentation. '
             'FORMAT 2 is unchanged: projects of 1.x open in 2.x; AFTERBURNER values are ignored and saved as OFF.'
             f'<br>The Academy lessons use the 1.x screens and stay in the <a href="{relative(output, "v1/emulator/index.html")}#stage-1">1.x archive</a>.</aside>'
@@ -85,8 +80,8 @@ def landing(text, version):
     notice = (f'<section class="box" id="v2-release-status"><span class="tag">CARAVEL {html.escape(version)}</span>'
               '<h2>New screens, PLAY sets and relative WET / DRY</h2>'
               '<p><a href="tutorials/release-notes/">Release notes and compatibility</a> · '
-              '<a href="tutorials/screens-and-sets/">Screens and sets</a> · '
-              '<a href="tutorials/">TUTORIALS — guides for 2.x</a></p>'
+              f'<a href="{guide_redirects.target("tutorials/screens-and-sets/index.html", "index.html")}">Screens and sets</a> · '
+              f'<a href="{guide_redirects.target("tutorials/index.html", "index.html")}">MANUAL — every page and every knob</a></p>'
               '<p>FORMAT 2 is unchanged. Projects of 1.x open here; their AFTERBURNER values are ignored and saving writes '
               'AFTERBURNER = OFF, so keep a 1.x backup before you upgrade.</p>'
               '<p>The <strong>Academy lessons</strong> were written for the 1.x screens and are available in the '
@@ -109,6 +104,9 @@ def build(site, source, release_commit, docs_commit, out):
     if record.get("source", {}).get("commits", {}).get(".") != release_commit or not VERSION.fullmatch(str(record.get("version"))):
         raise ValueError("site/release commit or version mismatch")
     version = record["version"]
+    unmapped = sorted({*PAGES.values(), "tutorials/index.html"} ^ set(guide_redirects.REDIRECTS))
+    if unmapped:
+        raise ValueError("guide pages and the redirect table differ: " + ", ".join(unmapped))
     if (site / "tutorials").exists():
         raise ValueError("refuse to replace existing tutorials")
     sources, assets = {}, {}
@@ -139,11 +137,14 @@ def build(site, source, release_commit, docs_commit, out):
             text = sources[name][0].decode("utf-8")
             path = stage / output
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(page_shell(title(text), render(text, name, output, assets), output, docs_commit, version), encoding="utf-8")
-        links = manual_callout("tutorials/index.html") + "<ul>" + "".join(f'<li><a href="{relative("tutorials/index.html", target)}">{html.escape(title(sources[name][0].decode()))}</a></li>'
-                                 for name, target in PAGES.items()) + "</ul>"
+            if guide_redirects.REDIRECTS[output] is None:
+                page = page_shell(title(text), render(text, name, output, assets), output, docs_commit, version,
+                                  guide_redirects.banner(output))
+            else:
+                page = guide_redirects.redirect_page(output, title(text), STYLE)
+            path.write_text(page, encoding="utf-8")
         (stage / "tutorials/index.html").write_text(
-            page_shell(f"Caravel {version} guides", links, "tutorials/index.html", docs_commit, version), encoding="utf-8")
+            guide_redirects.redirect_page("tutorials/index.html", f"Caravel {version} guides", STYLE), encoding="utf-8")
         after = tree(stage)
         if any(after.get(name) != value for name, value in before.items() if name != "index.html"):
             raise ValueError("an existing site file changed")

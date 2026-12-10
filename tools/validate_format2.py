@@ -144,6 +144,8 @@ def run(r):
   r.command('user-manual-site',[sys.executable,'web/manual_site.py','--out','build/manual-site-check/manual','--check'])
   # the MANUAL links that web/pages_site.sh adds to the site's headers and landing page
   r.command('user-manual-links',[sys.executable,'tests/manual_links_test.py'])
+  # the old /tutorials/ guides redirect to manual sections that exist (or keep the outdated banner)
+  r.command('user-manual-guide-redirects',[sys.executable,'tests/guide_redirects_test.py'])
   r.command('uxl-shared-pages-isolated',[sys.executable,SCRIPTED['uxl_shared_pages']])
   r.command('ui-message-length',[sys.executable,SCRIPTED['ui_message_length']])
   # Combined opt-in profile: both UI and FX V2. Keep legacy test names above.

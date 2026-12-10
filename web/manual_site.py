@@ -479,7 +479,7 @@ def shell(title, body, out, version, pre, side=None, views=True):
     look = make_site.look_css((HERE / 'index_pkg.html').read_text())
     up = '../' * out.count('/')
     site = up + '../'
-    nav = [('INSTALL', 'webapp/installer/'), ('EMULATOR', 'emulator/'), ('TUTORIALS', 'tutorials/'), ('SOUNDS', 'sounds/')]
+    nav = [('INSTALL', 'webapp/installer/'), ('EMULATOR', 'emulator/'), ('SOUNDS', 'sounds/')]
     links = ''.join('<a href="%s%s">%s</a>' % (site, h, l) for l, h in nav)
     links += '<a href="%sindex.html" aria-current="page">MANUAL</a>' % up
     main = '<main class="doc">%s%s</main>' % (view_switch() if views else '', body)

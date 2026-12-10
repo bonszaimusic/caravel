@@ -8,7 +8,7 @@ Multi-engine synthesizer firmware for the M-VAVE FM-1. **Caravel 2.1.1** — [re
 
 > **Caravel Academy (1.x archive).** Interactive tutorials with the real firmware in your browser. They were written for the 1.x screens and live in the 1.x archive of the website, not in the 2.x emulator. **[Stage 1 · Strings before anything else](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-1)** ([video](https://youtube.com/shorts/4a8ya1iPiTQ)) and **[Stage 2 · Lay CELL AIR underneath](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-2)** ([video](https://www.youtube.com/shorts/QukahShkb2M)) are open, and so are **[Stage 3 · Give the sound a slow envelope](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-3)** and **[Stage 4 · Add a little slow motion](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-4)** ([one video for both](https://youtube.com/shorts/H4Z5J3FivAs)), and **[Stage 5 · Build a sparse motif](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-5)** ([video](https://youtube.com/shorts/ysNY5vNIwR0)) — more stages follow together with the YouTube series.
 
-**[Manual](https://bonszaimusic.github.io/caravel/manual/)** · [Browser emulator](https://bonszaimusic.github.io/caravel/emulator/) · [Academy (1.x)](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-1) · [Web installer](https://bonszaimusic.github.io/caravel/webapp/installer/) · [Web editor](https://bonszaimusic.github.io/caravel/webapp/editor/) · [Tutorials](docs/tutorials/README.md) · [FAQ](docs/faq.md)
+**[Manual](https://bonszaimusic.github.io/caravel/manual/)** · [Browser emulator](https://bonszaimusic.github.io/caravel/emulator/) · [Academy (1.x)](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-1) · [Web installer](https://bonszaimusic.github.io/caravel/webapp/installer/) · [Web editor](https://bonszaimusic.github.io/caravel/webapp/editor/) · [FAQ](docs/faq.md)
 
 The website shows the current release; the 1.x archive (1.2.2, with the Academy lessons) is under [/v1/](https://bonszaimusic.github.io/caravel/v1/) and Classic 0.13.0 under [/classic/](https://bonszaimusic.github.io/caravel/classic/). These instructions describe 2.1.1 (2.1.0 with a fix of the BUILD header): the LOOP page for captured loops, loops and ELASTIC springs saved with the project, a harmony progression of up to eight chords and an ARP that stays on the beat; see the [release notes](docs/release-210.md) and the [changelog](CHANGELOG.md). The tutorials under docs/tutorials and their screenshots follow these screens; the emulator lessons ("Academy") were written for 1.x, so where a lesson differs, the tutorials and the on-screen help are right.
 
@@ -20,7 +20,7 @@ The website shows the current release; the 1.x archive (1.2.2, with the Academy 
 
 Hold HOME for one second to switch views. PLAY exposes SOUND, SHAPE, MOVE, HARM, SPACE, MIX and ARP with four arcs. BUILD exposes the full sound and performance pages. Tap HOME for the LEVELS explanation in PLAY or the track overview in BUILD; EDIT selects SOUND. SAVE opens PROJECT; double-tap GLO in BUILD opens the menu. STEP, DETAIL and AUTOMATION retain their grid layout.
 
-[First ten minutes](docs/tutorials/start-here.md) · [Controls](docs/tutorials/basics.md) · [Release notes](docs/release-211.md) · [What is new in 2.1](docs/release-210.md)
+[First steps](https://bonszaimusic.github.io/caravel/manual/first-steps/) · [Controls](https://bonszaimusic.github.io/caravel/manual/workflow/) · [Release notes](docs/release-211.md) · [What is new in 2.1](docs/release-210.md)
 
 ## Six engines
 

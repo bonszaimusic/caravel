@@ -342,6 +342,9 @@ class SiteReleaseTest(unittest.TestCase):
         links = 'python3 "$content/web/manual_links.py" "$out"'
         self.assertLess(script.index(line), script.index(links))
         self.assertLess(script.index(links), script.index('node "$content/web/check_generation_site.mjs" "$out"'))
+        redirects = 'python3 "$content/web/guide_redirects.py" "$out"'
+        self.assertLess(script.index(line), script.index(redirects))   # the anchors are checked against the manual just built
+        self.assertLess(script.index(redirects), script.index('node "$content/web/check_generation_site.mjs" "$out"'))
 
     def test_the_emulator_is_labelled_with_the_release_and_built_by_the_release_tag(self):
         script = (ROOT / "web/pages_site.sh").read_text()

@@ -68,11 +68,40 @@ class DocsTests(unittest.TestCase):
         self.assertEqual(receipt["docs_commit"], self.docs)
         self.assertEqual(receipt["release_commit"], self.release)
         self.assertTrue((out / "tutorials/assets/img/one-sound.png").is_file())
+        self.assertFalse((out / "tutorials/audio-engine-diagrams").exists())   # the 1.0 diagrams show AFTERBURNER, not for 2.x
+        self.assertIn("1.x archive", notes)
+        self.assertTrue((out / "tutorials/source/docs/tutorials/basics.md").is_file())   # every source stays published
+
+    def test_the_manual_replaces_the_guides(self):
+        self.build()
+        out = self.root / "out"
         index = (out / "tutorials/index.html").read_text()
-        for page in ("release-notes", "screens-and-sets", "basics", "engine-phys"):
-            self.assertIn(f"{page}/index.html", index)
-        self.assertNotIn("audio-engine-diagrams", index)   # the 1.0 diagrams show AFTERBURNER and are not published for 2.x
-        self.assertIn("1.x archive", (out / "tutorials/basics/index.html").read_text())
+        self.assertIn('http-equiv="refresh" content="0; url=../manual/"', index)
+        self.assertIn('<link rel="canonical" href="../manual/">', index)
+        self.assertIn('<a href="../manual/">Open the Caravel manual</a>', index)
+        elastic = (out / "tutorials/elastic-first-steps/index.html").read_text()
+        self.assertIn("url=../../manual/lfo/#74-elastic-and-springs-knobs-that-spring-back", elastic)
+        self.assertIn("section 7.4", elastic)
+        self.assertNotIn("Body", elastic)
+        for page, entry in v2_docs.guide_redirects.REDIRECTS.items():
+            text = (out / page).read_text()
+            self.assertEqual(entry is None, 'id="outdated-guide"' in text, page)
+            self.assertNotIn(">Guides<", text, page)
+        notes = (out / "tutorials/release-notes/index.html").read_text()
+        self.assertIn("Outdated, see the manual.", notes)
+        self.assertIn('<a href="../../manual/">Caravel manual</a>', notes)
+        self.assertLess(notes.index('id="outdated-guide"'), notes.index("<main>"))
+        landing = (out / "index.html").read_text()
+        self.assertIn('<a href="manual/">MANUAL', landing)
+        self.assertIn('href="manual/workflow/#26-page-sets-what-play-shows"', landing)
+        self.assertNotIn('href="tutorials/"', landing)
+
+    def test_every_guide_page_needs_a_decision(self):
+        table = dict(v2_docs.guide_redirects.REDIRECTS)
+        del v2_docs.guide_redirects.REDIRECTS["tutorials/help/index.html"]
+        self.addCleanup(v2_docs.guide_redirects.REDIRECTS.update, table)
+        with self.assertRaisesRegex(ValueError, "redirect table differ: tutorials/help/index.html"):
+            self.build()
 
     def test_only_the_landing_changes_and_it_points_to_the_archive_academy(self):
         self.build()
