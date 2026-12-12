@@ -10,6 +10,7 @@
   - [The LOOP knobs](#the-loop-knobs)
   - [Add to a loop](#add-to-a-loop)
   - [Pause, undo and clear](#pause-undo-and-clear)
+  - [Page 2: VARY, new melodies from the loop](#page-2-vary-new-melodies-from-the-loop)
 - [11.3 The STEP page](#113-the-step-page)
 - [11.4 Enter a note](#114-enter-a-note)
 - [11.5 Remove a note from a step](#115-remove-a-note-from-a-step)
@@ -64,7 +65,7 @@ loops (see LOOP below).
 **Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [SEQ]
 <!-- /manual:where-out -->
 
-<!-- manual:covers play-seq a4a660b3dab7 -->
+<!-- manual:covers play-seq c1e4cc584deb -->
 
 A **loop** is a short phrase that Caravel records while you play and then repeats. Caravel listens all the
 time: tap [REC] and it keeps what you just played. Chapter [3 First steps](03-first-steps.md) walks through it step by
@@ -126,6 +127,71 @@ Hold [SEQ] in the LOOP area. The pads above the keys show three actions:
 | hold [SEQ] + G5 | `CLR` | Clears the loop. The header says `SAVE HOLD: UNDO`: hold [SAVE] to get it back (`LOOP RESTORED`). |
 
 Tap [PLAY] to stop the clock: the loop shows `PAUSED` until you start again.
+
+### Page 2: VARY, new melodies from the loop
+
+<!-- manual:task "vary a loop" "euclid" "euclidean rhythm" "generate a melody" "mutate" "reverse the notes" -->
+
+On the LOOP area, turn SELECT one step to the right: the header says `VARY` and `2/2`. Every step of a knob changes the
+selected track's loop at once, while it plays. Turn SELECT back for page `1/2`.
+
+<!-- manual:figure loop-vary
+in PLAY, tap SEQ, tap PLAY, C4, E4, G4, wait 1000, tap REC, wait 4000, turn SELECT +1, turn K1 +5, wait 500
+VARY | The page: VARY ...
+2/2 | ... page 2 of the LOOP area.
+EUCLID | KNOB 1: the rhythm, here 5 hits in each bar.
+VARY@2 | KNOB 2: how many notes move.
+SHIFT | KNOB 3: the notes slide along the rhythm.
+FORM | KNOB 4: the row of notes turned round or upside down.
+-->
+
+<!-- manual:figure-out loop-vary: written by tools/manual.py update; never edit by hand -->
+![The screen, with numbered marks](img/fig-loop-vary.svg)
+
+| | On the screen | What it is |
+| --- | --- | --- |
+| **1** | `VARY` | The page: VARY ... |
+| **2** | `2/2` | ... page 2 of the LOOP area. |
+| **3** | `EUCLID` | KNOB 1: the rhythm, here 5 hits in each bar. |
+| **4** | `VARY` | KNOB 2: how many notes move. |
+| **5** | `SHIFT` | KNOB 3: the notes slide along the rhythm. |
+| **6** | `FORM` | KNOB 4: the row of notes turned round or upside down. |
+<!-- /manual:figure-out -->
+
+| Knob | Name | What one step does |
+| --- | --- | --- |
+| KNOB 1 | EUCLID | A new rhythm: `OFF` is the loop's own, `1/16` to `16/16` spread that many hits evenly over the sixteenths of every bar. The loop's notes take the hits in their order, round and round. |
+| KNOB 2 | VARY | `0 %` to `100 %` of the notes move: a step or two of the track's scale, an octave, or another note of the loop. Turning back takes them back; up again from `0 %` is a new draw. |
+| KNOB 3 | SHIFT | The notes slide against the rhythm: at `+1` every hit plays the note of the next one. |
+| KNOB 4 | FORM | `ORIG`, `REV` (the notes backwards), `INV` (upside down, inside the scale), `R+I` (both). |
+
+All four back where they started give you the loop as it was. A chord stays a chord: notes struck together move together.
+
+**No loop yet?** Start the clock with [PLAY] and turn KNOB 1: VARY makes a loop from the track's scale and root, as long
+as `LENGTH` on page 1. The strip says `K1 = NEW LOOP`; the other knobs say `EMPTY: K1 MAKES ONE` until it is there.
+
+**Undo:** hold [SEQ] and press E5 (`UNDO`), or hold [SAVE]. The header says `LOOP PUT BACK`: the loop is as it was before
+the first turn, and the knobs start again. A loop VARY made is cleared instead (`SAVE HOLD: UNDO`; hold [SAVE] to get it
+back).
+
+What is saved with the project is the loop as you hear it. The knobs themselves are not saved: they start again with every
+new take, overdub, clear or project.
+
+<!-- manual:example
+in PLAY, tap SEQ, turn SELECT +1 -> "VARY" and "2/2" and "EUCLID" and "SHIFT" and "FORM" and "OFF" and "ORIG"
+in PLAY, tap SEQ, turn SELECT +1, turn SELECT -1 -> "LOOP" and "1/2"
+in PLAY, tap SEQ, turn SELECT +1, turn K1 +1 -> "NO CLOCK: PRESS PLAY"
+in PLAY, tap SEQ, tap PLAY, turn SELECT +1 -> "K1 = NEW LOOP"
+in PLAY, tap SEQ, tap PLAY, turn SELECT +1, turn K2 +1 -> "EMPTY: K1 MAKES ONE"
+in PLAY, tap SEQ, tap PLAY, turn SELECT +1, turn K1 +7, wait 500 -> "7/16" and "2 BARS"
+in PLAY, tap SEQ, tap PLAY, turn SELECT +1, turn K1 +4, wait 500, hold SEQ, E5 -> "SAVE HOLD: UNDO" and "EMPTY"
+in PLAY, tap SEQ, tap PLAY, C4, E4, G4, wait 1000, tap REC, wait 4000, turn SELECT +1, turn K1 +5 -> "5/16"
+in PLAY, tap SEQ, tap PLAY, C4, E4, G4, wait 1000, tap REC, wait 4000, turn SELECT +1, turn K2 +3 -> "30 %"
+in PLAY, tap SEQ, tap PLAY, C4, E4, G4, wait 1000, tap REC, wait 4000, turn SELECT +1, turn K3 +1 -> "+1"
+in PLAY, tap SEQ, tap PLAY, C4, E4, G4, wait 1000, tap REC, wait 4000, turn SELECT +1, turn K4 +2 -> "INV"
+in PLAY, tap SEQ, tap PLAY, C4, E4, G4, wait 1000, tap REC, wait 4000, turn SELECT +1, turn K4 +1, hold SEQ, E5 -> "LOOP PUT BACK" and "ORIG"
+in PLAY, tap SEQ, tap PLAY, C4, E4, G4, wait 1000, tap REC, wait 4000, turn SELECT +1, turn K2 +2, wait 300, hold SAVE -> "LOOP PUT BACK" and "0 %"
+-->
 
 <!-- manual:example
 in PLAY, tap SEQ, turn K1 +1 -> "4 BARS" and "LENGTH"
@@ -531,7 +597,7 @@ it again to stop. The REC light is on while a track is armed.
 | Where you tap [REC] | On the screen | What happens |
 | --- | --- | --- |
 | Any page, music stopped | footer `LIVE REC` | The music starts and what you play is recorded at the play position. |
-| STEP page, music stopped | `KEYS WRITE STEPS` | Step recording: each key writes the step under the cursor and moves on; the music stays stopped. With `CHORD ENTRY` `ADD` ([20.3](20-system.md#203-control-how-buttons-and-knobs-react)): `KEYS ADD TO STEP`. |
+| STEP page, music stopped | `KEYS WRITE STEPS` | Step recording: each key writes the step under the cursor and moves on; the music stays stopped. With `CHORD ENTRY` `ADD` ([21.3](21-system.md#213-control-how-buttons-and-knobs-react)): `KEYS ADD TO STEP`. |
 | STEP page, music playing | `KEYS RECORD LIVE` | The keys record at the play head. |
 | [SEQ] held + [REC] on the STEP page | `STEP REC` | Step recording on or off without starting the music. |
 

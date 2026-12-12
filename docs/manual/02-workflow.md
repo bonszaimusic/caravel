@@ -366,13 +366,13 @@ The pages of each button with the factory project: track 1 plays ANALOG, and oth
 | 3 `MIXER` | ○ | `MIXER` | [9.2 MIXER: level, pan and reverb per track](09-glo.md#92-mixer-level-pan-and-reverb-per-track) |
 | 4 `CLOCK` | ○ | `CLOCK`, SELECT +1 | [9.3 CLOCK: tempo, swing and the clock source](09-glo.md#93-clock-tempo-swing-and-the-clock-source) |
 | — | | hold [GLO]: `GLOBAL SET` | [9.4 GLOBAL SET: mute, solo, fill and tempo](09-glo.md#94-global-set-mute-solo-fill-and-tempo) |
-| — | | tap [GLO] twice: menu tab `DISPLAY` | [20.2 DISPLAY: colours, LEDs and the screen](20-system.md#202-display-colours-leds-and-the-screen) |
-| — | | tap [GLO] twice: menu tab `CONTROL`, ALGO +1 | [20.3 CONTROL: how buttons and knobs react](20-system.md#203-control-how-buttons-and-knobs-react) |
-| — | | tap [GLO] twice: menu tab `AUDIO`, ALGO +2 | [20.4 AUDIO: speaker, USB, click and tuning](20-system.md#204-audio-speaker-usb-click-and-tuning) |
-| — | | tap [GLO] twice: menu tab `MIDI`, ALGO +3 | [19.2 The MIDI tab: which channel plays which track](19-connectivity.md#192-the-midi-tab-which-channel-plays-which-track) |
-| — | | tap [GLO] twice: menu tab `SYSTEM`, ALGO +4 | [20.5 SYSTEM: start, help and the device](20-system.md#205-system-start-help-and-the-device) |
-| — | | tap [GLO] twice: menu tab `VOICES`, ALGO +5 | [20.6 VOICES: how many notes each track plays](20-system.md#206-voices-how-many-notes-each-track-plays) |
-| — | | tap [GLO] twice: menu tab `HOME`, ALGO +6 | [20.7 HOME: the rows a new track gets](20-system.md#207-home-the-rows-a-new-track-gets) |
+| — | | tap [GLO] twice: menu tab `DISPLAY` | [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen) |
+| — | | tap [GLO] twice: menu tab `CONTROL`, ALGO +1 | [21.3 CONTROL: how buttons and knobs react](21-system.md#213-control-how-buttons-and-knobs-react) |
+| — | | tap [GLO] twice: menu tab `AUDIO`, ALGO +2 | [21.4 AUDIO: speaker, USB, click and tuning](21-system.md#214-audio-speaker-usb-click-and-tuning) |
+| — | | tap [GLO] twice: menu tab `MIDI`, ALGO +3 | [20.2 The MIDI tab: which channel plays which track](20-connectivity.md#202-the-midi-tab-which-channel-plays-which-track) |
+| — | | tap [GLO] twice: menu tab `SYSTEM`, ALGO +4 | [21.5 SYSTEM: start, help and the device](21-system.md#215-system-start-help-and-the-device) |
+| — | | tap [GLO] twice: menu tab `VOICES`, ALGO +5 | [21.6 VOICES: how many notes each track plays](21-system.md#216-voices-how-many-notes-each-track-plays) |
+| — | | tap [GLO] twice: menu tab `HOME`, ALGO +6 | [21.7 HOME: the rows a new track gets](21-system.md#217-home-the-rows-a-new-track-gets) |
 
 **[ARP]**, in PLAY the area ARP
 

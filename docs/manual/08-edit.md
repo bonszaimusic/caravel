@@ -16,8 +16,8 @@
 The SOUND area of PLAY, choosing an engine and a preset, the engine pages and EDIT SET.
 <!-- /manual:summary -->
 
-Each track plays one of six sound engines: ANALOG, PHYS, SEM, HADES, DRONE and ENSEMBLE (`ENSEMB`). Each engine has its
-own knobs on EDIT 1 and EDIT 2; chapters 13 to 18 describe them engine by engine.
+Each track plays one of seven sound engines: ANALOG, PHYS, SEM, HADES, DRONE, ENSEMBLE (`ENSEMB`) and NOISE. Each engine has
+its own knobs on EDIT 1 and EDIT 2; chapters 13 to 19 describe them engine by engine.
 
 <!-- manual:part play -->
 
@@ -73,6 +73,7 @@ in PLAY, tap EDIT, turn K4 +1 -> "9.5 ms"
 | SEM | `OSC1` `OSC2` `DTN` `MIX` | `CUT` `RES` `STATE` `VINT` | 15 |
 | DRONE | `SPREAD` `DETUNE` `COUPL` `TOPO` | `CHAR` `DRIFT` `RATE` `TONE` | 17 |
 | ENSEMBLE | `REG` `MORPH` `TONE` `DRIFT` | `ENS` `RATE` `TEXT` `MIX` | 18 |
+| NOISE | `MODE` `COLR` `FREQ` `RES` | `TRK` `DENS` `DRFT` `DIRT` | 19 |
 
 HADES is in chapter 16.
 
@@ -188,7 +189,7 @@ in BUILD, tap EDIT, turn SELECT +5, wait 2000, turn K1 +5 -> "4 %"
 
 <!-- manual:task "choose engine" "change engine" "load preset" "favourite" "init sound" "reset sound" -->
 
-<!-- manual:covers edit-set c5833eb883d3 -->
+<!-- manual:covers edit-set 3634540d0058 -->
 
 **For:** picking the track's engine and sound, marking favourites, or starting from a blank sound. Hold [EDIT] in BUILD.
 
@@ -198,13 +199,13 @@ in BUILD, tap EDIT, turn SELECT +5, wait 2000, turn K1 +5 -> "4 %"
 | K2 | `No.` | The sound of that engine: `5 /12` is the fifth of twelve. |
 | K3 | `FAV` | `ON` marks the sound as a favourite. |
 
-**Keys:** F3 ANALOG, G3 PHYS, A3 SEM, B3 HADES, C4 DRONE, D4 ENSEMB; E4 `INIT` asks `INITIALIZE SOUND?`, F4 `CLEAN` asks
+**Keys:** F3 ANALOG, G3 PHYS, A3 SEM, B3 HADES, C4 DRONE, D4 ENSEMB, E4 NOISE; F4 `INIT` asks `INITIALIZE SOUND?`, G4 `CLEAN` asks
 `CLEAN INIT SOUND?` (no FX, no modulation): OCT+ yes, OCT- no. **OCT-** undoes (`UNDO/REDO T1`), [EDIT] closes.
 
-Only ANALOG, PHYS, SEM, HADES, DRONE and ENSEMBLE can be chosen; the engine knob comes back to ANALOG after ENSEMB.
+Only ANALOG, PHYS, SEM, HADES, DRONE, ENSEMBLE and NOISE can be chosen; the engine knob comes back to ANALOG after NOISE.
 
 <!-- maintainer: the X-*, LANES, SLICES, OPERATOR, OP* pages belong to engines this firmware does not offer
-     (engines.c eng_ok): tools/manual.py NOT_SHOWN; the last example below fails once a seventh engine can be chosen. -->
+     (engines.c eng_ok): tools/manual.py NOT_SHOWN; the last example below fails once an eighth engine can be chosen. -->
 
 <!-- manual:example
 in BUILD, hold EDIT -> header "EDIT SET" and "ENG" and "No." and "FAV" and "ANALOG" and "5 /12" and "ACID"
@@ -214,10 +215,12 @@ in BUILD, hold EDIT, turn K2 +1 -> "6 /12" and "SINE KEY"
 in BUILD, hold EDIT, turn K3 +1 -> "ON"
 in BUILD, hold EDIT, G3 -> "ENGINE PHYS"
 in BUILD, hold EDIT, C4 -> "ENGINE DRONE"
-in BUILD, hold EDIT, E4 -> "INITIALIZE SOUND?"
-in BUILD, hold EDIT, F4 -> "CLEAN INIT SOUND?" and "NO FX, NO MOD"
+in BUILD, hold EDIT, E4 -> "ENGINE NOISE"
+in BUILD, hold EDIT, turn K1 +6 -> "ENGINE NOISE"
+in BUILD, hold EDIT, F4 -> "INITIALIZE SOUND?"
+in BUILD, hold EDIT, G4 -> "CLEAN INIT SOUND?" and "NO FX, NO MOD"
 in BUILD, hold EDIT, turn K2 +1, tap OCT- -> "UNDO/REDO T1"
-in BUILD, tap SAVE, turn SELECT +2, turn K2 +6, wait 2000, tap EDIT, wait 1500 -> "WAVE" and "DTN" and header "ANALOG"
+in BUILD, tap SAVE, turn SELECT +2, turn K2 +7, wait 2000, tap EDIT, wait 1500 -> "WAVE" and "DTN" and header "ANALOG"
 -->
 
 <!-- manual:screens -->

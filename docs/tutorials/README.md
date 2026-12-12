@@ -10,7 +10,7 @@
 
 **Every page and every knob, one chapter per button, with search, an A to Z index and a PLAY ALL / PLAY LEAN / BUILD filter: [open the manual](https://bonszaimusic.github.io/caravel/manual/)** ([source on GitHub](../manual/README.md)). The archived tutorials below walk through single topics.
 
-> **Caravel Academy (1.x archive).** Interactive lessons with the real firmware in your browser. They were written for the 1.x screens and live in the 1.x archive of the website, not in the 2.x emulator. **[Stage 1 · Strings before anything else](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-1)** ([video](https://youtube.com/shorts/4a8ya1iPiTQ)) and **[Stage 2 · Lay CELL AIR underneath](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-2)** ([video](https://www.youtube.com/shorts/QukahShkb2M)) are open, and so are **[Stage 3 · Give the sound a slow envelope](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-3)** and **[Stage 4 · Add a little slow motion](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-4)** ([one video for both](https://youtube.com/shorts/H4Z5J3FivAs)), and **[Stage 5 · Build a sparse motif](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-5)** ([video](https://youtube.com/shorts/ysNY5vNIwR0)) — more stages follow together with the YouTube series.
+> **Caravel 1.x Academy (old controls); a 2.x Academy follows.** Interactive lessons with the real firmware in your browser, written for the 1.x screens: they stay frozen in the 1.x archive of the website, and the 2.x emulator does not offer them. The videos show 1.x too. **[Stage 1 · Strings before anything else](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-1)** ([video](https://youtube.com/shorts/4a8ya1iPiTQ)) and **[Stage 2 · Lay CELL AIR underneath](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-2)** ([video](https://www.youtube.com/shorts/QukahShkb2M)) are open, and so are **[Stage 3 · Give the sound a slow envelope](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-3)** and **[Stage 4 · Add a little slow motion](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-4)** ([one video for both](https://youtube.com/shorts/H4Z5J3FivAs)), and **[Stage 5 · Build a sparse motif](https://bonszaimusic.github.io/caravel/v1/emulator/#stage-5)** ([video](https://youtube.com/shorts/ysNY5vNIwR0)) — more stages follow together with the YouTube series.
 
 **Caravel 2.1.** These Markdown lessons describe 2.1 and its screenshots come from the 2.1 firmware; the [tutorials on the website](https://bonszaimusic.github.io/caravel/tutorials/) show the 2.1 screens. The [Classic 0.13.0 tutorials](https://bonszaimusic.github.io/caravel/classic/tutorials/) remain unchanged. Firmware screenshots use the actual renderer; clearly labelled concept diagrams and FM-1 figures are illustrations. Sound examples are native DSP renders, not device recordings: [listen](https://bonszaimusic.github.io/caravel/sounds/).
 
@@ -25,7 +25,7 @@ New to the FM-1 or to Caravel? Begin here.
 
 ### Engines
 
-Six engines: ANALOG, PHYS, SEM, HADES, DRONE and ENSEMBLE.
+Seven engines: ANALOG, PHYS, SEM, HADES, DRONE, ENSEMBLE and NOISE.
 
 | | | |
 | --- | --- | --- |

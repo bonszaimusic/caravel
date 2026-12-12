@@ -8,7 +8,7 @@
 The manual replaced the single-topic guides (owner decision 2026-12-10). web/v2_docs.py still publishes the guide sources,
 but renders each page listed here with a target as a static redirect (meta refresh, canonical link and a visible link, so old
 links from videos, the README and forums keep working) and each page without a target as the old guide under an
-"Outdated, see the manual" banner. The check fails when a page of the table is missing, a redirect points elsewhere, or a
+"Outdated, see the manual" banner, except the pages in CURRENT (the release notes), which stay without it. The check fails when a page of the table is missing, a redirect points elsewhere, or a
 target page, anchor or section number does not exist in the built manual.
 """
 import html
@@ -37,7 +37,7 @@ REDIRECTS = {
     "tutorials/elastic-linked-springs/index.html": ("lfo/#74-elastic-and-springs-knobs-that-spring-back", "7.4"),
     "tutorials/elastic-ambient-recipes/index.html": None,
     "tutorials/filter-fx/index.html": ("fx/", "4"),
-    "tutorials/midi-sync/index.html": ("connectivity/", "19"),
+    "tutorials/midi-sync/index.html": ("connectivity/", "20"),
     "tutorials/help/index.html": None,
     "tutorials/home-and-stasis/index.html": ("fx/#43-stasis-region-texture-and-setup", "4.3"),
     "tutorials/random-morph-journey/index.html": ("lfo/#72-random-a-random-change-and-back", "7.2"),
@@ -46,6 +46,8 @@ REDIRECTS = {
     "tutorials/engines/index.html": ("edit/#85-edit-set-engine-and-sound", "8.5"),
     "tutorials/engine-tips/index.html": None,
 }
+# Pages that stay and are current, so they carry no "Outdated" banner: the release notes are rewritten for every release.
+CURRENT = frozenset({"tutorials/release-notes/index.html"})
 MARK = 'name="caravel-guide-redirect"'
 BANNER_ID = "outdated-guide"
 
@@ -88,7 +90,10 @@ def check(site):
             continue
         text = path.read_text(encoding="utf-8")
         if entry is None:
-            if f'id="{BANNER_ID}"' not in text or MARK in text:
+            if page in CURRENT:
+                if f'id="{BANNER_ID}"' in text or MARK in text:
+                    bad.append(f"{page}: is current, but carries the outdated banner or a redirect")
+            elif f'id="{BANNER_ID}"' not in text or MARK in text:
                 bad.append(f"{page}: stays, but has no outdated banner")
             continue
         href = target(page)

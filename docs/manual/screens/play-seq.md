@@ -19,10 +19,14 @@ Reached with: `in PLAY, tap SEQ` (from power-on).
 
 Image *loop*: `in PLAY, tap SEQ`
 
+![play-seq, vary](../img/play-seq-vary.png)
+
+Image *vary*: `in PLAY, tap SEQ, turn SELECT +1`
+
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
 | Header | ANALOG · icon · PLAY · 120 · ACID |
-| Body | LOOP · EMPTY |
+| Body | LOOP · 1/2 · EMPTY |
 | Body | SEQ · PAUS · UNDO · CLR |
 | Body | D · E · F · G |
 | Body | PRESS PLAY |

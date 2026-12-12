@@ -190,12 +190,12 @@ int main(void) {
     bad=wire;bad.raw[ko+22u]=0xa1u;rehash(&bad);assert(!proj_import(&q,bad.raw,sizeof bad)); /* shape BUS invalid */
     bad=wire;bad.raw[ko+21u]=0;rehash(&bad);assert(!proj_import(&q,bad.raw,sizeof bad)); /* legacy reserved dirty */
     proj_harmony=h;
-    for(uint32_t e=0;e<6;e++) {
+    for(uint32_t e=0;e<NENG_SHOWN;e++) {
         p.t[0].engine=eng_unstore(e);assert(proj_pack(&wire,&p));
         assert(wire.raw[68+P_COUNT]==e);assert(proj_import(&q,wire.raw,sizeof wire));
         assert(q.t[0].engine==p.t[0].engine);
     }
-    bad=wire;bad.raw[68+P_COUNT]=6;rehash(&bad);assert(!proj_import(&q,bad.raw,sizeof bad));
+    bad=wire;bad.raw[68+P_COUNT]=NENG_SHOWN;rehash(&bad);assert(!proj_import(&q,bad.raw,sizeof bad));
     bad=wire;bad.raw[69+P_COUNT]=255;rehash(&bad);assert(!proj_import(&q,bad.raw,sizeof bad));
     for(uint32_t m=0x46554e31u;m<PROJ_MAGIC_WIRE;m++) {
         bad=wire;memcpy(bad.raw,&m,4);rehash(&bad);assert(!proj_import(&q,bad.raw,sizeof bad));
@@ -205,5 +205,5 @@ int main(void) {
     uint32_t off=68+NTRK*(P_COUNT+2+NSTEP*PROJ_STEP_SIZE);
     bad=wire;bad.raw[off]=12;rehash(&bad);assert(!proj_import(&q,bad.raw,sizeof bad));
     assert(!memcmp(&h,&proj_harmony,sizeof h));
-    printf("FORMAT 2 project: six engines, step/LFO2/Harmony round-trip, old/corrupt inputs rejected (%zu bytes)\n",sizeof wire);
+    printf("FORMAT 2 project: seven engines, step/LFO2/Harmony round-trip, old/corrupt inputs rejected (%zu bytes)\n",sizeof wire);
 }

@@ -31,6 +31,20 @@ static hp_et_t hp_el_row_time_track[NTRK][HP_ER_MAX];
 static hp_elastic_cfg_t hp_el_cfg_track[NTRK];
 static hp_et_cfg_t hp_el_times_track[NTRK];
 static uint8_t hp_el_scope_track[NTRK]; /* 0=CELL, 1=ROW */
+/* SYNC (SPRINGS K4): where RETURN starts, 0 FREE (at the end of PULL), 1..4 on the next 1/8, 1/4, 1/2, bar of the
+ * playing transport (the spring holds at its goal till then). Track-wide; the project keeps it (FORMAT 2 set). */
+#define HP_EL_SYNC_COUNT 5u
+static uint8_t hp_el_sync_track[NTRK];
+static __attribute__((unused)) const char *hp_el_sync_label(uint32_t v)
+{
+    static const char *const l[HP_EL_SYNC_COUNT]={"FREE","1/8","1/4","1/2","1"};
+    return l[v<HP_EL_SYNC_COUNT?v:0u];
+}
+/* the grid in 1/16 steps Q8: 1/8 = 2 steps .. a bar = 16 */
+static __attribute__((unused)) uint32_t hp_el_sync_div_q8(uint32_t v) { return v&&v<HP_EL_SYNC_COUNT?512u<<(v-1u):0u; }
+#ifndef HP_EL_GRID_NOW
+#define HP_EL_GRID_NOW(q) seq_grid_now(q)
+#endif
 /* Page is UI-only; live COUPLE strength ramps on the control thread.
  * Never add per-spring linkage state or DSP-side coupling matrices. */
 static uint8_t hp_el_setup_page;
@@ -242,7 +256,7 @@ static void hp_elastic_p1_init(void)
     for(uint32_t t=0;t<NTRK;t++){
         hp_el_cfg_track[t]=HP_ELASTIC_DEFAULT;
         hp_el_times_track[t]=HP_ET_DEFAULT;
-        hp_el_scope_track[t]=0u;
+        hp_el_scope_track[t]=0u;hp_el_sync_track[t]=0u;
         hp_el_couple_live[t]=0u;hp_el_couple_clock[t]=fm1_ms;
     }
 #endif
@@ -545,7 +559,8 @@ static void hp_elastic_p12_detail(char *buf,uint32_t n)
         const param_desc_t*d=track_desc(&trk[hp_er.track],hp_er.id[k]);
         const char *phase=hp_elastic_p12_motion_owns(hp_er.track,hp_er.id[k])?
             "MOTION":hp_el_row_held?"HOLD":
-            hp_el_row_time[k].phase==1u?"PULL":hp_el_row_time[k].phase==2u?"BACK":"REST";
+            hp_el_row_time[k].phase==1u?"PULL":hp_el_row_time[k].phase==2u?"BACK":
+            hp_el_row_time[k].phase==3u?"WAIT":"REST";
         perf_format(buf,n,"K%u %s %+d %s",k+1u,d?d->label:"PAR",
              hp_elastic_value(e)-e->anchor,phase);
     }else if(hp_el_pick){
@@ -555,7 +570,8 @@ static void hp_elastic_p12_detail(char *buf,uint32_t n)
         const char *phase=hp_elastic_p12_motion_owns(hp_el1.track,hp_el1.id)?
             "MOTION":hp_el1.spring.paused?"HOLD":
             hp_el_cell_time.phase==1u?"PULL":
-            hp_el_cell_time.phase==2u?"BACK":"REST";
+            hp_el_cell_time.phase==2u?"BACK":
+            hp_el_cell_time.phase==3u?"WAIT":"REST";
         perf_format(buf,n,"K%u %s %+d %s",hp_el1.slot+1u,d?d->label:"PAR",
             hp_elastic_value(&hp_el1.spring)-hp_el1.spring.anchor,phase);
     }
@@ -721,6 +737,9 @@ static uint32_t hp_elastic_p1_poll_track(uint32_t t,uint32_t now)
     const hp_elastic_cfg_t cfg=hp_el_cfg_track[t];
     const hp_et_cfg_t times=hp_el_times_track[t];
     int coupled_changed=hp_elastic_p13_coupling_poll(t,now);
+    uint32_t gpos=0u,gdiv=0u;   /* the transport's position (BOUNCE, SYNC) and the SYNC grid, while it plays */
+    const uint32_t *gp=HP_EL_GRID_NOW(&gpos)?&gpos:0;
+    if(gp)gdiv=hp_el_sync_div_q8(hp_el_sync_track[t]);
     if(hp_el_scope_track[t] && er->track<NTRK){
         if(trk[er->track].engine!=er->engine ||
            trk[er->track].eng_req!=er->engine){
@@ -740,8 +759,8 @@ static uint32_t hp_elastic_p1_poll_track(uint32_t t,uint32_t now)
             int32_t travel=hp_elastic_limit(&er->spring[k],HP_SCFG(t,k))*256;
             int32_t shift=hp_evis_shift(hp_elastic_p13_row_x(t,k),travel);
             uint8_t phase=hp_el_row_time_track[t][k].phase;
-            hp_et_poll_bpm(&er->spring[k],&hp_el_row_time_track[t][k],now,
-                           HP_STIMES(t,k),HP_SCFG(t,k),(uint32_t)song.g[G_BPM]);
+            hp_et_poll_tr(&er->spring[k],&hp_el_row_time_track[t][k],now,
+                          HP_STIMES(t,k),HP_SCFG(t,k),(uint32_t)song.g[G_BPM],gp,gdiv);
             /* The 3px spring can move before the rounded parameter does.
              * Refresh the display at the existing capped 80ms cadence. */
             if(before!=hp_elastic_p13_row_value(t,k) ||
@@ -770,8 +789,8 @@ static uint32_t hp_elastic_p1_poll_track(uint32_t t,uint32_t now)
     int32_t travel=hp_elastic_limit(&st->spring,cfg)*256;
     int32_t shift=hp_evis_shift(st->spring.x,travel);
     uint8_t moving=st->spring.active,phase=hp_el_cell_time_track[t].phase;
-    hp_et_poll_bpm(&st->spring,&hp_el_cell_time_track[t],now,
-                   times,cfg,(uint32_t)song.g[G_BPM]);
+    hp_et_poll_tr(&st->spring,&hp_el_cell_time_track[t],now,
+                  times,cfg,(uint32_t)song.g[G_BPM],gp,gdiv);
     hp_elastic_p1_publish_track(t);
     return (before!=hp_elastic_value(&st->spring)||
             shift!=hp_evis_shift(st->spring.x,travel) ||

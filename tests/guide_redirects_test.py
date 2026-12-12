@@ -31,7 +31,8 @@ class RedirectTests(unittest.TestCase):
             path = self.site / page
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(G.redirect_page(page, "Old guide", "") if entry else
-                            f"<body><nav>x</nav>{G.banner(page)}<main>old text</main></body>", encoding="utf-8")
+                            f"<body><nav>x</nav>{'' if page in G.CURRENT else G.banner(page)}<main>old text</main></body>",
+                            encoding="utf-8")
 
     def test_the_table_matches_the_built_manual(self):
         self.write_guides()
@@ -73,6 +74,14 @@ class RedirectTests(unittest.TestCase):
         self.assertIn("help/index.html: stays, but has no outdated banner", bad)
         self.assertIn("harmony-live/index.html: does not redirect to ../../manual/sel/", bad)
         self.assertIn("engines/index.html: missing", bad)
+
+    def test_the_release_notes_stay_current_without_the_banner(self):
+        self.assertIn("tutorials/release-notes/index.html", G.CURRENT)
+        self.write_guides()
+        page = self.site / "tutorials/release-notes/index.html"
+        page.write_text(f"<body>{G.banner(str(page.relative_to(self.site)))}<main>notes</main></body>", encoding="utf-8")
+        self.assertIn("release-notes/index.html: is current, but carries the outdated banner or a redirect",
+                      "\n".join(G.check(self.site)))
 
 
 if __name__ == "__main__":

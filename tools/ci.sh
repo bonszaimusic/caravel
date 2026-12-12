@@ -33,17 +33,18 @@ export PYTHON
 
 if [ -f .git ]; then
     # Worktree: mirror it into a self-contained scratch clone (no alternates: the container cannot see host paths).
+    # No --local: git then hardlinks where it can and copies across filesystems (e.g. separate sandbox mounts).
     wt=$PWD; clone=$wt/build/ci-clone; head=$(git rev-parse HEAD)
     mkdir -p build
     if [ ! -d "$clone/.git" ]; then
-        git clone -q --local --no-checkout "$(git rev-parse --git-common-dir)" "$clone" || die "cannot create build/ci-clone"
+        git clone -q --no-checkout "$(git rev-parse --git-common-dir)" "$clone" || die "cannot create build/ci-clone"
     fi
     git -C "$clone" cat-file -e "$head^{commit}" 2>/dev/null \
         || git -C "$clone" fetch -q "$(git rev-parse --git-common-dir)" "$head" 2>/dev/null \
         || git -C "$clone" fetch -q "$(git rev-parse --git-common-dir)" '+refs/heads/*:refs/remotes/src/*' \
         || die "cannot copy commit $head into build/ci-clone"
     git -C "$clone" checkout -q -f --detach "$head" && git -C "$clone" clean -fdq || die "cannot check out $head in build/ci-clone"
-    git ls-files -co --exclude-standard -z | tar -c --null -T - --exclude .git -f - 2>/dev/null | tar -x -C "$clone"
+    git ls-files -co --exclude-standard -z | tar -c --exclude .git --null -T - -f - 2>/dev/null | tar -x -C "$clone"
     git ls-files -d -z | (cd "$clone" && xargs -0 rm -f 2>/dev/null)
     (cd "$clone" && tools/ci.sh "$@")
     rc=$?

@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 bonszaimusic */
 /* PLAY's LOOP page (SEQ): the capture large over the sound's engine picture. K1 PLAY (how much of it plays), K2 QUANT,
- * K3 FROM (where that part starts), K4 ROTATE; without a loop K1 is the LENGTH of the next take. SEQ held lays the four
+ * K3 FROM (where that part starts), K4 ROTATE; without a loop K1 is the LENGTH of the next take. SELECT turns to page 2,
+ * VARY (ui_loop_vary.h: K1 EUCLID K2 VARY K3 SHIFT K4 FORM), the same band and keys. SEQ held lays the four
  * actions (D pause / run, E undo, G clear; F free), whose row is always on the page: holding SEQ alone changes nothing. REC held shows the page too.
  * Nothing here writes: it reads the capture engine's snapshot and its event lists, as the small note band does.
  * Three canvases, each with its own signature: head and title, the band, the knobs and the strip. */
@@ -69,7 +70,9 @@ static void uxl_lp_top(const uxl_lp_t *l)
     uxl_y0 = 0;
     uxl_paint_head();
     uxl_lp_info(l, info, sizeof info);
-    cv_text(10, 31, &AF_M, "LOOP", T_ACCENT);
+    cv_text(10, 31, &AF_M, uxl.loop_pg && !uxl.cap_view ? "VARY" : "LOOP", T_ACCENT);
+    if (uxl.loop && !uxl.cap_view)                       /* the page: SELECT turns to the other */
+        cv_text(14 + text_w(&AF_M, "VARY"), 35, &AF_S, uxl.loop_pg ? "2/2" : "1/2", T_MID);
     cv_text(230 - text_w(&AF_M, info), 31, &AF_M, info, T_TEXT);
     cv_blit(0, 0);
 }
@@ -286,6 +289,14 @@ static void uxl_lp_knobs(const uxl_lp_t *l)
 {
     char b[12];
     uint32_t w;
+    if (uxl.loop_pg && !uxl.cap_view) {                  /* page 2: VARY */
+        static const char *const N[4] = {"EUCLID", "VARY", "SHIFT", "FORM"};
+        for (w = 0; w < 4u; w++) {
+            vy_value(w, b, sizeof b);
+            uxl_lp_knob(w, N[w], b, !l->loop && w);
+        }
+        return;
+    }
     if (!l->loop) {
         uxl_lp_bars(b, l->take_u, sizeof b);
         uxl_lp_knob(0, "LENGTH", b, 0);
@@ -317,7 +328,7 @@ static void uxl_lp_knobs(const uxl_lp_t *l)
 }
 static void uxl_lp_low(const uxl_lp_t *l, int fresh)
 {
-    const char *hint = l->loop ? fresh ? "REC = ADD" : "" : l->live ? "REC = CAPTURE" : "";
+    const char *hint = l->loop ? fresh ? "REC = ADD" : "" : l->live ? "REC = CAPTURE" : uxl.loop_pg ? "K1 = NEW LOOP" : "";
     char chip[10];
     cv_begin(240, 240 - UXL_LP_LOW, T_BG);
     cv_bg = T_BG;
@@ -355,7 +366,8 @@ static void uxl_lp_draw(void)
     fresh = uxl_lp_any_fresh(&l);
     pressed = l.card ? fm1_in.notes & uxl_vk_mask() : 0u;
     state = (uint32_t)l.v.st + l.v.full * 5u + l.v.bars * 11u + l.v.wl * 401u + l.v.fr * 4001u + l.v.rot * 50021u +
-            l.loop * 7u + l.live * 13u + (uint32_t)song.playing * 17u + (uint32_t)l.card * 19u + l.i * 23u;
+            l.loop * 7u + l.live * 13u + (uint32_t)song.playing * 17u + (uint32_t)l.card * 19u + l.i * 23u +
+            (uint32_t)uxl.loop_pg * 29u + (uint32_t)uxl.cap_view * 37u;
     sound_name(TSEL, pn);
     s[0] = state * 31u + str_hash(11u, pn) + TSEL->eng_req * 17u + song.sel * 131u + (uint32_t)song.g[G_BPM] * 101u +
            (uint32_t)song.rec * 5u + (uint32_t)perf_held + (uint32_t)perf_latched * 3u + (uint32_t)perf_kill +
@@ -367,7 +379,7 @@ static void uxl_lp_draw(void)
     s[1] = state * 31u + moving * 131u + l.v.ln * 7u + l.v.quant * 11u + l.v.wla * 13u + l.v.fra * 37u + l.v.rota * 41u +
            l.take_u + TSEL->eng_req * 17u + pressed * 3u + gen * 1009u + (l.card ? 0u : uxl_pcp_blink()) * 77771u;
     s[2] = state * 31u + l.take_u + l.v.requested * 7u + (uint32_t)fresh * 3u + pls_active(&play_sets) * 53u +
-           (ui.msg_t ? str_hash(7u, ui.msg) : 0u);
+           (ui.msg_t ? str_hash(7u, ui.msg) : 0u) + vy_sig() * 59u;
     if (ui.force || s[0] != uxl_lp_sig[0]) { uxl_lp_sig[0] = s[0]; uxl_lp_top(&l); }
     if (ui.force || s[1] != uxl_lp_sig[1]) { uxl_lp_sig[1] = s[1]; uxl_lp_band(&l, pressed); }
     if (ui.force || s[2] != uxl_lp_sig[2]) { uxl_lp_sig[2] = s[2]; uxl_lp_low(&l, fresh); }

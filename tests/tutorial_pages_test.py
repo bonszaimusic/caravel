@@ -180,7 +180,7 @@ class TutorialPagesTest(unittest.TestCase):
         self.assertNotIn("[Tutorials](docs/tutorials/README.md)", top)
         self.assertIn("> **Archive: the [Caravel manual](https://bonszaimusic.github.io/caravel/manual/) replaces these guides.**",
                       "\n".join(overview.splitlines()[:6]))
-        self.assertIn("releases/tag/v2.1.1", top)
+        self.assertIn("releases/tag/v2.2.0", top)
         self.assertIn("/caravel/emulator/", top)
         self.assertIn("/caravel/webapp/installer/", top)
         self.assertNotIn("/caravel/v1/webapp/", top)

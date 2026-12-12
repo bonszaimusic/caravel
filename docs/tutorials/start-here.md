@@ -21,7 +21,7 @@ The header names the selected sound (engine, then preset) and shows the four tra
 
 ## 3. Build a sound
 
-Hold HOME for one second to enter BUILD. Tap EDIT to browse the engine controls; hold EDIT to choose an engine and sound. The six engines are ANALOG, PHYS, SEM, HADES, DRONE and ENSEMBLE. ENV shapes the envelope; FX opens sends and effects. A short HOME tap returns to the track overview.
+Hold HOME for one second to enter BUILD. Tap EDIT to browse the engine controls; hold EDIT to choose an engine and sound. The seven engines are ANALOG, PHYS, SEM, HADES, DRONE, ENSEMBLE and NOISE. ENV shapes the envelope; FX opens sends and effects. A short HOME tap returns to the track overview.
 
 ![BUILD overview](img/one-build.png)
 

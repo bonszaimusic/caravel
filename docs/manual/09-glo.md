@@ -33,10 +33,16 @@ The MIX area of PLAY, the mix and tempo pages of BUILD and GLOBAL SET: mute, sol
 | --- | --- | --- |
 | K1 to K4 | `T1` to `T4` | The level of track 1 to 4, in dB (`-3.5 dB`). |
 
+Hold [LFO] while you turn and the change lasts only as long as [LFO] is held: when you let go, every knob turned meanwhile
+goes back (`BACK`). That way you can drop one or more tracks out for a moment, or push one. The same holds on the TEMPO
+page. [LFO] held shows no pads on GLO: D5 to G5 go on playing notes, and letting go of [LFO] opens no other page.
+
 <!-- manual:example
 in PLAY, tap GLO -> "MIX" and "T1" and "T4" and "LEVEL" and "TEMPO"
 in PLAY, tap GLO, turn K1 +1 -> "-3.5 dB"
 in PLAY, tap GLO, turn K4 -1 -> "-4.5 dB"
+in PLAY, tap GLO, hold LFO, turn K1 -1 -> "-4.5 dB"
+in PLAY, tap GLO, hold LFO, turn K1 -1, turn K2 -1, let go -> "BACK" and "MIX"
 -->
 
 <!-- manual:task "tempo" "BPM" "swing" "shuffle" -->
@@ -166,7 +172,7 @@ RESTART | The footer: [PLAY] restarts, [OCT+] resets to the bar.
 | F#3 G#3 A#3 C#4 | `MUTE 1` to `MUTE 4` | Mutes the track; press again to unmute. The pad lights, and the track's name is struck through. |
 | F3 G3 A3 B3 | `SOLO 1` to `SOLO 4` | Only that track plays, while you hold the key. |
 | C4 | `ALL` | Unmutes all tracks. |
-| D4 | `LEARN` | MIDI LEARN on and off (`MIDI LEARN ON`). See chapter [19 Connectivity](19-connectivity.md). |
+| D4 | `LEARN` | MIDI LEARN on and off (`MIDI LEARN ON`). See chapter [20 Connectivity](20-connectivity.md). |
 | E4 | `FILL` | While held, steps set to play only in a fill play (and steps set to skip in a fill do not). |
 | F4 | `TAP` | Tap it in time, four times or more: the tempo follows. With an external clock the pad says `SYNC`. |
 | KNOB 1 to 4 | `T1` to `T4` | The level of each track. |

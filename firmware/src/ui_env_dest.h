@@ -25,6 +25,8 @@ static unsigned uxl_envdest_support(const track_t *t, unsigned dest)
         return UXL_EDS_COND;                             /* pulse branch / rough component only */
     if (e == ENGI_DRONE)
         return UXL_EDS_ACTIVE;                           /* COUPLE */
+    if (e == ENGI_NOISE)
+        return UXL_EDS_ACTIVE;                           /* COLR (eng_noise_cv.c: SHP moves COLR, in every MODE) */
     switch (t->p[P_E0]) {                                /* ANALOG (and the retired ids that alias it): by wave */
     case 4: case 5: return UXL_EDS_ACTIVE;               /* PWM width, SYNC sweep */
     case 3: case 6: return UXL_EDS_NONE;                 /* SIN clamps the morph, SUB ignores the shape */
@@ -53,9 +55,10 @@ static int uxl_sound_noeffect_id(const track_t *t, unsigned id)
 {
     /* VOICE pages (every engine; voice.c voice_alloc, mono_play, mono stack): the amount is changed from its default, and the
      * setting leaves it nothing to act on. ALLOC picks a free voice for a POLY note without a glide (voice_alloc; with a glide the nearest voice is taken whatever ALLOC says), which
-     * only sounds with an engine that carries state from one note to the next (engine_t.keep): PHYS and DRONE carry none; DETUNE spreads the UNISON voices only, DRONE has one
+     * only sounds with an engine that carries state from one note to the next (engine_t.keep): PHYS and DRONE carry none, NOISE starts every note
+     * afresh (noise_note_on seeds the voice from the note; its keep is for a retrigger of a sounding voice); DETUNE spreads the UNISON voices only, DRONE has one
      * voice; GLIDE MODE needs a glide; PRIORITY chooses among the held notes of a MONO, LEGATO or UNISON line (POLY plays them all). */
-    if (id == P_ALLOC) return t->p[id] != 0 && (t->p[P_VOICE] != V_POLY || t->p[P_GLIDE] != 0 || !ENGINES[eng_idx(t->eng_req)]->keep);
+    if (id == P_ALLOC) return t->p[id] != 0 && (t->p[P_VOICE] != V_POLY || t->p[P_GLIDE] != 0 || !ENGINES[eng_idx(t->eng_req)]->keep || t->eng_req == ENGI_NOISE);
     if (id == P_DETUNE) return t->p[id] != 40 && (t->p[P_VOICE] != V_UNISON || t->eng_req == ENGI_DRONE);
     if (id == P_GLMODE) return t->p[id] != 0 && t->p[P_GLIDE] == 0;
     if (id == P_PRIO) return t->p[id] != 0 && t->p[P_VOICE] == V_POLY;

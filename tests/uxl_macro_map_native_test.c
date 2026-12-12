@@ -228,7 +228,7 @@ static unsigned expect_support(uint32_t eng, uint32_t wave, uint32_t w1, unsigne
     case ENGI_PHYS: return UXL_EDS_NONE;
     case ENGI_SEM: return wave == 3 || w1 == 3 ? UXL_EDS_ACTIVE : UXL_EDS_NONE;
     case ENGI_HADES: case ENGI_ENSEMBLE: return UXL_EDS_COND;
-    case ENGI_DRONE: return UXL_EDS_ACTIVE;
+    case ENGI_DRONE: case ENGI_NOISE: return UXL_EDS_ACTIVE;          /* COUPLE, COLR */
     default: return wave == 4 || wave == 5 ? UXL_EDS_ACTIVE : wave == 3 || wave == 6 ? UXL_EDS_NONE : UXL_EDS_COND;
     }
 }

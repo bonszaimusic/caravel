@@ -28,7 +28,8 @@ Image *open*: `in BUILD, hold EDIT`
 | Body | FAV · ACID |
 | Body | OFF |
 | Body | ANALOG · PHYS · SEM · HADES |
-| Body | DRONE · ENSEMB · INIT · CLEAN |
+| Body | DRONE · ENSEMB · NOISE · INIT |
+| Body | CLEAN |
 | Footer | `KEYS` ENGINE · `OCT-` UNDO · `EDIT` DONE |
 
 ### Knobs
@@ -46,15 +47,16 @@ Each key pressed once from the screen above (the factory project, track 1):
 
 | Key | Message | Screen change |
 | --- | --- | --- |
-| G3 | ENGINE PHYS | another screen (25 texts) |
-| A3 | ENGINE SEM | another screen (25 texts) |
-| B3 | ENGINE HADES | another screen (25 texts) |
-| C4 | ENGINE DRONE | another screen (25 texts) |
-| D4 | ENGINE ENSEMB | another screen (25 texts) |
-| E4 |  | another screen (11 texts) |
-| F4 |  | another screen (12 texts) |
+| G3 | ENGINE PHYS | another screen (26 texts) |
+| A3 | ENGINE SEM | another screen (26 texts) |
+| B3 | ENGINE HADES | another screen (26 texts) |
+| C4 | ENGINE DRONE | another screen (26 texts) |
+| D4 | ENGINE ENSEMB | another screen (26 texts) |
+| E4 | ENGINE NOISE | another screen (26 texts) |
+| F4 |  | another screen (11 texts) |
+| G4 |  | another screen (12 texts) |
 
-No message and no change: F3, F#3, G#3, A#3, C#4, D#4, F#4, G4, G#4, A4, A#4, B4, C5, C#5, D5, D#5, E5, F5, F#5, G5.
+No message and no change: F3, F#3, G#3, A#3, C#4, D#4, F#4, G#4, A4, A#4, B4, C5, C#5, D5, D#5, E5, F5, F#5, G5.
 
 ### Buttons
 
@@ -64,5 +66,5 @@ No message and no change: F3, F#3, G#3, A#3, C#4, D#4, F#4, G4, G#4, A4, A#4, B4
 
 ### Messages seen
 
-`ENGINE PHYS`, `ENGINE SEM`, `ENGINE HADES`, `ENGINE DRONE`, `ENGINE ENSEMB`
+`ENGINE PHYS`, `ENGINE SEM`, `ENGINE HADES`, `ENGINE DRONE`, `ENGINE ENSEMB`, `ENGINE NOISE`
 <!-- /manual:generated -->

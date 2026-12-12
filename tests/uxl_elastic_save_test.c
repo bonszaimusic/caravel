@@ -40,6 +40,28 @@ static void turn(unsigned role, int n)
     steps(300);
 }
 static cap_view_t view(void) { cap_view_t v; cap_view(cap_selected(), &v); return v; }
+/* the parameter knob k turns on the page on show, as uxl_knob finds it (the extra pages: as BUILD edits it) */
+static int knob_ref(unsigned k, hp_ref_t *r)
+{
+    uxl_tg_t tg[4];
+    if (uxl_group_now() >= UXL_EXTRA_BASE) {
+        int ok;
+        uxl_extra_enter(uxl_group_now());
+        uxl.play = 0;
+        ok = uxl_inter_ref(k, r);
+        uxl.play = 1;
+        return ok && hp_desc(*r);
+    }
+    uxl_group(uxl.area, uxl_group_now(), tg);
+    *r = uxl_ref(&tg[k]);
+    return hp_desc(*r) != 0;
+}
+static int sprung_knob(unsigned k)              /* knob k of the page on show turns a parameter a spring can take, on track 1 */
+{
+    hp_ref_t r;
+    return knob_ref(k, &r) && r.kind == HP_TRACK && hp_owner(r) == 0u &&
+           hp_elastic_p1_ref_target(hp_track_ref(0, hp_tid(r), 0), 0);
+}
 static void frame(const char *name)
 {
     char p[600];
@@ -315,6 +337,73 @@ int main(void)
         for (unsigned k = 0; k < 2u; k++)
             assert(hp_el_row_time_track[0][k].bounce_snapshot == bounce[k] && hp_el_stimes[0][k].bounce == bounce[k]);
     }
+    {   /* A2 FREE: the springs run on in the background, turns are plain. A turn of a sprung parameter frees it: the value
+         * set wins, the other spring runs on. With SYNC 1/4, BOUNCE and the transport running; the freed spring does not
+         * come back with the project. On an extra page of SOUND (the turn edits as BUILD does: before, the spring stayed). */
+        unsigned id0, id1;
+        int16_t was, now;
+        web_nor_erase();
+        web_boot();
+        web_test_build();
+        steps(2800);
+        uxl.play = 1;
+        song.sel = 0;
+        uxl_hp_sync();
+        hp_elastic_p1_clear();
+        uxl.el_bg = 0;
+        press(B_EDIT);                                    /* PLAY SOUND, the first extra page where K1 and K2 take a spring */
+        for (unsigned g = 0; g < 12u && !(uxl_group_now() >= UXL_EXTRA_BASE && sprung_knob(0) && sprung_knob(1)); g++)
+            turn(EN_SELECT, 1);
+        assert(uxl.area == UXL_SOUND && uxl_group_now() >= UXL_EXTRA_BASE);
+        uxl_el_arm_toggle();
+        uxl_el_setup_turn_ex(1, 101, 0, 0);               /* RETURN: INF */
+        uxl_el_setup_turn_ex(2, 50, 0, 0);                /* RANGE */
+        uxl_el_setup_turn_ex(3, 2, 0, 0);                 /* BOUNCE */
+        uxl_el_setup_turn_ex(3, 2, 1, 0);                 /* SYNC 1/4 */
+        assert(hp_el_sync_track[0] == 2u);
+        assert(!strcmp(uxl_ev_label(ACT_BANK_ELASTIC, 1u), "FREE") && !uxl_ev_lit(ACT_BANK_ELASTIC));
+        turn(EN_K1, 2);
+        turn(EN_K2, 2);
+        assert(hp_er_track[0].valid == 3u);
+        id0 = hp_er_track[0].id[0];
+        id1 = hp_er_track[0].id[1];
+        press(B_PLAY);                                    /* the transport runs: BOUNCE on the beat */
+        assert(song.playing);
+        uxl_el_bg_toggle();
+        assert((uxl.el_bg & 1u) && uxl_ev_lit(ACT_BANK_ELASTIC) == 2u);
+        steps(8000);
+        assert(swings(0, 0) > 0 && swings(0, 1) > 0);
+        was = trk[0].p[id0];
+        turn(EN_K1, -3);
+        now = trk[0].p[id0];
+        assert(now != was);
+        assert(hp_er_track[0].valid == 2u && hp_er_audio[0][0] == 0u && hp_er_track[0].id[1] == id1);
+        for (unsigned i = 0; i < 4000u; i++) {             /* it stays where it was set */
+            web_ms();
+            assert(trk[0].p[id0] == now && !(hp_er_track[0].valid & 1u) && !hp_er_audio[0][0]);
+        }
+        assert(swings(0, 1) > 0);                         /* the other one runs on */
+        assert(hp_el1_track[0].on && (uxl.el_bg & 1u));
+        turn(EN_K1, 1);                                   /* turned again: still plain, no new spring */
+        assert(hp_er_track[0].valid == 2u && trk[0].p[id0] != now);
+        now = trk[0].p[id0];
+        press(B_PLAY);
+        steps(600);
+        assert(!hp_project_save(0, 0));
+        steps(2000);
+        hp_elastic_p1_clear();
+        uxl.el_bg = 0;
+        assert(hp_project_load(0));
+        steps(600);
+        assert(hp_el1_track[0].on && hp_er_track[0].valid == 2u && hp_er_track[0].id[1] == id1 && (uxl.el_bg & 1u));
+        assert(trk[0].p[id0] == now);
+        uxl_el_bg_toggle();                               /* A2 again: turns pull again, a new spring on it */
+        assert(!(uxl.el_bg & 1u) && !uxl_ev_lit(ACT_BANK_ELASTIC));
+        turn(EN_K1, 1);
+        assert(hp_er_track[0].valid == 3u);
+        uxl_el_setup_turn_ex(3, -2, 1, 0);                /* (back to SYNC FREE for what follows) */
+        hp_elastic_p1_clear();
+    }
     {   /* LOAD while playing: the queued launch brings the loop and the springs too */
         snap_t q0;
         uint32_t ln;
@@ -421,6 +510,84 @@ int main(void)
             press(B_PLAY);
             steps(600);
         }
+    }
+    {   /* SYNC (SPRINGS K4): RETURN starts on the transport's grid, FREE while stopped; the project keeps it */
+        char nm[16], val[24];
+        uint32_t sig, waits, starts, worst;
+        uint8_t was;
+        web_nor_erase();
+        web_boot();
+        web_test_build();
+        steps(2800);
+        if (song.playing) press(B_PLAY);
+        uxl.play = 1;
+        song.sel = 0;
+        uxl_hp_sync();
+        hp_elastic_p1_clear();
+        cap_forget();
+        uxl_el_cap_ex(3, nm, val, 1, 1);
+        assert(!strcmp(nm, "SYNC") && !strcmp(val, "FREE") && !hp_el_sync_track[0]);
+        assert(uxl_el_arc_frac(3, 1, 1) == 0);
+        sig = hp_el_persist_sig();
+        uxl_el_setup_turn_ex(3, 2, 1, 1);
+        uxl_el_cap_ex(3, nm, val, 1, 1);
+        assert(!strcmp(val, "1/4") && hp_el_sync_track[0] == 2u && hp_el_persist_sig() != sig);   /* the autosave sees it */
+        uxl_el_setup_turn_ex(3, 9, 1, 1);
+        uxl_el_cap_ex(3, nm, val, 1, 1);
+        assert(!strcmp(val, "1") && uxl_el_arc_frac(3, 1, 1) == 76);
+        uxl_el_setup_turn_ex(3, -2, 1, 1);
+        uxl_el_cap_ex(3, nm, val, 1, 1);
+        assert(!strcmp(val, "1/4") && hp_el_sync_track[1] == 0u);   /* the selected track's own */
+        uxl_el_setup_turn_ex(0, -100, 0, 1);              /* PULL 16 ms: the wait is the grid's */
+        uxl_el_arm_toggle();
+        assert(springs(1u) == 1u);
+        uxl_el_setup_turn_ex(0, -100, 0, 0);
+        /* stopped: as FREE, RETURN right after PULL */
+        steps(3000);
+        assert(uxl_el_turn(hp_track_ref(0, hp_er_track[0].id[0], 0), 2));
+        waits = 0;
+        for (unsigned i = 0; i < 400u; i++) { web_ms(); if (hp_el_row_time_track[0][0].phase == 3u) waits++; }
+        assert(!waits && hp_el_row_time_track[0][0].phase == 2u);
+        /* playing: the spring holds at its goal, then swings from the next quarter note on */
+        press(B_PLAY);
+        assert(song.playing);
+        starts = 0; worst = 0;
+        for (unsigned g = 0; g < 6u; g++) {
+            steps(137u * g + 40u);
+            assert(uxl_el_turn(hp_track_ref(0, hp_er_track[0].id[0], 0), g & 1u ? -2 : 2));
+            waits = 0; was = hp_el_row_time_track[0][0].phase;
+            for (unsigned i = 0; i < 1500u; i++) {
+                web_ms();
+                uint8_t ph = hp_el_row_time_track[0][0].phase;
+                if (ph == 3u) {
+                    waits++;
+                    assert(hp_er_track[0].spring[0].x == hp_el_row_time_track[0][0].goal_q8);
+                }
+                if (was == 3u && ph == 2u) {
+                    uint32_t off = clk_grid_q8 & 1023u;       /* past the quarter note, in 1/16 Q8 */
+                    if (off > worst) worst = off;
+                    starts++;
+                }
+                was = ph;
+            }
+            assert(waits);
+        }
+        assert(starts == 6u && worst < 32u);                 /* each on its quarter note, within a few ms */
+        press(B_PLAY);
+        /* kept with the project, FREE again in a project without it */
+        assert(!hp_project_save(0, 0));
+        steps(2000);
+        uxl_el_setup_turn_ex(3, -9, 1, 1);
+        assert(!hp_el_sync_track[0]);
+        assert(!hp_project_save(1, 0));
+        steps(2000);
+        assert(hp_project_load(0));
+        steps(600);
+        assert(hp_el_sync_track[0] == 2u && !hp_el_sync_track[1]);
+        assert(hp_project_load(1));
+        steps(600);
+        assert(!hp_el_sync_track[0]);
+        printf("SYNC: grid start worst %u/256 of a 1/16\n", (unsigned)worst);
     }
     puts("uxl_elastic_save: OK");
     return 0;

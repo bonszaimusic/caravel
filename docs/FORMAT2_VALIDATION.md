@@ -2,7 +2,7 @@
 # FORMAT 2 validation
 
 FORMAT 2 is the supported 1.0 basis. The production
-build has six engines and a complete HPM2 v6 project. Disabling FORMAT 2 or SLIM
+build has seven engines (six in 1.0, NOISE appended as stored engine 6) and a complete HPM2 v6 project. Disabling FORMAT 2 or SLIM
 is rejected by `firmware/src/core.h:66`. This branch does not rebuild the old
 firmware as a supported build profile.
 

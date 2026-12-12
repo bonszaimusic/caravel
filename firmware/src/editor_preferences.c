@@ -89,8 +89,9 @@ static int ed_ui_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
 {
     uint8_t mapped[4];uint32_t wire_engine=0;
     if(cmd==ED_FAV_GET||cmd==ED_FAV_SET){
-        if(n!=4u||a[0]>6u){ed_b(1);return 1;}
-        wire_engine=a[0];memcpy(mapped,a,4);mapped[0]=(uint8_t)(a[0]==6u?NENGINES:eng_unstore(a[0]));a=mapped;
+        /* the wire's engine: the stored number 0..NENG_SHOWN-1, NENG_SHOWN = the user presets (INFO's engine count, as the editor reads it) */
+        if(n!=4u||a[0]>NENG_SHOWN){ed_b(1);return 1;}
+        wire_engine=a[0];memcpy(mapped,a,4);mapped[0]=(uint8_t)(a[0]==NENG_SHOWN?NENGINES:eng_unstore(a[0]));a=mapped;
     }
 #define ED_FAV_ENGINE wire_engine
     switch (cmd) {

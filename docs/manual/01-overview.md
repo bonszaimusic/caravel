@@ -132,7 +132,7 @@ The printed names on the device are the ones this manual uses. Two differ from w
 
 Caravel has **four tracks**. Each track has:
 
-- an **engine** and one of its **presets**, which make the sound (chapter 8 and chapters 13 to 18);
+- an **engine** and one of its **presets**, which make the sound (chapter 8 and chapters 13 to 19);
 - a **sequence** of steps (chapter 11);
 - its own envelope and modulation (chapters 6 and 7).
 

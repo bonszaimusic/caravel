@@ -151,11 +151,19 @@ static void hp_el_persist_apply(const uint8_t*src)
  }
  hp_el_setup_page=0u;
 }
+/* SYNC (where RETURN starts, 0..4 a track) is kept in the FORMAT 2 set, a nibble a track in set[6..7]: 0 FREE, so a
+ * project that never used it keeps the bytes it had (and an older firmware, which wants them zero, still opens it) */
+static uint32_t hp_el_sync_pack(void)
+{
+ uint32_t w=0;
+ for(uint32_t t=0;t<NTRK;t++)w|=(uint32_t)(hp_el_sync_track[t]&15u)<<(4u*t);
+ return w;
+}
 static uint32_t hp_el_persist_sig(void)
 {
  uint8_t raw[HP_EL_PERSIST_BYTES];
  hp_el_persist_pack(raw,1u);
- return hp_hash(raw,sizeof raw);
+ return hp_hash(raw,sizeof raw)^hp_el_sync_pack()*2654435761u;
 }
 #endif
 static uint32_t hp_ps_word(void)                      /* byte 0 and 1: the settings pad bytes */
@@ -269,7 +277,8 @@ static int hp_meta_valid(const uint8_t*b,uint32_t version)
  if(version!=6u)return 0;
  const uint8_t *set=b+HP_RAW_META-HP_F2_SET_BYTES;
  if(hp_take(set,4)!=0x32544553u||set[4]!=1u||set[5]>15u)return 0;
- for(uint32_t i=6;i<HP_F2_SET_BYTES;i++)if(set[i])return 0;
+ for(uint32_t t=0;t<NTRK;t++)if(((uint32_t)set[6u+t/2u]>>(4u*(t&1u))&15u)>=HP_EL_SYNC_COUNT)return 0;   /* ELASTIC SYNC */
+ for(uint32_t i=8;i<HP_F2_SET_BYTES;i++)if(set[i])return 0;
  for(uint32_t t=0;t<NTRK;t++)if(set[5]&(1u<<t)) {
   uint32_t v=hp_take(b+2*t,2),rows=(v&31u)+1u,n=0;
   if(rows>31u)return 0;
@@ -352,6 +361,7 @@ static uint32_t hp_v2_encode(uint8_t*out,const hp_model_t*m,const hp_pair_store_
  }
  uint8_t *set=raw+HP_RAW_META-HP_F2_SET_BYTES;memset(set,0,HP_F2_SET_BYTES);
  hp_put(set,0x32544553u,4);set[4]=1;set[5]=live?uxl.uset:0;
+ if(live)hp_put(set+6,hp_el_sync_pack(),2);
 #endif
  if(live)for(uint32_t t=0;t<NTRK;t++){uint32_t v=hp_take(raw+2*t,2);hp_put(raw+2*t,(v&1023u)|(uint32_t)trk[t].user<<10,2);}
  perf_irq_restore(irq);

@@ -26,14 +26,14 @@ static uint32_t request(uint8_t cmd,const uint8_t *a,uint32_t n){
 int FORMAT2_EDITOR_MAIN(void){
  web_nor_erase();web_boot();for(uint32_t i=0;i<1200;i++)web_render(44);
  request(ED_INFO,0,0);assert(reply_n);uint32_t off=5;while(reply[off])off++;off++;
- assert(reply[off]==6);off+=5;
- const char *names[]={"ANALOG","PHYS","SEM","HADES","DRONE","ENSEMBLE"};
- for(uint32_t i=0;i<6;i++){assert(!strcmp((const char*)reply+off,names[i]));off+=(uint32_t)strlen(names[i])+1;}
- for(uint32_t e=0;e<6;e++){
+ assert(reply[off]==7);off+=5;
+ const char *names[]={"ANALOG","PHYS","SEM","HADES","DRONE","ENSEMBLE","NOISE"};
+ for(uint32_t i=0;i<7;i++){assert(!strcmp((const char*)reply+off,names[i]));off+=(uint32_t)strlen(names[i])+1;}
+ for(uint32_t e=0;e<7;e++){
   uint8_t a[]={e,0};request(ED_PRESET,a,2);assert(reply_n&&reply[5]==e&&TSEL->eng_req==eng_unstore(e));
   request(ED_NAMES,a,1);assert(reply_n&&reply[5]==e);
  }
- uint32_t before=web_flash_writes_count();uint8_t bad[]={6,0};request(ED_PRESET,bad,2);assert(!reply_n);
+ uint32_t before=web_flash_writes_count();uint8_t bad[]={7,0};request(ED_PRESET,bad,2);assert(!reply_n);
  request(ED_SMP_ERASE,bad,1);assert(!reply_n&&web_flash_writes_count()==before);
  uint8_t st[]={0,1,60,0,0,0,ST_NOTE,0,80,90,3,6,0};
  request(ED_STEP_SET,st,sizeof st);assert(reply_n&&reply_n==19u&&TSEL->step[0].note[0]==60&&step_ratchet(&TSEL->step[0])==3);
@@ -61,5 +61,5 @@ int FORMAT2_EDITOR_MAIN(void){
  assert(web_flash_writes_count()==before);
  if(getenv("FORMAT2_LAYOUT"))printf("LAYOUT {\"native\":%u,\"motion\":%zu,\"motionOffset\":%u,\"lfo2Offset\":%u,\"lfo2Bytes\":%u,\"midiOffset\":%u,\"nameOffset\":%u,\"container\":%zu,\"metaOffset\":%zu,\"metaRaw\":%zu,\"snapOffset\":%zu,\"snapBytes\":%zu,\"elasticOffset\":%zu,\"setOffset\":%zu,\"settings\":%zu,\"learnOffset\":%zu,\"panelBytes\":%zu,\"bankBytes\":%zu}\n",
  (unsigned)PROJ_STORE_SIZE,sizeof(motion_store_t),(unsigned)(68+NTRK*(P_COUNT+2+NSTEP*7)+24),(unsigned)PROJ_LFO2_OFF,(unsigned)PROJ_LFO2_SIZE,(unsigned)PROJ_MIDI_OFF,(unsigned)PROJ_NAME_OFF,(size_t)HP_V2_SIZE,(size_t)(32+PROJ_STORE_SIZE),(size_t)HP_RAW_META,(size_t)HP_HW_META,sizeof hp_rm_snap,(size_t)HP_RAW_META_V3,(size_t)(HP_RAW_META-HP_F2_SET_BYTES),sizeof(persist_t),offsetof(persist_t,learn_base),sizeof(panel_t),sizeof(up_bank_t));
- puts("FORMAT 2 protocol 18: six engines, strict steps, complete restore, 128 Classic commands rejected without RAM/flash mutation passed");
+ puts("FORMAT 2 protocol 18: seven engines, strict steps, complete restore, 128 Classic commands rejected without RAM/flash mutation passed");
 }

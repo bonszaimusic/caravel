@@ -1,18 +1,18 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
-# 20 System
+# 21 System
 
 <!-- manual:toc -->
 **Contents**
 
-- [20.1 The menu: open, move, close](#201-the-menu-open-move-close)
-- [20.2 DISPLAY: colours, LEDs and the screen](#202-display-colours-leds-and-the-screen)
-- [20.3 CONTROL: how buttons and knobs react](#203-control-how-buttons-and-knobs-react)
-- [20.4 AUDIO: speaker, USB, click and tuning](#204-audio-speaker-usb-click-and-tuning)
-- [20.5 SYSTEM: start, help and the device](#205-system-start-help-and-the-device)
-- [20.6 VOICES: how many notes each track plays](#206-voices-how-many-notes-each-track-plays)
-- [20.7 HOME: the rows a new track gets](#207-home-the-rows-a-new-track-gets)
-- [20.8 Installing, updating and backing up](#208-installing-updating-and-backing-up)
+- [21.1 The menu: open, move, close](#211-the-menu-open-move-close)
+- [21.2 DISPLAY: colours, LEDs and the screen](#212-display-colours-leds-and-the-screen)
+- [21.3 CONTROL: how buttons and knobs react](#213-control-how-buttons-and-knobs-react)
+- [21.4 AUDIO: speaker, USB, click and tuning](#214-audio-speaker-usb-click-and-tuning)
+- [21.5 SYSTEM: start, help and the device](#215-system-start-help-and-the-device)
+- [21.6 VOICES: how many notes each track plays](#216-voices-how-many-notes-each-track-plays)
+- [21.7 HOME: the rows a new track gets](#217-home-the-rows-a-new-track-gets)
+- [21.8 Installing, updating and backing up](#218-installing-updating-and-backing-up)
 <!-- /manual:toc -->
 
 <!-- manual:summary -->
@@ -21,7 +21,7 @@ The device menu with its seven tabs, and installing, updating and backing up.
 
 <!-- manual:part build -->
 
-## 20.1 The menu: open, move, close
+## 21.1 The menu: open, move, close
 
 <!-- manual:task "menu" "settings" "preferences" "setup" "system menu" -->
 
@@ -47,7 +47,7 @@ in BUILD, tap GLO, tap GLO, turn ALGO +7, wait 1500 -> "DISPLAY" and "COLOR"
 in BUILD, tap GLO, tap GLO, tap HOME -> "T1" and "T4" and "VINTAGE STRINGS"
 -->
 
-## 20.2 DISPLAY: colours, LEDs and the screen
+## 21.2 DISPLAY: colours, LEDs and the screen
 
 <!-- manual:task "colour" "color" "theme" "brightness" "LED brightness" "screen saver" "large text" "animation" -->
 <!-- manual:page GLO MENU DISPLAY -->
@@ -86,7 +86,7 @@ in BUILD, tap GLO, tap GLO, turn PRESETS +5, tap OCT+ -> "5 MIN"
 in BUILD, tap GLO, tap GLO, turn PRESETS +6, tap OCT+ -> "MIX"
 -->
 
-## 20.3 CONTROL: how buttons and knobs react
+## 21.3 CONTROL: how buttons and knobs react
 
 <!-- manual:task "hold time" "long press" "knob acceleration" "fx latch" "step preview" "chord entry" "scale on the keys" -->
 <!-- manual:page GLO MENU CONTROL -->
@@ -118,7 +118,7 @@ in BUILD, tap GLO, tap GLO, turn ALGO +1, tap OCT- -> "0.3"
 in BUILD, tap GLO, tap GLO, turn ALGO +1, turn PRESETS +6, tap OCT+ -> "ADD"
 -->
 
-## 20.4 AUDIO: speaker, USB, click and tuning
+## 21.4 AUDIO: speaker, USB, click and tuning
 
 <!-- manual:task "metronome" "click" "count-in" "tuning" "tune" "speaker" "usb audio level" "load while playing" -->
 <!-- manual:page GLO MENU AUDIO -->
@@ -156,7 +156,7 @@ in BUILD, tap GLO, tap GLO, turn ALGO +2, turn PRESETS +6, tap OCT+ -> "T2"
 in BUILD, tap GLO, tap GLO, turn ALGO +2, turn PRESETS +7, tap OCT+ -> "FULL"
 -->
 
-## 20.5 SYSTEM: start, help and the device
+## 21.5 SYSTEM: start, help and the device
 
 <!-- manual:task "firmware version" "cpu load" "help hints" "autosave" "calibration" "about" "ext start" -->
 <!-- manual:page GLO MENU SYSTEM -->
@@ -171,7 +171,7 @@ in BUILD, tap GLO, tap GLO, turn ALGO +2, turn PRESETS +7, tap OCT+ -> "FULL"
 | `USB SERIAL` | switch | The serial console for developers; off leaves only USB MIDI and audio. |
 | `RESTORE LAST` | switch | On: the device starts where you left it. Off: it starts as new. |
 | `HELP` | switch | On: a short hint for each page and quick layer. |
-| `EXT START` | `PULSE`, `BAR` | With an external clock, [PLAY] starts on the next clock pulse or on the next bar ([19.4](19-connectivity.md#194-external-clock-playing-in-time-with-other-gear)). |
+| `EXT START` | `PULSE`, `BAR` | With an external clock, [PLAY] starts on the next clock pulse or on the next bar ([20.4](20-connectivity.md#204-external-clock-playing-in-time-with-other-gear)). |
 | `CALIBRATION` | [OCT+] | Asks for each button and knob in turn, for a panel that reacts to the wrong button. |
 | `INFO` | [OCT+] | The firmware, USB, and the processor load (`CPU`, `PEAK`). [OCT-] goes back. |
 | `ABOUT` | [OCT+] | The name, version and licence; PRESETS scrolls, [OCT-] goes back. |
@@ -189,7 +189,7 @@ in BUILD, tap GLO, tap GLO, turn ALGO +4, turn PRESETS +6, tap OCT+ -> "ABOUT" a
 in BUILD, tap GLO, tap GLO, turn ALGO +4, turn PRESETS +6, tap OCT+, tap OCT- -> "SYSTEM" and "ABOUT" and "OPEN"
 -->
 
-## 20.6 VOICES: how many notes each track plays
+## 21.6 VOICES: how many notes each track plays
 
 <!-- manual:task "polyphony" "voices" "voice allocation" "keep sends on preset load" -->
 <!-- manual:page GLO MENU VOICES -->
@@ -216,7 +216,7 @@ in BUILD, tap GLO, tap GLO, turn ALGO +5, turn K1 +1 -> "8 VOICES MAX"
 in BUILD, tap GLO, tap GLO, turn ALGO +5, turn K1 -1 -> "1"
 -->
 
-## 20.7 HOME: the rows a new track gets
+## 21.7 HOME: the rows a new track gets
 
 <!-- manual:task "home rows" "home template" "reset home page" -->
 <!-- manual:page GLO MENU HOME -->
@@ -245,7 +245,7 @@ in BUILD, tap GLO, tap GLO, turn ALGO +6, turn PRESETS +1, tap OCT+ -> "OCT+ AGA
 in BUILD, tap GLO, tap GLO, turn ALGO +6, turn PRESETS +1, tap OCT+, tap OCT+ -> "HOME SET APPLIED"
 -->
 
-## 20.8 Installing, updating and backing up
+## 21.8 Installing, updating and backing up
 
 <!-- manual:task "install" "update firmware" "backup" "go back to the stock firmware" "web installer" "recovery" -->
 

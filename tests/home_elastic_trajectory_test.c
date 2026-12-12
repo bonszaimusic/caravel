@@ -185,10 +185,142 @@ static void test_tempo_sync_and_endless(void)
  assert(!e.active && t.phase==0u && e.x==0);
 }
 
+/* SYNC: RETURN starts on the next grid point (1/16 steps Q8); until then the spring holds at its goal */
+static void test_sync_start_grid(void)
+{
+ hp_elastic_t e={0};hp_et_t t={0};
+ hp_et_cfg_t opt=HP_ET_DEFAULT;
+ const uint32_t q=4u*256u; /* 1/4 */
+ opt.pull=0u; /* 16 ms */
+ hp_elastic_reset(&e,64,0,127,0);
+ hp_et_touch(&e,&t,6,100u,opt,c());
+ hp_et_poll_grid(&e,&t,116u,opt,c(),120u,300u,q);
+ assert(t.phase==3u && t.wait_q8==q && e.active);
+ int32_t goal=e.x;assert(goal>0 && goal==t.goal_q8);
+ hp_et_poll_grid(&e,&t,300u,opt,c(),120u,900u,q);
+ assert(t.phase==3u && e.x==goal);                    /* holds at the goal */
+ hp_et_poll_grid(&e,&t,320u,opt,c(),120u,q,q);
+ assert(t.phase==2u && e.x==goal && t.elapsed_ms==0u); /* the grid point: RETURN from here */
+ hp_et_poll_grid(&e,&t,500u,opt,c(),120u,q+300u,q);
+ assert(t.phase==2u && e.x!=goal);
+ /* the transport stops while it waits: it starts at once, as FREE */
+ hp_et_touch(&e,&t,3,600u,opt,c());
+ hp_et_poll_grid(&e,&t,700u,opt,c(),120u,5000u,q);
+ assert(t.phase==3u);
+ hp_et_poll_grid(&e,&t,710u,opt,c(),120u,0u,0u);
+ assert(t.phase==2u);
+ /* PULL ends exactly on a grid point: no wait */
+ hp_et_touch(&e,&t,3,800u,opt,c());
+ hp_et_poll_grid(&e,&t,900u,opt,c(),120u,8u*q,q);
+ assert(t.phase==2u);
+ /* a restarted transport (position back near 0): the next grid point from there */
+ hp_et_touch(&e,&t,3,1000u,opt,c());
+ hp_et_poll_grid(&e,&t,1100u,opt,c(),120u,8u*q+10u,4u*q);
+ assert(t.phase==3u && t.wait_q8==12u*q);
+ hp_et_poll_grid(&e,&t,1110u,opt,c(),120u,20u,4u*q);
+ assert(t.phase==3u && t.wait_q8==4u*q);
+ hp_et_poll_grid(&e,&t,1120u,opt,c(),120u,4u*q+5u,4u*q);
+ assert(t.phase==2u);
+ /* the position's uint32 wrap keeps the grid */
+ hp_et_touch(&e,&t,3,1200u,opt,c());
+ hp_et_poll_grid(&e,&t,1300u,opt,c(),120u,0xFFFFFF00u,q);
+ assert(t.phase==3u && t.wait_q8==0u);
+ hp_et_poll_grid(&e,&t,1310u,opt,c(),120u,0xFFFFFFF0u,q);
+ assert(t.phase==3u);
+ hp_et_poll_grid(&e,&t,1320u,opt,c(),120u,0x10u,q);
+ assert(t.phase==2u);
+ /* HOLD while it waits: it stays held past the grid point; a new turn pulls again */
+ hp_et_touch(&e,&t,3,1400u,opt,c());
+ hp_et_poll_grid(&e,&t,1500u,opt,c(),120u,100u,q);
+ assert(t.phase==3u);
+ hp_et_hold(&e,&t,1u,1500u);
+ hp_et_poll_grid(&e,&t,1600u,opt,c(),120u,2u*q,q);
+ assert(t.phase==3u);
+ hp_et_hold(&e,&t,0u,1600u);
+ hp_et_touch(&e,&t,-2,1610u,opt,c());
+ assert(t.phase==1u);
+ hp_et_cancel(&e,&t);
+ assert(t.phase==0u && t.wait_q8==0u);
+}
+
+/* BOUNCE on the transport: the swing's phase is the transport's delta since RETURN began, across tempo changes */
+static uint32_t tr_pos_q8,tr_rem;
+static void tr_run(uint32_t ms,uint32_t bpm)   /* the transport: 256*bpm/15000 of a 1/16 (Q8) a ms */
+{
+ uint32_t n=ms*256u*bpm+tr_rem;tr_pos_q8+=n/15000u;tr_rem=n%15000u;
+}
+static void test_bounce_follows_transport(void)
+{
+ hp_elastic_t e={0};hp_et_t t={0};
+ hp_et_cfg_t opt=HP_ET_DEFAULT;
+ opt.pull=0u;opt.back=HP_ES_RETURN_INF;
+ opt.bounce=HP_ES_SYNC_FLAG|3u;   /* 1/4: period 4096 (Q12) */
+ const uint32_t per=hp_es_period_q12(opt.bounce);
+ hp_elastic_reset(&e,64,0,127,0);
+ tr_pos_q8=300u;tr_rem=0u;
+ uint32_t now=100u;
+ hp_et_touch(&e,&t,6,now,opt,c());
+ now+=16u;tr_run(16u,120u);
+ hp_et_poll_tr(&e,&t,now,opt,c(),120u,&tr_pos_q8,0u);   /* FREE: RETURN starts here, phase 0 */
+ assert(t.phase==2u && t.tpos_ok && t.sync_phase.phase_q12==0u);
+ const uint32_t p0=tr_pos_q8;
+ /* 120 -> 90 -> 173 BPM mid-swing (BPM argument stale on purpose): the phase stays the transport's */
+ static const uint32_t bpms[3]={120u,90u,173u};
+ for(uint32_t seg=0;seg<3u;seg++)
+    for(uint32_t i=0;i<97u;i++){
+        now+=7u;tr_run(7u,bpms[seg]);
+        hp_et_poll_tr(&e,&t,now,opt,c(),120u,&tr_pos_q8,0u);
+        assert(t.sync_phase.phase_q12==((tr_pos_q8-p0)*4u&(per-1u)));
+    }
+ /* a slower tempo's step fraction going back under a 1/16: no phase going back, none counted twice */
+ uint32_t ph=t.sync_phase.phase_q12,at=tr_pos_q8;tr_pos_q8-=40u;
+ hp_et_poll_tr(&e,&t,now+=5u,opt,c(),120u,&tr_pos_q8,0u);
+ assert(t.sync_phase.phase_q12==ph);
+ tr_pos_q8=at+8u;
+ hp_et_poll_tr(&e,&t,now+=5u,opt,c(),120u,&tr_pos_q8,0u);
+ assert(t.sync_phase.phase_q12==((ph+32u)&(per-1u)));
+ /* a restart (back to 0) and a jump: the phase kept, counted on from there */
+ ph=t.sync_phase.phase_q12;tr_pos_q8=0u;
+ hp_et_poll_tr(&e,&t,now+=5u,opt,c(),120u,&tr_pos_q8,0u);
+ assert(t.sync_phase.phase_q12==ph);
+ tr_pos_q8=100u;
+ hp_et_poll_tr(&e,&t,now+=5u,opt,c(),120u,&tr_pos_q8,0u);
+ assert(t.sync_phase.phase_q12==((ph+400u)&(per-1u)));
+ ph=t.sync_phase.phase_q12;tr_pos_q8+=HP_ET_TR_JUMP_Q8+1u;
+ hp_et_poll_tr(&e,&t,now+=5u,opt,c(),120u,&tr_pos_q8,0u);
+ assert(t.sync_phase.phase_q12==ph);
+ /* stopped: ms x BPM again (500 ms at 120 BPM = one quarter) */
+ hp_et_poll_tr(&e,&t,now+=500u,opt,c(),120u,0,0u);
+ assert(t.sync_phase.phase_q12==ph && !t.tpos_ok);
+ /* SYNC: the swing's phase is the transport's delta from the grid point itself (the poll a little after it) */
+ hp_et_touch(&e,&t,3,now+=10u,opt,c());
+ tr_pos_q8=5000u;
+ hp_et_poll_tr(&e,&t,now+=20u,opt,c(),120u,&tr_pos_q8,4u*256u);
+ assert(t.phase==3u && t.wait_q8==5120u);
+ tr_pos_q8=5124u;
+ hp_et_poll_tr(&e,&t,now+=60u,opt,c(),120u,&tr_pos_q8,4u*256u);
+ assert(t.phase==2u && t.tpos_ok && t.wait_q8==5120u);
+ tr_pos_q8=5200u;
+ hp_et_poll_tr(&e,&t,now+=40u,opt,c(),97u,&tr_pos_q8,4u*256u);
+ assert(t.sync_phase.phase_q12==80u*4u);
+ /* HOLD: frozen, then on from where it was (no catch-up) */
+ ph=t.sync_phase.phase_q12;
+ hp_et_hold(&e,&t,1u,now);tr_pos_q8+=900u;
+ hp_et_poll_tr(&e,&t,now+=300u,opt,c(),120u,&tr_pos_q8,4u*256u);
+ hp_et_hold(&e,&t,0u,now);tr_pos_q8+=50u;
+ hp_et_poll_tr(&e,&t,now+=10u,opt,c(),120u,&tr_pos_q8,4u*256u);   /* (re-referenced: this poll by ms) */
+ tr_pos_q8+=50u;
+ uint32_t ph1=t.sync_phase.phase_q12;
+ hp_et_poll_tr(&e,&t,now+=10u,opt,c(),120u,&tr_pos_q8,4u*256u);
+ assert(ph1!=0u && ph1-ph<4096u/40u && t.sync_phase.phase_q12==((ph1+200u)&(per-1u)));
+ hp_et_cancel(&e,&t);
+}
+
 int main(void)
 {
  test_exact_ease_rounding();test_exact_fraction_q16();test_time_map();test_no_instant_then_both_phases();test_extreme_times_and_hold();
  test_300s_wrap_and_live_edit();test_repluck_reverse_wrap();
  test_bounds_stress();test_time_edit_does_not_jump();test_tempo_sync_and_endless();
- puts("home_elastic_trajectory_test: PASS (8 groups incl. tempo/infinite)");
+ test_sync_start_grid();test_bounce_follows_transport();
+ puts("home_elastic_trajectory_test: PASS (10 groups incl. tempo/infinite, SYNC start, BOUNCE on the transport)");
 }

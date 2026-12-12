@@ -449,10 +449,10 @@ static uint32_t uxl_eng_isqrt(uint32_t v)
     while (b) { if (v >= r + b) { v -= r + b; r = (r >> 1) + b; } else r >>= 1; b >>= 2; }
     return r;
 }
-/* 0 none, else 1 + the picture: ANALOG 0, PHYS 1, SEM 2, HADES 3, DRONE 4, ENSEMBLE 5 (by uxl_pcp_engine_case) */
+/* 0 none, else 1 + the picture: ANALOG 0, PHYS 1, SEM 2, HADES 3, DRONE 4, ENSEMBLE 5, NOISE 6 (by uxl_pcp_engine_case) */
 static unsigned uxl_eng_style_of(unsigned engine)
 {
-    static const int8_t PIC[7] = {0, -1, 2, 3, 1, 4, 5};      /* the cases of uxl_pcp_engine_case: 0 ANALOG, 2 SEM, 3 HADES, 4 PHYS, 5 DRONE, 6 ENSEMBLE */
+    static const int8_t PIC[7] = {0, 6, 2, 3, 1, 4, 5};       /* the cases of uxl_pcp_engine_case: 0 ANALOG, 1 NOISE, 2 SEM, 3 HADES, 4 PHYS, 5 DRONE, 6 ENSEMBLE */
     int c = uxl_pcp_engine_case(engine);
     return c >= 0 && c < 7 && PIC[c] >= 0 ? (unsigned)PIC[c] + 1u : 0u;
 }
@@ -474,9 +474,9 @@ static void uxl_pcp_eng_bg(unsigned engine, int x, int y, int w, int h)
 #endif
     if (!st || uxl_eng_plain()) return;
     st--;
-    static const uint8_t TOP[6][3] = {{30, 22, 12}, {18, 26, 8}, {12, 14, 46}, {30, 10, 14}, {4, 22, 28}, {30, 14, 32}};
-    static const uint8_t BOT[6][3] = {{52, 38, 20}, {40, 56, 16}, {26, 30, 92}, {64, 20, 26}, {10, 60, 66}, {56, 26, 52}};
-    static const uint8_t GLW[6][3] = {{210, 150, 60}, {0, 0, 0}, {0, 0, 0}, {255, 60, 50}, {110, 220, 200}, {0, 0, 0}};
+    static const uint8_t TOP[7][3] = {{30, 22, 12}, {18, 26, 8}, {12, 14, 46}, {30, 10, 14}, {4, 22, 28}, {30, 14, 32}, {18, 16, 34}};
+    static const uint8_t BOT[7][3] = {{52, 38, 20}, {40, 56, 16}, {26, 30, 92}, {64, 20, 26}, {10, 60, 66}, {56, 26, 52}, {50, 46, 90}};
+    static const uint8_t GLW[7][3] = {{210, 150, 60}, {0, 0, 0}, {0, 0, 0}, {255, 60, 50}, {110, 220, 200}, {0, 0, 0}, {0, 0, 0}};
     const int str = ux.light ? 20 : 62;                          /* how far the panel moves from its own colour toward the picture */
     const int gcx = x + w / 2, gcy = st == 4u ? y + h * 2 / 5 : st == 3u ? y + h : y + h * 3 / 5;
     const int grx = st == 4u ? 64 : st == 3u ? 100 : 80, gry = st == 4u ? h * 2 / 3 : st == 3u ? h * 3 / 5 : h / 2;
@@ -579,6 +579,25 @@ static void uxl_pcp_eng_bg(unsigned engine, int x, int y, int w, int h)
             for (int j = 1; j <= 3; j++) if (hy + j * 5 < y + h - 1) cv_rect(x + 30 + j * 12, hy + j * 5, w - 60 - j * 24, 1, ink);   /* inside a low row too */
             break;
         }
+        case 6: { /* NOISE (owner 2026-12-12: a colour and a picture of its own): ash lavender; wind, slanted streaks across the panel,
+                   * and the dust it carries, grains strewn over it */
+            ink = ux_mix(T_SURF, uxl_eng_rgb(190, 184, 240), lt ? 22 : 40);
+            for (uint32_t i = 0; i < 9u; i++) {           /* each inside the panel, the low rows of the MIXER too */
+                const int len = 18 + (int)(uxl_eng_hash(i, 6, 6) % 26u), dy = len / 3 + 3, room = h - 8 - dy;
+                if (room < 1) continue;
+                const int sx = x + 4 + (int)(uxl_eng_hash(i, 4, 6) % (uint32_t)(w - 8 - len)), sy = y + 4 + (int)(uxl_eng_hash(i, 5, 6) % (uint32_t)room);
+                cv_line(sx, sy, sx + len, sy + dy - 1, ink);
+                if (i & 1u) cv_line(sx + 4, sy + 3, sx + len * 2 / 3, sy + dy, ink);
+            }
+            ink = ux_mix(T_SURF, uxl_eng_rgb(220, 216, 250), lt ? 24 : 34);
+            for (uint32_t i = 0; i < 110u; i++) {
+                const uint32_t hx = uxl_eng_hash(i, 1, 6), hy = uxl_eng_hash(i, 2, 6);
+                const int sx = x + 6 + (int)(hx % (uint32_t)(w - 12)), sy = y + 4 + (int)(hy % (uint32_t)(h - 8));
+                if (sy < y + 3 || sy > y + h - 4) continue;
+                cv_rect(sx, sy, 1 + (uxl_eng_hash(i, 3, 6) % 9u == 0u), 1, ink);
+            }
+            break;
+        }
         default: { /* ENSEMBLE: a swarm in three clusters, a few bigger members */
             const int cxs[3] = {w * 22 / 100, w * 55 / 100, w * 82 / 100}, cys[3] = {h * 45 / 100, h * 62 / 100, h * 38 / 100};
             ink = ux_mix(T_SURF, uxl_eng_rgb(210, 120, 215), lt ? 34 : 58);
@@ -658,7 +677,7 @@ static void uxl_pcp_g_sine(int x0,int x1,int cy,int amp,int cycles,int ph,uint16
 }
 static int uxl_pcp_engine_case(unsigned eng)
 {
-    return eng == 0u ? 0 : eng == ENGI_PHYS ? 4 : eng == ENGI_SEM ? 2 : eng == ENGI_HADES ? 3 : eng == ENGI_DRONE ? 5 : eng == ENGI_ENSEMBLE ? 6 : -1;
+    return eng == 0u ? 0 : eng == ENGI_NOISE ? 1 : eng == ENGI_PHYS ? 4 : eng == ENGI_SEM ? 2 : eng == ENGI_HADES ? 3 : eng == ENGI_DRONE ? 5 : eng == ENGI_ENSEMBLE ? 6 : -1;
 }
 static void uxl_pcp_engine(int e, const uxl_pcp_t *o, unsigned hot)
 {
@@ -671,7 +690,7 @@ static void uxl_pcp_engine(int e, const uxl_pcp_t *o, unsigned hot)
     if(e<=5&&e!=0&&e!=1)uxl_dc_vguide(118,PSP0+4,PSP1-PSP0-8);
     if(e==0||e==1){uxl_pcp_dc_knobs(UXL_PCP_PX,UXL_PCP_PY,UXL_PCP_PW,uxl_pcp_ph(o),o,hot);return;}
     switch(e){
-    case 0:case 1:  /* ANALOG (e=0) */
+    case 0:case 1:  /* ANALOG (e=0), NOISE (e=1): the knobs (above) */
         uxl_pcp_g_filter(14,94,0,nv[0],nv[1],uxl_pcp_c(hot,0,1));uxl_pcp_g_env(132,nv[2],nv[3],uxl_pcp_c(hot,2,3));break;
     case 2:{        /* SEM: the filter TYPE (SEM MODE) picks BP or HP alone; with TYPE STATE the STATE knob morphs LP (0) - notch (64) - HP (127). VINT = pitch wobble */
         int ft=(int)TSEL->p[P_FTYPE],ty=ft==1?1:ft==2?2:nv[2]<32u?0:nv[2]<96u?3:2;
@@ -970,8 +989,10 @@ static void uxl_pcp_verb(uint32_t ev, unsigned hot)
         o.en[k] = f < 0;
         o.n = (uint8_t)(k + 1u);
     }
-    for (k = 0; k < 4u; k++) vb[k] = uxl_pc_word(action_labels[b][k]);
+    for (k = 0; k < 4u; k++) vb[k] = uxl_pc_word(uxl_ev_label(b, k));
+    uxl_pc_lit = uxl_ev_lit(b);
     uxl_pcp_verbs_kb("LFO", vb, action_keys, held);
+    uxl_pc_lit = 0u;
     uxl_pcp_verb_graphic(ev, &o, hot);
     uxl_pcp_foot(&o, hot, uxl.hot_t != 0);
 }

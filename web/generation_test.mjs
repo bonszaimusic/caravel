@@ -37,6 +37,12 @@ for(const gen of [1,2]) {
  assert.deepEqual(info.header,gen===2?V1_HEADER:CLASSIC_HEADER);
 }
 assert.equal(generationInfo(fixture.modern).protocol,18);
+{ // FORMAT 2 with NOISE appended (seven engines) is the same profile; any other seventh name is not
+ const name=[...new TextEncoder().encode('ENSEMBLE'),0],m=fixture.modern,i=m.findIndex((_,k)=>name.every((b,j)=>m[k+j]===b))+name.length;
+ const seven=w=>{const a=m.slice(0,i).concat([...new TextEncoder().encode(w),0],m.slice(i));a[a.indexOf(0)+1]=7;return a;};
+ assert.equal(generationInfo(seven('NOISE')).protocol,18,'FORMAT 2 with NOISE as the seventh engine');
+ assert.throws(()=>generationInfo(seven('OTHER')),/FORMAT 2 device profile/,'an unknown seventh engine is refused');
+}
 const renamed=[...new TextEncoder().encode('UNRELATED NAME'),0,...fixture.modern.slice(fixture.modern.indexOf(0)+1)];
 assert.equal(generationInfo(renamed).generation,2,'display text does not identify generation');
 await assert.rejects(()=>detectGeneration(async(h,c)=>c===1?fixture.modern:catalog(1)),/mismatch|Classic/);

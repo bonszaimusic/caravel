@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SOUND-Grafiken je Engine (owner 2026-12-05): each of the six engines has its own tint and background picture in the graph panel
+/* SOUND-Grafiken je Engine (owner 2026-12-05): each of the seven engines has its own tint and background picture in the graph panel
  * of its SOUND pages, in PLAY (every group of SOUND) and BUILD (EDIT family). On the real 240x240 firmware, production profile,
  * every palette, the same page drawn with and without the picture (the test switch UXL_ENG_BG_TEST):
  *   panel only   no pixel outside the graph panel changes (header, strip, knob columns, rails, chip stay as they are)
@@ -11,11 +11,12 @@
 #include "matrix_fixture.h"
 
 static void settle_ms(unsigned ms) { while (ms > 23u) { web_render(1024); ms -= 23u; } web_render(1024); }
-static const unsigned ENG6[6] = {0, ENGI_PHYS, ENGI_SEM, ENGI_HADES, ENGI_DRONE, ENGI_ENSEMBLE};
-static const char *const ENAME[6] = {"ANALOG", "PHYS", "SEM", "HADES", "DRONE", "ENSEMBLE"};
+#define NENG7 7u
+static const unsigned ENG7[NENG7] = {0, ENGI_PHYS, ENGI_SEM, ENGI_HADES, ENGI_DRONE, ENGI_ENSEMBLE, ENGI_NOISE};
+static const char *const ENAME[NENG7] = {"ANALOG", "PHYS", "SEM", "HADES", "DRONE", "ENSEMBLE", "NOISE"};
 static uint16_t frame_on[240 * 240], frame_off[240 * 240];
 static unsigned frames_done, pic_px;
-static uint8_t light_done_e[6];
+static uint8_t light_done_e[NENG7];
 static unsigned luma(uint16_t c) { c = (uint16_t)c; unsigned r = (c >> 11) << 3, g = ((c >> 5) & 63u) << 2, b = (c & 31u) << 3; return (r * 54u + g * 183u + b * 19u) >> 8; }
 static unsigned dist(unsigned a, unsigned b) { return a > b ? a - b : b - a; }
 static void grab(uint16_t *dst) { memcpy(dst, web_screen(), 240u * 240u * 2u); }
@@ -104,7 +105,7 @@ static void mixer_frame(int play, unsigned sel, const unsigned eng[4], int bg_on
 }
 static void mixer_rows(unsigned pal, int plain)
 {
-    static const unsigned SETS[3][4] = {{0, ENGI_SEM, ENGI_DRONE, ENGI_ENSEMBLE}, {ENGI_HADES, ENGI_PHYS, ENGI_ENSEMBLE, 0}, {ENGI_DRONE, ENGI_DRONE, ENGI_HADES, ENGI_SEM}};
+    static const unsigned SETS[3][4] = {{0, ENGI_SEM, ENGI_DRONE, ENGI_ENSEMBLE}, {ENGI_HADES, ENGI_PHYS, ENGI_ENSEMBLE, 0}, {ENGI_DRONE, ENGI_NOISE, ENGI_HADES, ENGI_NOISE}};
     static uint16_t own[240 * 240], off[240 * 240], uni[240 * 240];
     for (int play = 0; play < 2; play++)
         for (unsigned set = 0; set < 3u; set++)
@@ -138,12 +139,12 @@ int main(void)
 {
     web_nor_erase(); web_boot(); web_test_build(); settle_ms(2800);
     web_master(1023);
-    static unsigned panel_hash[UI_NPALETTES][6];
+    static unsigned panel_hash[UI_NPALETTES][NENG7];
     for (unsigned pal = 0; pal < UI_NPALETTES; pal++) {
         palette_set(pal);
         const int plain = ux.mono || ux.key == ux.text;
-        for (unsigned e = 0; e < 6u; e++) {
-            use_engine(ENG6[e]);
+        for (unsigned e = 0; e < NENG7; e++) {
+            use_engine(ENG7[e]);
             sound_context();
             unsigned ng = uxl_view_ng(UXL_SOUND);
             for (unsigned pos = 0; pos < ng; pos++) {
@@ -170,11 +171,11 @@ int main(void)
         CHECK(!memcmp(frame_on, frame_off, sizeof frame_on), "pal %u: an engine without a picture changed the frame", pal);
         frames_done++;
         if (!plain)
-            for (unsigned a = 0; a < 6u; a++) for (unsigned b = a + 1u; b < 6u; b++)
+            for (unsigned a = 0; a < NENG7; a++) for (unsigned b = a + 1u; b < NENG7; b++)
                 CHECK(panel_hash[pal][a] != panel_hash[pal][b], "pal %u: %s and %s have the same panel", pal, ENAME[a], ENAME[b]);
     }
     palette_set(0);
-    printf("engine imagery: %u palettes x 6 engines, PLAY and BUILD, %u frame pairs, %u changed pixels: panel only, ink on top, plain for MONO / GREY / no picture, legible\n", (unsigned)UI_NPALETTES, frames_done, pic_px);
+    printf("engine imagery: %u palettes x 7 engines, PLAY and BUILD, %u frame pairs, %u changed pixels: panel only, ink on top, plain for MONO / GREY / no picture, legible\n", (unsigned)UI_NPALETTES, frames_done, pic_px);
     printf("%u checks, %u failed: %s\n", checks, fails, fails ? "FAIL" : "PASS");
     return fails != 0;
 }

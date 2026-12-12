@@ -7,7 +7,7 @@
 # Run after one ./build.sh (build/gen: the tables, the fonts, the CC0 samples).
 # -ffp-contract=off: no fused multiply-adds, as the host build. EMU_OPT replaces -O2, EMU_CFLAGS adds flags
 # (EMU_CFLAGS=-msimd128: let the compiler vectorise; every browser with AudioWorklet has wasm SIMD).
-# FORMAT 2, six engines and BUILD / PLAY use the target profile below.
+# FORMAT 2, seven engines and BUILD / PLAY use the target profile below.
 # CAPTURE is enabled by default; EMU_CFLAGS can explicitly override it with
 # -DCARAVEL_UX_CAPTURE=0 for a comparison build.
 # 1.2.0: STASIS 2.0, the V7 PCM scope and the PLAY-style BUILD FX pages are on by default. EMU_STASIS2=0,
@@ -41,5 +41,9 @@ cp web/emu/worklet.js "$OUT/"
 # The Academy data in this repository is the public bundle (released stages only, see academy-release.json);
 # the build only copies it next to the page. The overlay step of the Pages job inlines it.
 cp web/emu/tutorial_data.mjs "$OUT/"
+# Owner 2026-12-12: the Academy lessons are Caravel 1.x material (frozen in the /v1/ archive); the 2.x emulator does not offer
+# them: the same switch-off the 2.x site applies (web/emulator_academy.py: empty lesson set, launcher and FX probe panel
+# hidden, tutorial_data.mjs not shipped). The lesson data stays in web/emu. EMU_ACADEMY=1 keeps them (1.x lesson work).
+if [ "${EMU_UI2:-1}" = 1 ] && [ "${EMU_ACADEMY:-0}" != 1 ]; then python3 web/emulator_academy.py "$OUT" >/dev/null; fi
 cp web/emu/fonts/DotGothic16-subset.woff web/emu/fonts/OFL.txt "$OUT/fonts/"
 echo "emu: $OUT ($(wc -c < "$OUT/felucca.wasm" | tr -d ' ') B wasm, $VERSION)"

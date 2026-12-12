@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* NOISE engine test (engines/src/eng_noise.c) on the Mac, through hostsim.c as regress.c.
+/* NOISE engine test (engines/src/eng_noise.c with Caravel's presets, eng_noise_cv.c) on the Mac, through hostsim.c as regress.c.
  *   build/host/noise_test [DEMODIR]          (run_tests.sh: build/noise_demo)
  * 1. colour: the slope of the spectrum (power per Hz, 150 Hz .. 6 kHz, the filter open) at COLR 0 / 64 / 127:
  *    white 0 +-1 dB/oct, pink -3 +-1, brown -6 +-1.5.
@@ -9,7 +9,7 @@
  * 3. the register clock follows the key: LFSR (L7, its period audible) counts twice the transitions an octave up;
  *    META is periodic at the key's pitch (autocorrelation at one period >= 0.95) and LFSR L23 is not (< 0.3).
  * 4. no DC: every preset, 16 notes held for 1 s each (|mean| < 1 % of a voice's full scale); no clipping: every mode at the corners of
- *    COLR / FREQ / RES / DENS / CRSH, 8 notes at velocity 127, LEVEL 127: no voice sum beyond 2 x VOICE_FS a
+ *    COLR / FREQ / RES / DENS / DIRT, 8 notes at velocity 127, LEVEL 127: no voice sum beyond 2 x VOICE_FS a
  *    voice and no mix sample at full scale.
  * 5. determinism: a note from silence renders the same samples again.
  * 6. cost: host instructions per sample per voice (8 notes held, the idle mix taken off) for every preset and
@@ -18,6 +18,8 @@
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
+/* Caravel's NOISE: the same DSP, its own presets (firmware/src/eng_noise_cv.c); the checks below run on those */
+#define ENG_NOISE ENG_NOISE_CV
 #ifdef __APPLE__
 #include <libproc.h>
 #include <sys/resource.h>
@@ -280,7 +282,7 @@ static void dc_and_clip(void)
              ENG_NOISE.presets[worst_p].name);
     check(what, worst < 0.01);
     for (m = 0; m < 4u; m++)
-        for (k = 0; k < 64u; k++) {                   /* the corners of COLR FREQ RES DENS CRSH TRK */
+        for (k = 0; k < 64u; k++) {                   /* the corners of COLR FREQ RES DENS DIRT TRK */
             int16_t e[8] = {(int16_t)m, k & 1 ? 127 : 0, k & 2 ? 127 : 0, k & 4 ? 127 : 0, k & 32 ? 127 : 0,
                             k & 8 ? 127 : 0, 0, k & 16 ? 127 : 0};
             static int32_t b[CTL];
@@ -445,8 +447,77 @@ static void demos(const char *dir)
     printf("noise: demos in %s: the %u presets, each playing its suggested pattern\n", dir, (uint32_t)ENG_NOISE.npresets);
 }
 
+/* ---------------------------------------------- the review's fixes --- */
+/* render ms of track 0's sounding note into y (from y[0]), the largest step between two samples into *jump */
+static void run(double *y, uint32_t ms, double *jump)
+{
+    static int32_t b[CTL];
+    static double last;
+    uint32_t i, k, n = FS / 1000u * ms;
+    for (i = 0; i < n; i += CTL) {
+        track_render(&trk[0], b, CTL);
+        for (k = 0; k < CTL && i + k < n; k++) {
+            double s = b[k] / 32768.0;
+            if (jump && fabs(s - last) > *jump) *jump = fabs(s - last);
+            if (y) y[i + k] = s;
+            last = s;
+        }
+    }
+}
+
+static void fixes(void)
+{
+    double r, d0 = 0, d1 = 0, j;
+    uint32_t n = FS / 2u;
+    /* RES at the top, low cutoff: DUST's impulses ring the band, then with DENS 0 (no input) it rings out */
+    {
+        static const int16_t e[8] = {1, 0, 10, 127, 0, 127, 0, 0};
+        setup(e);
+        trk_note_on(&trk[0], 36, 100);
+        run(0, 500, 0);
+        trk[0].p[P_E5] = 0;
+        run(0, 1500, 0);
+        run(Y, 500, 0);
+        r = rms(Y, n, 0);
+        check("RES 127 at a low cutoff rings out when the input stops (last 0.5 s below -50 dBFS)", r < 0.003);
+        printf("noise:   ring-out rms %.1f dBFS\n", 20.0 * log10(r + 1e-9));
+    }
+    /* DIRT turned fast from 20 to 64 on a smooth sound (brown, low cutoff): the drive slews, no step much bigger than
+     * the sound's own (before: x 6 to x 17 at one block boundary, a step of 0.33 here) */
+    {
+        static const int16_t e[8] = {0, 127, 20, 0, 0, 0, 0, 20};
+        setup(e);
+        trk_note_on(&trk[0], 48, 100);
+        run(0, 300, 0);
+        run(0, 300, &d0);                             /* DIRT 20: its largest step */
+        trk[0].p[P_E7] = 64;
+        j = 0; run(0, 400, &j);                       /* while it slews and after */
+        run(0, 300, &d1);                             /* DIRT 64 */
+        check("DIRT 20 -> 64 at once: no step above 1.2 x the sound's own", j <= 1.2 * (d0 > d1 ? d0 : d1));
+        printf("noise:   DIRT 20 -> 64: step %.3f, DIRT 20 %.3f, DIRT 64 %.3f\n", j, d0, d1);
+    }
+    /* the pink / brown poles with a held LFSR level (CLK 0, a low key, LEN L23), COLR up: no wrap to the other sign */
+    {
+        static const int16_t e[8] = {2, 127, 127, 0, 0, 0, 0, 0};
+        double lo = 0, hi = 0;
+        uint32_t i;
+        setup(e);
+        trk_note_on(&trk[0], 12, 100);
+        run(Y, 500, 0);
+        for (i = 0; i < n; i++) {
+            if (Y[i] < lo) lo = Y[i];
+            if (Y[i] > hi) hi = Y[i];
+        }
+        j = 0;
+        run(0, 2000, &j);
+        check("LFSR, COLR 127, CLK 0, low key: no wrapped burst (no step above 0.9 full scale)", j < 0.9);
+        printf("noise:   LFSR brown: range %.3f .. %.3f, largest step %.3f\n", lo, hi, j);
+    }
+}
+
 int main(int argc, char **argv)
 {
+    fixes();
     colour();
     tracking();
     clock_test();

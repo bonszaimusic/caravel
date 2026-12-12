@@ -312,6 +312,7 @@ static struct {
     uint8_t rec_viewed, seq_fired;      /* the view was shown in this REC press (no capture on release); SEQ held 700 ms cleared the loop */
     uint8_t rec_knob_used;             /* K1/K2 REC gesture always consumes the release/tap */
     uint8_t loop, loop_card;            /* the LOOP page is open (SEQ tapped); SEQ held: its actions */
+    uint8_t loop_pg;                    /* .. its page: 0 LOOP, 1 VARY (SELECT) */
     uint32_t rec_t, seq_t;              /* REC / SEQ pressed since (fm1_ms | 1) */
     uint8_t mom;                        /* MOMENTARY in PLAY: the arcs (bit k) turned with LFO held, to go back when it is let go */
     int16_t mom_v[4];                   /* .. their values before */
@@ -1152,6 +1153,18 @@ static int uxl_el_turn(hp_ref_t r0, int32_t s)   /* an arc turned while armed: 1
     ui.force = 1;
     return 1;
 }
+/* A2 FREE (the springs run on in the background): a plain turn of a sprung parameter frees it, the value set wins and
+ * the other springs run on. Called before the value is set, so the spring's audio offset is gone when it lands. */
+static void uxl_el_bg_free(hp_ref_t r)
+{
+    uint32_t t;
+    if (r.kind != HP_TRACK || (t = hp_owner(r)) >= NTRK) return;
+    if (!hp_el1_track[t].on || !hp_el_free_track[t] || !(uxl.el_bg & (1u << t))) return;
+#if CARAVEL_UX_SHARED_PAGES
+    if (r.engine != 255u && r.engine != trk[t].eng_req) return;
+#endif
+    if (uxl_el_slot_of(t, hp_tid(r)) >= 0) hp_elastic_p1_manual(t, hp_tid(r));
+}
 /* the setup (E59, E63): page 1 is PULL RETURN RANGE BOUNCE as they are now: they stay when you change page, a touch of a parameter hands
  * them to its spring (each spring keeps its own until it is touched again), and a turn also acts live on the spring touched last.
  * Page 2 (A4 held) is for the track: COUPLE REFLECT SEED. */
@@ -1171,6 +1184,7 @@ static void uxl_el_cap_ex(uint32_t k, char *name, char *value, int page2, int tm
     if(cur>=0){tm=hp_el_stimes[t][cur];cf=hp_el_scfg[t][cur];}
     if(page2){
         static const uint8_t M[4]={2,1,3,255};
+        if(k==3u){str_cpy(name,"SYNC",16);str_cpy(value,hp_el_sync_label(hp_el_sync_track[t]),24);return;}   /* where RETURN starts */
         if(k>=4u||M[k]==255u){str_cpy(name,"--",16);str_cpy(value,"--",24);return;}
         hp_el_caption_values(M[k],name,value,1,hp_el_scope,tm,cf);
         if(k==2u&&hp_el_seed_blocked())str_cpy(value+str_len(value)," LOCK",24-str_len(value));
@@ -1184,6 +1198,13 @@ static void uxl_el_cap_ex(uint32_t k, char *name, char *value, int page2, int tm
     /* BUILD edits the track-wide template; PLAY shows the last touched spring. */
     if (page2) {                                    /* the track's: COUPLE REFLECT SEED */
         static const uint8_t M[4] = {2, 1, 3, 255};
+#if CARAVEL_ELASTIC_PLAYABLE
+        if ((k & 3u) == 3u) {                       /* SYNC: where RETURN starts */
+            str_cpy(name, "SYNC", 16);
+            str_cpy(value, hp_el_sync_label(hp_el_sync_track[t]), 24);
+            return;
+        }
+#endif
         if (M[k & 3u] == 255u) {
             str_cpy(name, "--", 16);
             str_cpy(value, "--", 24);
@@ -1231,7 +1252,8 @@ static int32_t uxl_el_arc_frac(uint32_t k, int page2, int tmpl)
         if (k == 0u) return clamp((int32_t)tm.couple, 0, 100) * 76 / 100;
         if (k == 1u) return clamp((int32_t)tm.reflect, 0, 100) * 76 / 100;
         if (k == 2u) return (int32_t)tm.seed * 76 / 255;
-        return -1; /* K4 is not a parameter on SPRINGS. */
+        if (k == 3u) return (int32_t)hp_el_sync_track[t] * 76 / (int32_t)(HP_EL_SYNC_COUNT - 1u);   /* SYNC */
+        return -1;
     }
     if (k == 0u) return clamp((int32_t)tm.pull, 0, 100) * 76 / 100;
     if (k == 1u) return clamp((int32_t)tm.back, 0, (int32_t)HP_ES_RETURN_INF) * 76 / (int32_t)HP_ES_RETURN_INF;
@@ -1256,6 +1278,12 @@ static void uxl_el_setup_turn_ex(uint32_t k, int32_t s, int page2, int tmpl)
         return;
     if (page2) {
         static const uint8_t M[4] = {2, 1, 3, 255};
+        if ((k & 3u) == 3u) {                       /* SYNC: FREE 1/8 1/4 1/2 1 (as BOUNCE: a step a detent); the next RETURN on it */
+            hp_el_sync_track[t] = (uint8_t)clamp((int32_t)hp_el_sync_track[t] + s, 0, (int32_t)HP_EL_SYNC_COUNT - 1);
+            hp_dirty = 1;
+            ui.force = 1;
+            return;
+        }
         if (M[k & 3u] != 255u) {
             hp_el_setup_page = 1;
             hp_elastic_p1_setup_turn(M[k & 3u], s);
@@ -1324,7 +1352,7 @@ static int uxl_ev_show(uint32_t b, uint32_t k)
     if (b == 0u) return k < 4u;
     if (b == ACT_BANK_JOURNEY) return k < 3u;
 #if CARAVEL_ELASTIC_P1
-    if (b == ACT_BANK_ELASTIC) return k < (uxl_el_page2() ? 3u : 4u);
+    if (b == ACT_BANK_ELASTIC) return k < 4u;      /* SPRINGS: COUPLE REFLECT SEED SYNC */
 #endif
 #else
     if (b == 0u)
@@ -1386,6 +1414,23 @@ static void uxl_ev_setup_turn(uint32_t b, uint32_t k, int32_t s)
     }
 #endif
     action_setup_turn(k, s);
+}
+/* what PLAY shows on action key k of verb bank b: ELASTIC A2 is FREE (the springs run on in the background, turns are
+ * plain; EXCITE is gone in PLAY: E64), else the bank's own word. ui_play_cols.h shortens it to four letters. */
+static const char *uxl_ev_label(uint32_t b, uint32_t k)
+{
+#if CARAVEL_ELASTIC_P1
+    if (b == ACT_BANK_ELASTIC && k == 1u) return "FREE";
+#endif
+    return action_labels[b][k];
+}
+static uint8_t uxl_ev_lit(uint32_t b)   /* the keys of bank b shown lit: FREE while this track's springs are in the background */
+{
+#if CARAVEL_ELASTIC_P1
+    if (b == ACT_BANK_ELASTIC && hp_el1.on && (uxl.el_bg & (1u << song.sel))) return 2u;
+#endif
+    (void)b;
+    return 0u;
 }
 static void uxl_ev_verb(uint32_t i)     /* A1..A4 of the verb shown last */
 {
@@ -1472,9 +1517,9 @@ static int uxl_lp_here(void)
     return uxl.play && (uxl.loop || uxl.loop_card || uxl.cap_view) && !uxl.lvl && !uxl.pv;
 }
 #endif
-/* LFO held, where it has something to do. In PLAY not on GLO, ARP, SAVE, HOME's levels or the LOOP page (SEQ, REC): there
- * no verbs, no momentary turns, and D..G go on playing. */
-static int uxl_lfo_down(void)
+/* LFO held for MOMENTARY turns (the value goes back when LFO is let go). In PLAY not on SAVE, HOME's levels or the
+ * LOOP page (SEQ, REC): there LFO held does nothing. */
+static int uxl_lfo_mom(void)
 {
     if (!(fm1_in.buttons & (1u << panel.btn[B_LFO]))) return 0;
     if (!uxl.play) return 1;
@@ -1484,7 +1529,13 @@ static int uxl_lfo_down(void)
 #if UXL_LOOP_PAGE
     if (uxl_lp_here()) return 0;
 #endif
-    return !uxl.lvl && uxl.area != UXL_MIX && uxl.area != UXL_ARP;
+    return !uxl.lvl;
+}
+/* LFO held, with its verbs: the action key row and D..G as verb keys. In PLAY GLO and ARP have no verbs, so there
+ * LFO held only makes the turns momentary (uxl_lfo_mom) and D..G go on playing. */
+static int uxl_lfo_down(void)
+{
+    return uxl_lfo_mom() && (!uxl.play || (uxl.area != UXL_MIX && uxl.area != UXL_ARP));
 }
 static int uxl_swallow(uint32_t k)              /* PLAY, SEQ or LFO held: these four keys are verbs, never notes (also called from the audio side) */
 {
@@ -2199,9 +2250,11 @@ static void uxl_hold_no_tap_poll(void)               /* PLAY and BUILD: ENV or L
     }
 }
 #if UXL_LOOP_PAGE
+#include "ui_loop_vary.h"                         /* LOOP page 2: VARY */
 static void uxl_loop_open(void)
 {
     uxl.loop = 1;
+    uxl.loop_pg = 0;
     uxl.lvl = 0;
     uxl.hot_t = 0;
     uxl.hint_until = 0;
@@ -2269,7 +2322,7 @@ static void uxl_panic_poll(void)
                     const uint32_t owner = cap_selected();
                     if (edge & (1u << action_keys[0]))
                         uxl_cap_loop();
-                    if ((edge & (1u << action_keys[1])) && !cap_post(CAP_OP_UNDO, owner, 0u))
+                    if ((edge & (1u << action_keys[1])) && !vy_undo() && !cap_post(CAP_OP_UNDO, owner, 0u))
                         ui_message("CAPTURE BUSY");
                     if (edge & (1u << action_keys[3])) {
                         cap_view_t v;
@@ -2537,8 +2590,13 @@ static void uxl_area_tap(uint32_t area)
 static void uxl_select(int32_t s)       /* SELECT in PLAY: the group within the area */
 {
 #if UXL_LOOP_PAGE
-    if (uxl.loop)                                       /* one page: SELECT never leaves it, nor turns the one below */
+    if (uxl.loop) {                                     /* two pages, LOOP and VARY: SELECT never leaves them */
+        if (s && uxl.loop_pg != (s > 0)) {
+            uxl.loop_pg = s > 0;
+            ui.force = 1;
+        }
         return;
+    }
 #endif
     uxl.hint_until=0;
     uint32_t ng = uxl_view_ng(uxl.area);
@@ -2643,7 +2701,7 @@ static void uxl_knob(uint32_t k, int32_t s)
             uxl_env_reset(k, target);
             return;
         }
-        if (desc && uxl_lfo_down()) {
+        if (desc && uxl_lfo_mom()) {
             if (!uxl_mom_remember(target, hp_get(target))) return;
             hp_set(target, param_turn(desc, hp_get(target), s), 0);
         }
@@ -2653,6 +2711,9 @@ static void uxl_knob(uint32_t k, int32_t s)
         }
 #endif
         else {
+#if CARAVEL_ELASTIC_P1
+            if (desc) uxl_el_bg_free(target);
+#endif
             uxl.play = 0;
             edit_param(k, s);
             uxl.play = 1;
@@ -2712,14 +2773,14 @@ static void uxl_knob(uint32_t k, int32_t s)
         const param_desc_t *typed=fx_arch_ui_id_desc(id);
         if(!typed||!fx_arch_ui_available(id))return;
 #if FXA_SHM_PAGES
-        if(uxl_lfo_down()&&fx_arch_ui_legacy_lock(id,fx_arch_legacy_hall)){
+        if(uxl_lfo_mom()&&fx_arch_ui_legacy_lock(id,fx_arch_legacy_hall)){
             ui_message("AUTO DAMP: NORMAL TURN");return;
         }
 #endif
 #if FELUCCA_HOME_PERF
         hp_last_valid=0;
 #endif
-        if(uxl_lfo_down()&&
+        if(uxl_lfo_mom()&&
            !uxl_mom_remember((hp_ref_t){.kind=UXL_KFXA,.id=(uint16_t)id,.track=(uint8_t)owner,.engine=255},fx_arch_get(id,owner)))return;
         fx_arch_ui_turn(id,owner,typed,accel(EN_K1+k,s,typed->fmt==F_ENUM?0:typed->max-typed->min));
         uxl.hot_k=(uint8_t)k;uxl.hot_t=40;
@@ -2730,10 +2791,10 @@ static void uxl_knob(uint32_t k, int32_t s)
     if (tg[k].kind == UXL_KTONE) {
         if (song.g[G_RTYPE] != 3u) { ui_message("SET REVERB STASIS"); return; }
 #if CARAVEL_UX_SHARED_PAGES
-        if (uxl_lfo_down() &&
+        if (uxl_lfo_mom() &&
             !uxl_mom_remember((hp_ref_t){.kind=UXL_KTONE}, stasis_tone)) return;
 #else
-        if (uxl_lfo_down() && !(uxl.mom & (1u << k))) {   /* LFO held: it goes back when LFO is let go */
+        if (uxl_lfo_mom() && !(uxl.mom & (1u << k))) {   /* LFO held: it goes back when LFO is let go */
             uxl.mom |= (uint8_t)(1u << k);
             uxl.mom_v[k] = stasis_tone;
             uxl.mom_r[k].kind = UXL_KTONE;
@@ -2763,10 +2824,10 @@ static void uxl_knob(uint32_t k, int32_t s)
         }
 #endif
 #if CARAVEL_UX_SHARED_PAGES
-        if (uxl_lfo_down() &&
+        if (uxl_lfo_mom() &&
             !uxl_mom_remember((hp_ref_t){.kind=UXL_KSTASIS,.id=tg[k].id}, uxl_stasis_get(tg[k].id))) return;
 #else
-        if (uxl_lfo_down() && !(uxl.mom & (1u << k))) {
+        if (uxl_lfo_mom() && !(uxl.mom & (1u << k))) {
             uxl.mom |= (uint8_t)(1u << k);
             uxl.mom_v[k] = uxl_stasis_get(tg[k].id);
             uxl.mom_r[k].kind = UXL_KSTASIS;
@@ -2790,10 +2851,10 @@ static void uxl_knob(uint32_t k, int32_t s)
     }
     if (tg[k].kind == UXL_KFILT) {                      /* FILTER edits P_FILT; other FX macros keep their current live behavior */
 #if CARAVEL_UX_SHARED_PAGES
-        if (uxl_lfo_down() &&
+        if (uxl_lfo_mom() &&
             !uxl_mom_remember((hp_ref_t){.kind=UXL_KFILT,.id=(uint16_t)(tg[k].id & 3u),.track=(uint8_t)song.sel}, tg[k].id ? perf_k[tg[k].id & 3u] : TSEL->p[P_FILT])) return;
 #else
-        if (uxl_lfo_down() && !(uxl.mom & (1u << k))) {   /* LFO held: MOMENTARY, as for every other arc */
+        if (uxl_lfo_mom() && !(uxl.mom & (1u << k))) {   /* LFO held: MOMENTARY, as for every other arc */
             uxl.mom |= (uint8_t)(1u << k);
             uxl.mom_r[k].kind = UXL_KFILT;
             uxl.mom_r[k].id = (uint16_t)(tg[k].id & 3u);
@@ -2821,7 +2882,7 @@ static void uxl_knob(uint32_t k, int32_t s)
     d = hp_desc(r);
     if (!d)
         return;
-    if (uxl_lfo_down()) {    /* LFO held: MOMENTARY, the value goes back when LFO is let go */
+    if (uxl_lfo_mom()) {    /* LFO held: MOMENTARY, the value goes back when LFO is let go */
 #if CARAVEL_UX_SHARED_PAGES
         if (!uxl_mom_remember(r, hp_get(r))) return;
 #if CARAVEL_UX_EVOLVE
@@ -2862,6 +2923,7 @@ static void uxl_knob(uint32_t k, int32_t s)
             ui.force = 1;
             return;
         }
+        uxl_el_bg_free(r);                              /* A2 FREE: a sprung parameter turned plainly is freed */
 #endif
 #if CARAVEL_UX_SHARED_PAGES
         if (uxl_shared_adapter(uxl.area, uxl_group_now())
@@ -3277,8 +3339,11 @@ static void uxl_cap_poll(void)                      /* what the audio context di
 {
     static const char *const M[] = {0, "CAPTURED", "OVERDUB", "NOTHING TO CAPTURE", "NOTHING TO ADD", "LOOP FULL", "LOOP PAUSED",
                                     "LOOP RUNS", "NO LOOP", "NO CLOCK: PRESS PLAY", "CLEARED",
-                                    "QUANT: NEXT LOOP", "QUANT OFF: NEXT", "LOOP RESTORED"};
+                                    "QUANT: NEXT LOOP", "QUANT OFF: NEXT", "LOOP RESTORED", "LOOP CHANGED"};
     uint32_t c;
+#if UXL_LOOP_PAGE
+    vy_flush();
+#endif
     while ((c = cap_result()) != CAPR_NONE) {
         if (c < sizeof M / sizeof M[0])
             ui_message(c == CAPR_CLEARED && undo_loop == cap_selected() + 1u ? "SAVE HOLD: UNDO" : M[c]);
@@ -3307,6 +3372,10 @@ static void uxl_cap_knob(uint32_t k, int32_t s)
         ui.pg_down &= (uint16_t)~(1u << panel.btn[B_REC]);
     }
     ui.force = 1u;
+    if (uxl.loop_pg && !uxl.cap_view) {                 /* page 2: VARY */
+        vy_knob(k, s);
+        return;
+    }
     cap_view(owner, &v);
     if (!v.ln) {
         if (k == 0u)
@@ -5222,7 +5291,8 @@ static unsigned uxl_cap_chip_label(uint32_t i, cap_view_t *v, char chip[8], int 
 }
 #endif
 #endif
-/* The colour of each symbol is the colour of that engine's panel picture (uxl_pcp_eng_bg): ANALOG amber, SEM blue, HADES red, PHYS green, DRONE teal, ENSEMB violet.
+/* The colour of each symbol is the colour of that engine's panel picture (uxl_pcp_eng_bg): ANALOG amber, SEM blue, HADES red, PHYS green, DRONE teal, ENSEMB violet,
+ * NOISE ash lavender.
  * The sound of the selected track as a small symbol in its own colour (owner 2026-12-05: on every PLAY page, where the header has no room
  * for a name). One glyph and one colour per engine, 14 x 14 px; the colours keep clear of the global orange. Engines without a glyph: a dot. */
 static uint8_t uxl_sym_set;
@@ -5256,6 +5326,11 @@ static void uxl_eng_sym(int32_t x, int32_t y, const char *name)
         c = ux_mix(bg, RGB(215, 123, 232), uxl_sym_pct);
         cv_rect(x + 1, y + 2, 3, 3, c); cv_rect(x + 9, y, 3, 3, c); cv_rect(x + 5, y + 5, 3, 3, c);
         cv_rect(x + 10, y + 8, 3, 3, c); cv_rect(x + 2, y + 10, 3, 3, c);
+    } else if (str_eq(name, "NOISE")) {             /* wind: three slanted streaks, two grains of its dust */
+        c = ux_mix(bg, RGB(176, 168, 236), uxl_sym_pct);
+        cv_line_t(x, y + 1, x + 9, y + 4, c, 2); cv_line_t(x + 3, y + 6, x + 13, y + 9, c, 2);
+        cv_line_t(x, y + 10, x + 6, y + 12, c, 2);
+        cv_rect(x + 11, y + 1, 2, 2, c); cv_rect(x + 10, y + 12, 2, 2, c);
     } else {
         cv_rrect(x + 4, y + 4, 6, 6, 3, T_MID, bg);
     }
@@ -5871,7 +5946,7 @@ static void uxl_ev_spring_body(int play,int page2)
         int valid=hp_el1.on&&(hp_er.valid&(1u<<i));
         const param_desc_t *d=valid?track_desc(TSEL,hp_er.id[i]):0;
         const hp_elastic_t *e=&hp_er.spring[i];
-        const char *state=!valid?"FREE":e->paused||hp_el_row_held?"HOLD":hp_el_row_time[i].phase==1u?"PULL":hp_el_row_time[i].phase==2u?"RETURN":"REST";
+        const char *state=!valid?"FREE":e->paused||hp_el_row_held?"HOLD":hp_el_row_time[i].phase==1u?"PULL":hp_el_row_time[i].phase==2u?"RETURN":hp_el_row_time[i].phase==3u?"WAIT":"REST";
         uxl_dc_outline(x,105,54,31,cur==(int)i?T_ACCENT:T_LINE,T_BG);
         cv_free_text(x+2,106,&AF_S,d?d->label:"--",valid?T_TEXT:T_MID,T_BG,50);
         cv_free_text(x+2,120,&AF_S,state,valid?T_ACCENT:T_MID,T_BG,50);
@@ -6579,16 +6654,18 @@ static void uxl_chorus_play_footer(void)
         const char *vb[4];
         int pr=-1;
         for(uint32_t i=0;i<4u;i++) {
-            vb[i]=uxl_pc_word(action_labels[bank][i]);
+            vb[i]=uxl_pc_word(uxl_ev_label(bank,i));
             if(pr<0&&(fm1_in.notes&(1u<<action_keys[i])))pr=(int)i;
         }
+        uxl_pc_lit=uxl_ev_lit(bank);
         uxl_pc_hold_kb(68,"LFO",4,vb,1,0,pr);
+        uxl_pc_lit=0u;
     }
 #else
     if (uxl_lfo_down()) {
         uint32_t bank=UXL_EVB[uxl.ev<UXL_EVN?uxl.ev:0u];
         for(uint32_t i=0;i<4u;i++)
-            cv_free_text(4+(int32_t)i*59,UXL_CHO_ACTION_Y,&AF_S,action_labels[bank][i],
+            cv_free_text(4+(int32_t)i*59,UXL_CHO_ACTION_Y,&AF_S,uxl_ev_label(bank,i),
                          (fm1_in.notes&(1u<<action_keys[i]))?T_ACCENT:T_TEXT,T_BG,55);
     } else uxl_strip_play(UXL_STRIP_Y);
 #endif

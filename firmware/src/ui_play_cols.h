@@ -80,6 +80,9 @@ static UXL_PC_UNUSED void uxl_pc_loop(int y,const uxl_pc_loop_t *l)
  * in violet, the key's letter in the neon edge below, the black keys hinted at the top. nw white keys ending at the top G (4: D..G, 6: B..G); verb[i] names
  * the action on white key i (0: none; "": a free key shown in its place). held: the key is down; blink_on: the chip's phase while it is not; pressed: index
  * among the action keys that is down now, -1 none. Row y..y+30, x 8..231. GREY and MONO draw it in the text colour. */
+/* verb i of the next uxl_pc_hold_kb drawn lit (as pressed) for a state that is on: ELASTIC A2 FREE while the track's
+ * springs run in the background. The caller sets it before the row and clears it after. */
+static UXL_PC_UNUSED uint8_t uxl_pc_lit;
 static UXL_PC_UNUSED void uxl_pc_hold_kb(int y,const char *hold2,int nw,const char *const verb[],
     int held,int blink_on,int pressed)
 {
@@ -109,7 +112,7 @@ static UXL_PC_UNUSED void uxl_pc_hold_kb(int y,const char *hold2,int nw,const ch
     for(i=0;i<nw;i++){
         int x,w,pr;
         if(!verb[i])continue;
-        x=48+a*pitch;w=pitch-1;pr=held&&pressed==a;a++;
+        x=48+a*pitch;w=pitch-1;pr=(held&&pressed==a)||(uxl_pc_lit>>i&1u);a++;
         if(!verb[i][0]){                                    /* a free key: its place kept, dim, with its letter */
             cv_rrect(x,y,w,30,5,ux_mix(T_BG,T_TEXT,12),T_BG);
             cv_text_on(x+(w-text_w(&AF_S,LT[6-nw+i]))/2,y+17,&AF_S,LT[6-nw+i],ux_mix(T_BG,T_TEXT,40),ux_mix(T_BG,T_TEXT,12));

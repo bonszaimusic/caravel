@@ -23,7 +23,7 @@ Image *springs*: `in BUILD, tap LFO, turn SELECT +5, wait 2000`
 | --- | --- |
 | Header | BUILD · SPRINGS · IN PLAY · T1 · ANLG ACID |
 | Body | K1 · COUPLE · OFF · K2 · REFLE… |
-| Body | K3 · SEED |
+| Body | K3 · SEED · K4 · SYNC · FREE |
 | Body | OFF |
 | Body | -- · -- · -- · -- |
 | Body | FREE · FREE · FREE · FREE |
@@ -36,5 +36,5 @@ Image *springs*: `in BUILD, tap LFO, turn SELECT +5, wait 2000`
 | K1 | ? | OFF →  |
 | K2 |  | nothing |
 | K3 |  | nothing |
-| K4 |  | nothing |
+| K4 | ? | FREE → 1/8 |
 <!-- /manual:generated -->

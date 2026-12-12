@@ -79,10 +79,10 @@ static uint32_t ed_unpack7(const uint8_t *a, uint32_t na, uint8_t *out, uint32_t
 static uint8_t ed_smp_buf[512] __attribute__((aligned(4), section(".pool")));
 /* the engine byte of DUMP / RELOAD / TRACK */
 static uint32_t ed_eng(const track_t *t) { return eng_store(t->eng_req % NENGINES); }
-#define ED_NENGINES 6u
+#define ED_NENGINES ((uint32_t)NENG_SHOWN)
 #define ED_PROTOCOL_VERSION CARAVEL_PROTOCOL
-static const char *const ED_ENGINE_NAMES[] = {"ANALOG","PHYS","SEM","HADES","DRONE","ENSEMBLE"};
-_Static_assert(sizeof ED_ENGINE_NAMES/sizeof ED_ENGINE_NAMES[0]==6u,"FORMAT 2 engine table");
+static const char *const ED_ENGINE_NAMES[] = {"ANALOG","PHYS","SEM","HADES","DRONE","ENSEMBLE","NOISE"};
+_Static_assert(sizeof ED_ENGINE_NAMES/sizeof ED_ENGINE_NAMES[0]==NENG_SHOWN,"FORMAT 2 engine table (engines.c ENGINE_ORDER)");
 static uint32_t ed_engine_in(uint32_t e) { return eng_unstore(e); }
 
 /* ---- live sync (v2): while the editor WATCHes, device-side changes are pushed.
@@ -249,7 +249,7 @@ static const param_desc_t *ed_desc(uint32_t scope, uint32_t id, int16_t **vp)
         return ed_tdesc(TSEL, id);
     }
     if (scope == 1 && id == G_ENGSEL) {
-        static const param_desc_t desc={.label="ENG",.fmt=F_ENUM,.min=0,.max=5,.def=0,.names=ED_ENGINE_NAMES};
+        static const param_desc_t desc={.label="ENG",.fmt=F_ENUM,.min=0,.max=NENG_SHOWN-1,.def=0,.names=ED_ENGINE_NAMES};
         *vp=&song.g[id];return &desc;
     }
     if (scope == 1 && id < G_COUNT) {

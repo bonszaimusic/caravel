@@ -2459,6 +2459,10 @@ static void ui_input(void)
     }
 #if CARAVEL_UX_LAYERS
 #if CARAVEL_UX_CAPTURE
+#if UXL_LOOP_PAGE
+    if (save == BT_HOLD && uxl.play && vy_undo()) {                 /* SAVE held in PLAY: a VARY of the loop first */
+    } else
+#endif
     if (save == BT_HOLD && undo_loop && cap_un[undo_loop - 1u]) {   /* SAVE held: the cleared loop first (PLAY and BUILD) */
         if (!cap_post(CAP_OP_UNDO, undo_loop - 1u, 0u))
             ui_message("CAPTURE BUSY");

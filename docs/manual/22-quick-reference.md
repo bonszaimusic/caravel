@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
-# 21 Quick reference
+# 22 Quick reference
 
 <!-- manual:toc -->
 **Contents**
@@ -61,6 +61,7 @@ every change.
 | hold [SEQ] + D5 | LOOP | Pause the loop; again: run. |
 | hold [SEQ] + E5 | LOOP | Undo the last change of the loop. |
 | hold [SEQ] + G5 | LOOP | Clear the loop; hold [SAVE] to get it back. |
+| turn SELECT +1 | LOOP | Page 2, VARY: K1 EUCLID, K2 VARY, K3 SHIFT, K4 FORM change the loop at every step. |
 
 ### Effects, mutes and tempo
 

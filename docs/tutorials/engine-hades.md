@@ -21,4 +21,4 @@ A bass-focused saw/pulse voice with two phase-locked suboscillators, a resonant 
 
 ENV controls attack, decay, sustain and release. ARP, HARMONY, CHORD EXT, FX and note CAPTURE are track facilities shared with the other engines. Use the track overview or MIX to balance levels; SAVE opens PROJECT. The project keeps the CAPTURE loops too.
 
-[Engine reference](../engines/hades-engine.md) · [All six engines](../engines/overview.md) · [Basics](basics.md)
+[Engine reference](../engines/hades-engine.md) · [All engines](../engines/overview.md) · [Basics](basics.md)

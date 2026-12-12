@@ -141,7 +141,7 @@ in BUILD, tap SAVE, turn SELECT +2, turn K2 +3 -> "HADES" and "DEEP SUB"
 in BUILD, tap SAVE, turn SELECT +2, turn K3 +1 -> "ON"
 in BUILD, tap SAVE, turn SELECT +2, turn K4 +1 -> "FAV" and "NO FAVORITES"
 in BUILD, tap SAVE, turn SELECT +2, turn K4 +2 -> "BASS" and "SQR BASS"
-in BUILD, tap SAVE, turn SELECT +2, turn K4 +4 -> "PAD" and "DEEP DRONE"
+in BUILD, tap SAVE, turn SELECT +2, turn K4 +4 -> "PAD" and "GRIT DRONE"
 -->
 
 ## 12.4 PHRASES: ready-made sequences
@@ -187,7 +187,7 @@ in BUILD, tap SAVE, turn SELECT +3, tap OCT+, wait 3000, tap SEQ -> "A2" and "AC
 | K4 | `SONG` `CLEAR` | Has nothing to clear in Caravel: always `NOTHING TO CLEAR`. |
 
 [OCT-] cancels. Caravel has no songs: `SEC` and `SONG` are left over from the firmware Caravel grew from. To play
-one project after another, load it while the music runs (`LIVE LOAD`, [20.4](20-system.md#204-audio-speaker-usb-click-and-tuning)).
+one project after another, load it while the music runs (`LIVE LOAD`, [21.4](21-system.md#214-audio-speaker-usb-click-and-tuning)).
 
 <!-- maintainer: owner question "where are songs and sections explained" (2026-12-09): nowhere, because there are none.
      Song/Chain was removed in Caravel 1.0 (README "absent, as are Song/Chain"; params.c has no SONG page since

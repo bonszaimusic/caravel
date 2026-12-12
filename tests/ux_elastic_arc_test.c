@@ -48,11 +48,13 @@ int main(void)
     assert(uxl_el_arc_frac(0,1,1)==76);
     assert(uxl_el_arc_frac(1,1,1)==38);
     assert(uxl_el_arc_frac(2,1,1)==76);
-    assert(uxl_el_arc_frac(3,1,1)==-1);
+    assert(uxl_el_arc_frac(3,1,1)==0);              /* SYNC FREE */
+    hp_el_sync_track[0]=2u;                         /* SYNC 1/4 */
+    assert(uxl_el_arc_frac(3,1,1)==38);
     hp_el_setup_page=1;
     assert(uxl_ev_frac(ACT_BANK_ELASTIC,0)==76);
     assert(uxl_ev_frac(ACT_BANK_ELASTIC,1)==38);
-    assert(uxl_ev_frac(ACT_BANK_ELASTIC,3)==-1);
+    assert(uxl_ev_frac(ACT_BANK_ELASTIC,3)==38);    /* SPRINGS K4: SYNC */
     puts("ux_elastic_arc_test: ELASTIC values, arcs, BUILD template, PLAY spring and pages PASS");
     return 0;
 }

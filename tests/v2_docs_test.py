@@ -30,7 +30,7 @@ class DocsTests(unittest.TestCase):
         self.write("docs/tutorials/img/one-sound.png", b"\x89PNG fixture")
         self.write("web/other.py", "print('code')\n")
         self.release = self.commit("release")
-        self.write("docs/release-211.md", "# Caravel 2.1.1\n\nStatus: published.\n")
+        self.write("docs/release-2.2.0.md", "# Caravel 2.2.0\n\nStatus: published.\n")
         self.write("CHANGELOG.md", "changelog\n")
         self.docs = self.commit("docs")
         self.site = self.root / "site"
@@ -85,12 +85,15 @@ class DocsTests(unittest.TestCase):
         self.assertNotIn("Body", elastic)
         for page, entry in v2_docs.guide_redirects.REDIRECTS.items():
             text = (out / page).read_text()
-            self.assertEqual(entry is None, 'id="outdated-guide"' in text, page)
+            self.assertEqual(entry is None and page not in v2_docs.guide_redirects.CURRENT, 'id="outdated-guide"' in text, page)
             self.assertNotIn(">Guides<", text, page)
         notes = (out / "tutorials/release-notes/index.html").read_text()
-        self.assertIn("Outdated, see the manual.", notes)
-        self.assertIn('<a href="../../manual/">Caravel manual</a>', notes)
-        self.assertLess(notes.index('id="outdated-guide"'), notes.index("<main>"))
+        self.assertNotIn("Outdated, see the manual.", notes)                   # the release notes are current
+        self.assertIn('href="../../manual/index.html"', notes)
+        tips = (out / "tutorials/engine-tips/index.html").read_text()
+        self.assertIn("Outdated, see the manual.", tips)
+        self.assertIn('<a href="../../manual/">Caravel manual</a>', tips)
+        self.assertLess(tips.index('id="outdated-guide"'), tips.index("<main>"))
         landing = (out / "index.html").read_text()
         self.assertIn('<a href="manual/">MANUAL', landing)
         self.assertIn('href="manual/workflow/#26-page-sets-what-play-shows"', landing)

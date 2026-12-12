@@ -73,6 +73,15 @@ static uint8_t cap_wl[NTRK], cap_fr[NTRK], cap_rot[NTRK], cap_wla[NTRK], cap_fra
 static uint16_t cap_bf[NTRK];
 static uint32_t cap_bar_seen;
 static uint8_t cap_align[NTRK];                  /* a loop loaded with a project: its first run is set on the bar grid */
+/* LOOP page 2, VARY (ui_loop_vary.h): the UI works out the whole new loop in cap_vstage, posts CAP_OP_VARY and does not touch
+ * the stage again until cap_vbusy is 0; the audio context only checks and copies it (no planning, sorting or pairing here).
+ * cap_vepoch counts the changes of a loop's notes made by anything else (a take, an overdub, a clear, an undo, a load): a stage
+ * worked out from an older loop is refused. cap_vc counts VARY's own writes (the save's signature). */
+typedef struct { cap_ev_t ev[CAP_N]; uint32_t epoch; uint8_t n, i, bars, fresh; } cap_vstage_t;
+static cap_vstage_t cap_vstage;                  /* (.bss: the pool has no room left) */
+static volatile uint8_t cap_vbusy;               /* UI sets it with the post, audio clears it when the stage is read */
+static volatile uint32_t cap_vepoch[NTRK];
+static uint8_t cap_vc[NTRK];
 static uint32_t cap_win_u(uint32_t wl) { return wl ? 1024u << (wl - 1u) : 0u; }   /* window length, 1/4096 bar; 0 = whole */
 static uint32_t cap_grid_off(uint32_t bf, uint32_t len_u) { return (bf < 2048u ? bf : bf + len_u - 4096u) & (len_u - 1u); }
 /* el: the bar clock since the loop's start (Q16). Returns the place in the stored loop, *x the place inside the pass (1/4096 bar).
@@ -551,6 +560,7 @@ static uint32_t cap_take(uint32_t i, uint32_t nb, uint32_t *over)
         tmp[j]=e;
     }
     cap_gen[i]++;
+    cap_vepoch[i]++;
     memcpy(cap_loop[i], tmp, n * sizeof tmp[0]);
     cap_ln[i] = (uint8_t)n;
     cap_un[i] = 0u;
@@ -606,6 +616,7 @@ static void cap_clear(uint32_t i)
 {
     cap_release(i);
     cap_gen[i]++;
+    cap_vepoch[i]++;
     cap_ln[i] = 0;
     cap_full[i] = cap_wait[i] = cap_align[i] = 0;
     cap_st[i] = 0;
@@ -726,10 +737,10 @@ static void cap_wipe(uint32_t i)                                 /* SEQ held: th
 }
 /* ---- the UI's commands to the audio context, and the outcomes back (device plan C-a) ---- */
 enum { CAP_OP_REC = 1, CAP_OP_TOGGLE, CAP_OP_WIPE, CAP_OP_ALL_PAUSE, CAP_OP_QUANT, CAP_OP_UNDO,
-       CAP_OP_PLAY, CAP_OP_FROM, CAP_OP_ROTATE };
+       CAP_OP_PLAY, CAP_OP_FROM, CAP_OP_ROTATE, CAP_OP_VARY };
 enum { CAPR_NONE, CAPR_CAPTURED, CAPR_OVERDUB, CAPR_NOTHING, CAPR_NOTHING_ADD, CAPR_FULL, CAPR_PAUSED, CAPR_RUNS,
        CAPR_NO_LOOP, CAPR_NO_CLOCK, CAPR_CLEARED, CAPR_QUANT_NEXT, CAPR_QUANT_OFF,
-       CAPR_RESTORED };
+       CAPR_RESTORED, CAPR_VARY_OLD };
 #define CAP_Q 8u                                                 /* a power of two */
 static volatile uint16_t cap_cq[CAP_Q];                          /* op | track << 4 | bars << 8 */
 static volatile uint8_t cap_cq_w, cap_cq_r;                      /* UI writes cap_cq_w, audio writes cap_cq_r */
@@ -775,6 +786,7 @@ static uint32_t cap_unwipe(uint32_t i)
         return CAPR_CLEARED;
     }
     cap_gen[i]++;
+    cap_vepoch[i]++;
     cap_ln[i] = cap_un[i];
     cap_full[i] = cap_ln[i] == CAP_N;
     if (cap_ust[i] == 1u) {              /* it ran: on in step with the bar clock, nothing of this cycle is played again */
@@ -794,6 +806,51 @@ static uint32_t cap_unwipe(uint32_t i)
         (void)cap_quant_request(i, cap_uq[i]);
     return CAPR_RESTORED;
 }
+/* audio, CAP_OP_VARY: the stage becomes the loop. On a loop: only if it is still the loop the stage was worked out from.
+ * fresh: a new loop where there is none (the clock must run), bar 1 on the bar line just gone. The notes sounding end. */
+static uint32_t cap_vary_apply(void)
+{
+    const cap_vstage_t *s = &cap_vstage;
+    const uint32_t i = s->i;
+    uint32_t x;
+    if (i >= NTRK || !s->n || s->n > CAP_N) return CAPR_VARY_OLD;
+    if (s->fresh) {
+        if (cap_ln[i] || !s->bars || s->bars > 32u || (s->bars & (s->bars - 1u))) return CAPR_VARY_OLD;
+        if (!song.playing) return CAPR_NO_CLOCK;
+    } else if (!cap_ln[i] || !cap_len[i] || s->epoch != cap_vepoch[i]) {
+        return CAPR_VARY_OLD;
+    }
+    {   /* the playback scan takes every time inside the loop and in order: a stage that is not is refused (at most CAP_N) */
+        const uint32_t len = CAP_U(s->fresh ? (uint32_t)s->bars << 16 : cap_len[i]);
+        for (uint32_t k = 0; k < s->n; k++)
+            if (s->ev[k].t >= len || (k && s->ev[k].t < s->ev[k - 1u].t))
+                return CAPR_VARY_OLD;
+    }
+    cap_release(i);
+    memcpy(cap_loop[i], s->ev, s->n * sizeof s->ev[0]);
+    cap_ln[i] = s->n;
+    cap_full[i] = s->n == CAP_N;
+    cap_gen[i]++;
+    cap_vc[i]++;
+    if (s->fresh) {                      /* as a take would start it, but on the bar grid, with nothing from the live ring */
+        cap_quant_abort(i);
+        cap_qactive[i] = cap_qwant[i] = cap_qready[i] = cap_qdirty[i] = cap_qn[i] = 0u;
+        cap_un[i] = 0u;
+        cap_bf[i] = 0u;
+        cap_wl[i] = cap_fr[i] = cap_rot[i] = cap_wla[i] = cap_fra[i] = cap_rota[i] = 0u;
+        cap_len[i] = (uint32_t)s->bars << 16;
+        cap_o[i] = perf_bars_q16 & ~0xFFFFu;
+        cap_wait[i] = cap_align[i] = 0u;
+        cap_st[i] = 1u;
+        cap_tt[i] = perf_bars_q16;
+        cap_taken_serial[i] = cap_serial[i];
+        (void)cap_pos(perf_bars_q16 - cap_o[i], CAP_U(cap_len[i]), 0u, 0u, 0u, 0u, &x);
+        cap_last[i] = (int32_t)x;        /* nothing of this bar before now is played */
+    } else {
+        cap_quant_dirty(i);
+    }
+    return 0;
+}
 /* audio, the top of a block: every posted command, in order */
 static void cap_commands(void)
 {
@@ -803,6 +860,7 @@ static void cap_commands(void)
         if (op == CAP_OP_ALL_PAUSE) {
             cap_all_pause();
         } else if (i >= NTRK) {
+            if (op == CAP_OP_VARY) cap_vbusy = 0;
             continue;
         } else if (op == CAP_OP_REC) {
             uint32_t over = 0, ons;
@@ -843,6 +901,14 @@ static void cap_commands(void)
             else cap_rot[i] = (uint8_t)(nb & ((CAP_U(cap_len[i]) >> 9) - 1u));
             cap_gen[i]++;
             if (cap_st[i] != 1u) cap_set_apply(i, perf_bars_q16);      /* paused: at once */
+        } else if (op == CAP_OP_VARY) {
+            uint32_t r;
+            RING_PUBLISH();                              /* the stage is read after the command */
+            r = cap_vary_apply();
+            RING_PUBLISH();                              /* the stage is read before the UI may write it again */
+            cap_vbusy = 0;
+            if (r)
+                cap_answer(r);
         } else if (op == CAP_OP_QUANT) {
             if (!cap_quant_request(i, nb))
                 cap_answer(CAPR_NO_LOOP);
@@ -861,7 +927,7 @@ static uint32_t cap_save_sig(void)
     uint32_t i, s = 0;
     for (i = 0; i < NTRK; i++)
         s = s * 1000003u + (cap_ln[i] ? cap_tt[i] * 31u + cap_ln[i] + cap_len[i] * 7u + cap_wl[i] * 11u + cap_fr[i] * 13u +
-                            cap_rot[i] * 17u + cap_qwant[i] * 19u + (cap_st[i] == 2u && !cap_wait[i]) * 23u : 0u);
+                            cap_rot[i] * 17u + cap_qwant[i] * 19u + (cap_st[i] == 2u && !cap_wait[i]) * 23u + cap_vc[i] * 29u : 0u);
     return s;
 }
 /* the loops that fit into max bytes, the selected track's first; *skipped = how many did not. Returns the bytes written */
@@ -938,6 +1004,7 @@ static void cap_import(const uint8_t *r)
     const uint32_t i = r[0];
     uint32_t j, len_u;
     cap_gen[i]++;
+    cap_vepoch[i]++;
     for (j = 0; j < r[1]; j++) {
         uint32_t w;
         memcpy(&w, r + CAP_REC_HEAD + j * 4u, 4);

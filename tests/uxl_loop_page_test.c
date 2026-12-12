@@ -42,6 +42,22 @@ static void turn(unsigned role, int n)
     steps(300);
 }
 static cap_view_t view(void) { cap_view_t v; cap_view(cap_selected(), &v); return v; }
+/* the parameter knob k turns on the page on show, as uxl_knob finds it */
+static int knob_ref(unsigned k, hp_ref_t *r)
+{
+    uxl_tg_t tg[4];
+    if (uxl_group_now() >= UXL_EXTRA_BASE) {
+        int ok;
+        uxl_extra_enter(uxl_group_now());
+        uxl.play = 0;
+        ok = uxl_inter_ref(k, r);
+        uxl.play = 1;
+        return ok && hp_desc(*r);
+    }
+    uxl_group(uxl.area, uxl_group_now(), tg);
+    *r = uxl_ref(&tg[k]);
+    return hp_desc(*r) != 0;
+}
 static void frame(const char *name)
 {
     char p[600];
@@ -148,11 +164,12 @@ int main(int argc, char **argv)
     hold(B_SEQ, 500); key(action_keys[1]); let_go();      /* E: back */
     assert(view().ln == ln);
 
-    {   /* SELECT has nothing to do on this page: it stays, and the page below does not turn */
+    {   /* SELECT only turns between LOOP and VARY (uxl_loop_vary_test): the page stays, the one below does not turn */
         const uint32_t group = uxl_group_now();
         turn(EN_SELECT, 3);
+        assert(uxl.loop_pg == 1u);
         turn(EN_SELECT, -5);
-        assert(uxl.loop && uxl.area == area && uxl_group_now() == group);
+        assert(uxl.loop && !uxl.loop_pg && uxl.area == area && uxl_group_now() == group);
     }
     {   /* LFO held has nothing to do here: the page stays, D..G play, a turn stays, and letting go changes no page */
         hold(B_LFO, 600);
@@ -187,15 +204,67 @@ int main(int argc, char **argv)
     press(B_SEQ);
     press(B_ENV);                                         /* .. and its own button only closes the page */
     assert(!uxl.loop);
-    {   /* the same on ARP and GLO; a sound page keeps LFO's verbs. A hold is no page change anywhere. */
+    {   /* ARP and GLO have no verbs: no key row, D..G play. A turn with LFO held is MOMENTARY there too, on every group:
+         * it goes back when LFO is let go. A sound page keeps LFO's verbs. A hold is no page change anywhere. */
         static const uint8_t QUIET[2] = {B_ARP, B_GLO};
         for (unsigned i = 0; i < 2u; i++) {
             press(QUIET[i]);
             area = uxl.area;
             hold(B_LFO, 600);
-            assert(!uxl_lfo_down() && !uxl_swallow(action_keys[0]));
+            assert(!uxl_lfo_down() && uxl_lfo_mom() && uxl.area == area);
+            for (unsigned j = 0; j < 4u; j++) {                   /* D E F G: notes, not verbs */
+                assert(!uxl_swallow(action_keys[j]));
+                web_buttons(1u << B_LFO); web_keys(1u << action_keys[j]); steps(120);
+                assert(kb_note[action_keys[j]] != KB_SILENT);
+                web_keys(0); steps(120);
+            }
             let_go();
-            assert(uxl.area == area);
+            assert(uxl.area == area && !uxl.mom);
+            uint32_t seen[6], groups = 0;
+            for (unsigned g = 0; g < 6u; g++, turn(EN_SELECT, 1)) {
+                hp_ref_t r[2];
+                int32_t was[2];
+                unsigned kk[2], n = 0;
+                const uint32_t now = uxl_group_now();
+                int again = 0;
+                for (unsigned q = 0; q < groups; q++) again |= seen[q] == now;
+                if (again) continue;
+                seen[groups] = now;
+                for (unsigned k = 0; k < 4u && n < 2u; k++)
+                    if (knob_ref(k, &r[n])) { kk[n] = k; was[n] = hp_get(r[n]); n++; }
+                assert(n == 2u);
+                hold(B_LFO, 300);
+                for (unsigned k = 0; k < 2u; k++) {
+                    const param_desc_t *d = hp_desc(r[k]);
+                    web_buttons(1u << B_LFO); turn(EN_K1 + kk[k], was[k] > (d->min + d->max) / 2 ? -3 : 3);
+                    assert(hp_get(r[k]) != was[k]);
+                }
+                assert(uxl.mom && uxl.area == area);
+                let_go();
+                for (unsigned k = 0; k < 2u; k++)
+                    assert(hp_get(r[k]) == was[k]);
+                assert(!uxl.mom && uxl.area == area && uxl_group_now() == now);
+                groups++;
+            }
+            assert(groups >= 2u);
+        }
+        {   /* GLO LEVEL: the four knobs are the four tracks' LEVEL, four entries of the journal; all four go back */
+            int32_t was[4];
+            press(B_GLO);
+            for (unsigned g = 0; g < 6u && uxl_group_now(); g++) turn(EN_SELECT, 1);
+            assert(uxl.area == UXL_MIX && !uxl_group_now());
+            for (unsigned t = 0; t < 4u; t++) was[t] = trk[t].p[P_LEVEL];
+            hold(B_LFO, 300);
+            for (unsigned t = 0; t < 4u; t++) { web_buttons(1u << B_LFO); turn(EN_K1 + t, -4); }
+            for (unsigned t = 0; t < 4u; t++) assert(trk[t].p[P_LEVEL] < was[t]);
+            assert(uxl.mom == 15u);
+            let_go();
+            for (unsigned t = 0; t < 4u; t++) assert(trk[t].p[P_LEVEL] == was[t]);
+            assert(!uxl.mom && uxl.area == UXL_MIX);
+            turn(EN_K2, -2);                                     /* without LFO: the turn stays */
+            assert(trk[1].p[P_LEVEL] < was[1]);
+            turn(EN_K2, 2);
+            assert(trk[1].p[P_LEVEL] == was[1]);
         }
         press(B_ENV);
         area = uxl.area;

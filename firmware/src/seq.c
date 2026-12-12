@@ -1202,6 +1202,10 @@ static volatile uint32_t beat_pos, beat_n;      /* samples into the beat, the be
  * never counts in (its Start starts). STOP (seq_stop) cancels it. */
 #define CLK_START 0xFFFFFFFFu
 static uint32_t clk_pos = CLK_START, clk_step;  /* samples into the 1/16 step, the step of the bar (0..15) */
+/* ELASTIC SYNC's grid: the 1/16 steps since PLAY (clk_n16, a multiple of 16 on each bar line) and, published once a
+ * block as one aligned word for the UI thread, that count in Q8 with the fraction of the step playing (seq_grid_now) */
+static uint32_t clk_n16;
+static volatile uint32_t clk_grid_q8;
 static volatile uint8_t cin_left, cin_total;    /* the count-in's beats still to come (0: none), of how many */
 static volatile uint32_t cin_pos;               /* samples into its beat playing */
 static uint8_t cin_flush;                       /* the count-in ended in this block: record what was kept */
@@ -1927,6 +1931,8 @@ static void seq_start(void)
     harmony_bar = 0;
     beat_pos = 0; beat_n = 0;                      /* the ARP LED's beat from the top too */
     clk_pos = CLK_START;                           /* the metronome's first beat with step 0 */
+    clk_n16 = 0;
+    clk_grid_q8 = 0;
     song.playing = 1;
     arp_bar_last = HARM_BAR();
 #if FELUCCA_PERF_HW
@@ -2567,6 +2573,8 @@ static __attribute__((noinline)) void seq_resync(void)
     arp_bar_last = HARM_BAR();
     beat_pos = beat_n = clk_step = 0;
     clk_pos = 0;
+    clk_n16 = 0;
+    clk_grid_q8 = 0;
     if (click_wanted()) click_req = 2;              /* retain queued-clock progress after the downbeat */
     slicer_start();
     perf_start();
@@ -2622,15 +2630,21 @@ static void click_tick(uint32_t adv)
     if (clk_pos == CLK_START) {
         clk_pos = 0;
         clk_step = 0;
+        clk_n16 = 0;
         beat = 2;
     } else {
         clk_pos += adv;
         while (clk_pos >= p) {                      /* (as seq_tick: the remainder kept) */
             clk_pos -= p;
             clk_step = (clk_step + 1u) & 15u;
+            clk_n16++;
             if (!(clk_step & 3u))
                 beat = clk_step ? 1u : 2u;
         }
+    }
+    {
+        uint32_t f = p && clk_pos < p && clk_pos < 0x01000000u ? (clk_pos << 8) / p : 255u;   /* one divide a block */
+        clk_grid_q8 = (clk_n16 << 8) + (f > 255u ? 255u : f);
     }
     if (beat && click_wanted())
         click_req = (uint8_t)beat;
@@ -2645,6 +2659,15 @@ static int32_t click_beat_now(void)
     if (!song.playing)
         return -1;
     return clk_pos == CLK_START ? 0 : (int32_t)(clk_step >> 2);
+}
+/* ELASTIC SYNC (UI thread): 1 and the transport's position in 1/16 steps since PLAY, Q8, while it plays (internal or
+ * external clock); 0 stopped or counting in: SYNC is FREE then */
+static __attribute__((unused)) int seq_grid_now(uint32_t *pos_q8)
+{
+    if (!song.playing || cin_left)
+        return 0;
+    *pos_q8 = clk_grid_q8;
+    return 1;
 }
 
 /* Rare FULL launch only. Sound decoding and validation ran in the main loop.

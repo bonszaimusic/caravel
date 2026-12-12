@@ -59,10 +59,6 @@
     "reason": "PHASE/FM6/DRUM-X and old format integration; retained six engines tested in regress/engine-specific suites",
     "source_before_cleanup": "aac1bc2"
   },
-  "tests/noise_test.c": {
-    "reason": "Retired engine/DSP-only fixture (E85): noise",
-    "source_before_cleanup": "aac1bc2"
-  },
   "tests/project_compat_test.c": {
     "reason": "old-project migration/trial behavior; replaced by FORMAT 2 WASM guard and strict codec rejection",
     "source_before_cleanup": "aac1bc2"

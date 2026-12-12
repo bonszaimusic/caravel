@@ -58,18 +58,18 @@
 #ifndef CARAVEL_UX_EVOLVE
 #define CARAVEL_UX_EVOLVE 0
 #endif
-/* E85: FORMAT 2 and its six-engine profile are the new basis. */
+/* E85: FORMAT 2 and its engine profile (six engines in 1.0, NOISE appended as the seventh) are the new basis. */
 #ifndef CARAVEL_SLIM
 #define CARAVEL_SLIM 1
 #endif
-/* FORMAT 2 (docs/FORMAT_2_ENTWURF): one new revision of everything stored. Needs CARAVEL_SLIM (six engines, stored as 0..5).
+/* FORMAT 2 (docs/FORMAT_2_ENTWURF): one new revision of everything stored. Needs CARAVEL_SLIM (the engine profile: seven engines, stored as 0..6).
  * Every commit record carries the tag ST_FMT2 (storage.c); an object without it is OLD DATA: it is never loaded,
  * never overwritten without the owner's say (the first-start notice, ui_f2.c), only listed and erased. Projects are "FUNW". */
 #ifndef CARAVEL_FORMAT2
 #define CARAVEL_FORMAT2 1
 #endif
 #if !CARAVEL_FORMAT2 || !CARAVEL_SLIM
-#error "Caravel 1.0 requires FORMAT 2 and the six-engine profile"
+#error "Caravel requires FORMAT 2 and its engine profile (CARAVEL_SLIM)"
 #endif
 /* ELASTIC P1 with the spring page: the production profile (tools/build.py) builds it; native tests default to off. */
 #ifndef CARAVEL_ELASTIC_P1
@@ -221,8 +221,10 @@ static int32_t stasis_tone_sm = 64 * 256; /* click-free control-block slew */
 #define NENGINES 18u
 #define ENGI_FM6 12u
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
-#if CARAVEL_SLIM                                       /* E27, E29: six engines stay: ANALOG PHYS SEM HADES DRONE ENSEMBLE */
-#define NENG_SHOWN 6
+#define ENGI_NOISE 11u           /* NOISE (Felucca's eng_noise.c taken into Caravel: eng_noise_cv.c), back in the profile after 1.0 */
+#if CARAVEL_SLIM                                       /* E27, E29: six engines stay: ANALOG PHYS SEM HADES DRONE ENSEMBLE;
+                                                        * NOISE (11) appended as the seventh (stored as 6) */
+#define NENG_SHOWN 7
 #define ENG_FALLBACK 0u                                 /* a removed engine's sounds play as ANALOG */
 #else
 #define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - !FELUCCA_SLICE)

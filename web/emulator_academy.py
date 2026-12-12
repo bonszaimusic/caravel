@@ -12,6 +12,9 @@ Both changes live here, in the site composition: the tag's sources stay untouche
 exactly once.
 
   python3 web/emulator_academy.py build/emu
+
+Since 2026-12-12 web/emu/build.sh applies the same switch-off to every 2.x-profile build (emu-play included); a page that
+is already switched off is accepted as it is (the Pages job runs this again after the tag's build.sh).
 """
 import re
 import sys
@@ -27,6 +30,9 @@ def apply(emu):
     emu = Path(emu)
     page = emu / "index.html"
     text = page.read_text(encoding="utf-8")
+    if done(text):                     # web/emu/build.sh already switched the 2.x profile off (owner 2026-12-12)
+        (emu / "tutorial_data.mjs").unlink(missing_ok=True)
+        return text
     text, count = IMPORT.subn(lambda match: STUB, text)
     if count != 1:
         raise ValueError("emulator page has no tutorial_data import to replace")
@@ -36,6 +42,12 @@ def apply(emu):
     page.write_text(text, encoding="utf-8")
     (emu / "tutorial_data.mjs").unlink(missing_ok=True)
     return text
+
+
+def done(text):
+    """the page is already switched off: the stub once, no data import, both hiding rules, the markers still there"""
+    return (text.count(STUB) == 1 and not IMPORT.search(text) and text.count(HIDE) == 1 and
+            text.count('class="tour-launch"') == 1 and text.count('id="shimmer-probe"') == 1)
 
 
 def main():

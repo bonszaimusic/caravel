@@ -35,6 +35,9 @@ The ARP area of PLAY and the arpeggiator pages.
 | K3 | `OCT` | Over how many octaves: `1` to `4`. |
 | K4 | `GATE` | How long each note sounds, in `%` of its step. |
 
+As on GLO, a turn with [LFO] held lasts only until you let go of [LFO]: the value goes back (`BACK`), on every ARP page of
+PLAY. D5 to G5 go on playing notes while [LFO] is held.
+
 <!-- maintainer: REPEA is drawn cut short (the probe reports "REPEA"); what each order sounds like is NOT RUN (owner). -->
 
 <!-- manual:example
@@ -47,6 +50,7 @@ in PLAY, tap ARP, turn K2 -4 -> "1/2"
 in PLAY, tap ARP, turn K2 +2 -> "1/32"
 in PLAY, tap ARP, turn K3 +3 -> "4"
 in PLAY, tap ARP, turn K4 +1 -> "51 %"
+in PLAY, tap ARP, hold LFO, turn K2 +1, let go -> "BACK" and "1/16"
 in BUILD, tap ARP, wait 2000 -> "MODE" and "RATE" and "OCT" and "GATE"
 -->
 

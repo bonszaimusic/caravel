@@ -33,6 +33,14 @@ class AcademySwitchOffTests(unittest.TestCase):
         self.assertIn("#shimmer-probe { display:none !important; }", text)
         self.assertFalse((self.emu / "tutorial_data.mjs").exists())
 
+    def test_a_switched_off_page_is_accepted_once_more(self):
+        """web/emu/build.sh (2.x profile) switches the page off; the Pages job then runs apply() again"""
+        self.page('<style>a{}</style><section id="shimmer-probe" hidden></section><div class="tour-launch"></div><script type="module">\n' + IMPORT + 'run();</script>')
+        first = emulator_academy.apply(self.emu)
+        (self.emu / "tutorial_data.mjs").write_text("export const TOUR_AMBIENT_STAGES = [{}];\n")
+        self.assertEqual(emulator_academy.apply(self.emu), first)
+        self.assertFalse((self.emu / "tutorial_data.mjs").exists())
+
     def test_refuses_a_page_without_the_markers(self):
         probe = '<section id="shimmer-probe"></section>'
         for text in ('<style></style>' + probe + '<div class="tour-launch"></div>',                    # no import

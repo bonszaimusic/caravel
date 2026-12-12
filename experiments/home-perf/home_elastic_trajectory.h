@@ -3,8 +3,9 @@
  * A turn schedules a pull instead of immediately changing the live parameter.
  * End of PULL starts a bounded oscillatory return around the saved anchor.
  * PULL is 16ms..45s; finite RETURN is 16ms..300s, plus unattenuated INF.
- * Musical BOUNCE uses the internal/filtered external transport BPM; old
- * untagged BOUNCE values keep their v4 cycle-count behavior.
+ * Musical BOUNCE follows the transport position while it plays (internal or
+ * external clock), else the transport BPM; old untagged BOUNCE values keep
+ * their v4 cycle-count behavior.
  */
 #ifndef CARAVEL_HOME_ELASTIC_TRAJECTORY_H
 #define CARAVEL_HOME_ELASTIC_TRAJECTORY_H
@@ -20,7 +21,10 @@ typedef struct {
     hp_es_phase_t sync_phase; /* phase and BPM carry; preserved by HOLD */
     uint8_t return_infinite;
     uint8_t reflect_snapshot; /* 0..100 restitution, latched per gesture */
-    uint8_t phase; /* 0 idle, 1 pull, 2 return */
+    uint32_t wait_q8; /* phase 3: the grid point RETURN starts on; phase 2 with tpos_ok: the transport position
+                       * BOUNCE counted to (both 1/16 steps since PLAY, Q8) */
+    uint8_t phase; /* 0 idle, 1 pull, 2 return, 3 held at the goal until the SYNC grid point */
+    uint8_t tpos_ok; /* phase 2: wait_q8 holds the transport position, BOUNCE follows the transport */
 } hp_et_t;
 
 typedef struct {
@@ -95,7 +99,7 @@ static inline void hp_et_reset(hp_et_t *t)
     t->elapsed_ms=t->last_ms=0u;
     t->pull_duration_ms=t->return_duration_ms=0u;
     t->bounce_snapshot=0u;t->reflect_snapshot=0u;t->phase=0u;
-    t->sync_phase=(hp_es_phase_t){0};t->return_infinite=0u;
+    t->sync_phase=(hp_es_phase_t){0};t->return_infinite=0u;t->wait_q8=0u;t->tpos_ok=0u;
 }
 static inline void hp_et_cancel(hp_elastic_t*e,hp_et_t*t)
 {
@@ -126,7 +130,7 @@ static inline void hp_et_touch(hp_elastic_t*e,hp_et_t*t,int32_t raw,uint32_t now
        t->bounce_snapshot>HP_EC_BOUNCE_MAX)t->bounce_snapshot=HP_EC_BOUNCE_MAX;
     t->return_infinite=(uint8_t)(hp_es_is_sync(t->bounce_snapshot) &&
                                 times.back==HP_ES_RETURN_INF);
-    t->sync_phase=(hp_es_phase_t){0};
+    t->sync_phase=(hp_es_phase_t){0};t->tpos_ok=0u;
     t->reflect_snapshot=times.bounce?times.reflect:0u; /* legacy tests clamp */
     e->active=1u;e->v=0;
 }
@@ -140,15 +144,53 @@ static inline int32_t hp_et_osc(uint32_t u,uint32_t cycles)
     int32_t v=65536-(int32_t)(2u*hp_et_ease(frac));
     return (index&1u)?-v:v;
 }
-static inline void hp_et_poll_bpm(hp_elastic_t*e,hp_et_t*t,uint32_t now,
-                                  hp_et_cfg_t times,hp_elastic_cfg_t cfg,
-                                  uint32_t bpm)
+/* SYNC (the spring's start on the grid): the next grid point at or after pos, both in 1/16 steps Q8.
+ * div_q8 is a power of two (1/8 .. 1 bar), so the uint32 wrap of pos keeps the grid. */
+static inline uint32_t hp_et_next_grid(uint32_t pos_q8,uint32_t div_q8)
+{
+    uint32_t r=pos_q8&(div_q8-1u);
+    return r?pos_q8+(div_q8-r):pos_q8;
+}
+/* BOUNCE on the transport: a position delta in 1/16 steps Q8 is a quarter-note delta in Q12 times 4 (1024 a 1/16).
+ * More than 4 bars in one poll is a jump (a song position, a stall): no catch-up. */
+#define HP_ET_TR_JUMP_Q8 (64u*256u)
+/* pos_q8: the transport's position in 1/16 steps since PLAY, Q8, NULL while it is stopped (or counting in).
+ * div_q8: 0 FREE (or stopped: then a waiting spring starts at once), else the SYNC grid in the same units. With a
+ * grid, the end of PULL holds the spring at its goal (phase 3) and RETURN starts on the next grid point.
+ * A tempo-synced BOUNCE runs from the transport while it plays, as ARP and SEQ do: its phase starts at 0 when RETURN
+ * starts (on the grid point with SYNC) and then moves by the transport's delta, so a tempo change keeps it on the
+ * beat. Stopped, it runs from ms x BPM. A restart or a jump keeps the phase and counts on from the new position. */
+static inline void hp_et_poll_tr(hp_elastic_t*e,hp_et_t*t,uint32_t now,
+                                 hp_et_cfg_t times,hp_elastic_cfg_t cfg,
+                                 uint32_t bpm,const uint32_t*pos,uint32_t div_q8)
 {
     (void)times;
+    uint32_t pos_q8=pos?*pos:0u;
+    if(!pos)div_q8=0u;
     if(!t->phase||!e->active){t->last_ms=now;return;}
-    if(e->paused){t->last_ms=now;return;}
+    if(e->paused){t->last_ms=now;if(t->phase==2u)t->tpos_ok=0u;return;}   /* HOLD: no catch-up after it */
     uint32_t remain=now-t->last_ms;t->last_ms=now;
-    if(!remain)return;
+    if(t->phase==3u){
+        /* a restarted transport or a shorter SYNC: wait for the next grid point from here */
+        if(div_q8&&t->wait_q8-pos_q8<0x80000000u&&t->wait_q8-pos_q8>div_q8)
+            t->wait_q8=hp_et_next_grid(pos_q8,div_q8);
+        if(div_q8&&t->wait_q8-pos_q8-1u<0x7FFFFFFFu)return;   /* (wait_q8 still ahead) */
+        t->phase=2u;t->elapsed_ms=0u;t->sync_phase=(hp_es_phase_t){0};
+        t->tpos_ok=(uint8_t)!!pos;if(!div_q8)t->wait_q8=pos_q8;   /* (else from the grid point itself) */
+        return;                                            /* the swing moves from the next poll */
+    }
+    /* the transport's delta since the last poll of the swing, Q12 quarters; tr_on 0: ms x BPM */
+    uint32_t tr_q12=0u,tr_on=0u;
+    if(t->phase==2u){
+        if(!pos)t->tpos_ok=0u;
+        else if(!t->tpos_ok){t->tpos_ok=1u;t->wait_q8=pos_q8;}   /* (this poll still from ms x BPM) */
+        else{
+            uint32_t d=pos_q8-t->wait_q8;tr_on=1u;
+            if(d<=HP_ET_TR_JUMP_Q8){tr_q12=d*4u;t->wait_q8=pos_q8;}
+            else if(0u-d>=256u)t->wait_q8=pos_q8;   /* a restart or a jump; under a 1/16 back: a slower tempo's fraction */
+        }
+    }
+    if(!remain&&!tr_q12)return;
     for(uint32_t transitions=0;transitions<2u && t->phase;transitions++){
         uint32_t duration=t->phase==1u?t->pull_duration_ms:t->return_duration_ms;
         uint32_t endless=t->phase==2u&&t->return_infinite;
@@ -161,12 +203,20 @@ static inline void hp_et_poll_bpm(hp_elastic_t*e,hp_et_t*t,uint32_t now,
             e->x=t->start_q8+(int32_t)(((int64_t)(t->goal_q8-t->start_q8)*ease)/65536);
             e->x=hp_et_clamp_x(e,e->x,cfg);
             if(t->elapsed_ms>=duration){t->phase=2u;t->elapsed_ms=0u;
-                t->start_q8=t->goal_q8=e->x;}
+                t->start_q8=t->goal_q8=e->x;
+                if(div_q8){
+                    uint32_t at=hp_et_next_grid(pos_q8,div_q8);
+                    if(at!=pos_q8){t->phase=3u;t->wait_q8=at;break;}
+                }
+                t->tpos_ok=(uint8_t)!!pos;t->wait_q8=pos_q8;tr_on=t->tpos_ok;}
         }else{
             int32_t envelope=(int32_t)(endless?65536u:65536u-hp_et_ease(u));
             int32_t osc;
             if(hp_es_is_sync(t->bounce_snapshot)){
-                hp_es_advance(&t->sync_phase,advance,bpm,t->bounce_snapshot);
+                if(tr_on){
+                    t->sync_phase.phase_q12=(t->sync_phase.phase_q12+tr_q12)&(hp_es_period_q12(t->bounce_snapshot)-1u);
+                    tr_q12=0u;
+                }else hp_es_advance(&t->sync_phase,advance,bpm,t->bounce_snapshot);
                 osc=hp_et_osc(hp_es_phase_q16(&t->sync_phase,t->bounce_snapshot),1u);
             }else{
                 uint32_t cycles=hp_ec_cycles(t->bounce_snapshot,duration);
@@ -183,6 +233,19 @@ static inline void hp_et_poll_bpm(hp_elastic_t*e,hp_et_t*t,uint32_t now,
         }
         if(!remain)break;
     }
+}
+/* (host tests) div_q8 0: the transport stopped, else playing at pos_q8 */
+static inline void hp_et_poll_grid(hp_elastic_t*e,hp_et_t*t,uint32_t now,
+                                   hp_et_cfg_t times,hp_elastic_cfg_t cfg,
+                                   uint32_t bpm,uint32_t pos_q8,uint32_t div_q8)
+{
+    hp_et_poll_tr(e,t,now,times,cfg,bpm,div_q8?&pos_q8:0,div_q8);
+}
+static inline void hp_et_poll_bpm(hp_elastic_t*e,hp_et_t*t,uint32_t now,
+                                  hp_et_cfg_t times,hp_elastic_cfg_t cfg,
+                                  uint32_t bpm)
+{
+    hp_et_poll_tr(e,t,now,times,cfg,bpm,0,0u);
 }
 /* Original host tests and older integrations keep their legacy 120 BPM call.
  * Production P1.4 calls hp_et_poll_bpm with the actual transport BPM. */

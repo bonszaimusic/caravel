@@ -136,22 +136,27 @@ What this manual says is checked against the firmware named at the end of each c
   - [18.2 EDIT 1: the timbre](18-ensemble.md#182-edit-1-the-timbre)
   - [18.3 EDIT 2: the ensemble](18-ensemble.md#183-edit-2-the-ensemble)
   - [18.4 The sounds](18-ensemble.md#184-the-sounds)
-- **[19 Connectivity](19-connectivity.md)**: The connections, MIDI in and out, the MIDI tab of the menu, MIDI LEARN and the external clock.
-  - [19.1 The connections](19-connectivity.md#191-the-connections)
-  - [19.2 The MIDI tab: which channel plays which track](19-connectivity.md#192-the-midi-tab-which-channel-plays-which-track)
-  - [19.3 MIDI LEARN: a controller's knob on any parameter](19-connectivity.md#193-midi-learn-a-controllers-knob-on-any-parameter)
-  - [19.4 External clock: playing in time with other gear](19-connectivity.md#194-external-clock-playing-in-time-with-other-gear)
-- **[20 System](20-system.md)**: The device menu with its seven tabs, and installing, updating and backing up.
-  - [20.1 The menu: open, move, close](20-system.md#201-the-menu-open-move-close)
-  - [20.2 DISPLAY: colours, LEDs and the screen](20-system.md#202-display-colours-leds-and-the-screen)
-  - [20.3 CONTROL: how buttons and knobs react](20-system.md#203-control-how-buttons-and-knobs-react)
-  - [20.4 AUDIO: speaker, USB, click and tuning](20-system.md#204-audio-speaker-usb-click-and-tuning)
-  - [20.5 SYSTEM: start, help and the device](20-system.md#205-system-start-help-and-the-device)
-  - [20.6 VOICES: how many notes each track plays](20-system.md#206-voices-how-many-notes-each-track-plays)
-  - [20.7 HOME: the rows a new track gets](20-system.md#207-home-the-rows-a-new-track-gets)
-  - [20.8 Installing, updating and backing up](20-system.md#208-installing-updating-and-backing-up)
-- **[21 Quick reference](21-quick-reference.md)**: All shortcuts on one page to print.
-- **[22 Index](22-index.md)**: Every page, quick layer, section and task from A to Z, with where to find it.
+- **[19 NOISE](19-noise.md)**: The NOISE engine: noise, crackle and shift-register buzz through a resonant filter that can follow the keys, made rough with DIRT (drive, fold, crush), for drones and textures, and its twelve sounds.
+  - [19.1 SOUND in PLAY: where NOISE's knobs are](19-noise.md#191-sound-in-play-where-noises-knobs-are)
+  - [19.2 EDIT 1: source and filter](19-noise.md#192-edit-1-source-and-filter)
+  - [19.3 EDIT 2: movement](19-noise.md#193-edit-2-movement)
+  - [19.4 The sounds](19-noise.md#194-the-sounds)
+- **[20 Connectivity](20-connectivity.md)**: The connections, MIDI in and out, the MIDI tab of the menu, MIDI LEARN and the external clock.
+  - [20.1 The connections](20-connectivity.md#201-the-connections)
+  - [20.2 The MIDI tab: which channel plays which track](20-connectivity.md#202-the-midi-tab-which-channel-plays-which-track)
+  - [20.3 MIDI LEARN: a controller's knob on any parameter](20-connectivity.md#203-midi-learn-a-controllers-knob-on-any-parameter)
+  - [20.4 External clock: playing in time with other gear](20-connectivity.md#204-external-clock-playing-in-time-with-other-gear)
+- **[21 System](21-system.md)**: The device menu with its seven tabs, and installing, updating and backing up.
+  - [21.1 The menu: open, move, close](21-system.md#211-the-menu-open-move-close)
+  - [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen)
+  - [21.3 CONTROL: how buttons and knobs react](21-system.md#213-control-how-buttons-and-knobs-react)
+  - [21.4 AUDIO: speaker, USB, click and tuning](21-system.md#214-audio-speaker-usb-click-and-tuning)
+  - [21.5 SYSTEM: start, help and the device](21-system.md#215-system-start-help-and-the-device)
+  - [21.6 VOICES: how many notes each track plays](21-system.md#216-voices-how-many-notes-each-track-plays)
+  - [21.7 HOME: the rows a new track gets](21-system.md#217-home-the-rows-a-new-track-gets)
+  - [21.8 Installing, updating and backing up](21-system.md#218-installing-updating-and-backing-up)
+- **[22 Quick reference](22-quick-reference.md)**: All shortcuts on one page to print.
+- **[23 Index](23-index.md)**: Every page, quick layer, section and task from A to Z, with where to find it.
 
 
 <!-- /manual:index -->

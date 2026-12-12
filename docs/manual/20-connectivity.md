@@ -1,25 +1,25 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
-# 19 Connectivity
+# 20 Connectivity
 
 <!-- manual:toc -->
 **Contents**
 
-- [19.1 The connections](#191-the-connections)
-- [19.2 The MIDI tab: which channel plays which track](#192-the-midi-tab-which-channel-plays-which-track)
-- [19.3 MIDI LEARN: a controller's knob on any parameter](#193-midi-learn-a-controllers-knob-on-any-parameter)
-- [19.4 External clock: playing in time with other gear](#194-external-clock-playing-in-time-with-other-gear)
+- [20.1 The connections](#201-the-connections)
+- [20.2 The MIDI tab: which channel plays which track](#202-the-midi-tab-which-channel-plays-which-track)
+- [20.3 MIDI LEARN: a controller's knob on any parameter](#203-midi-learn-a-controllers-knob-on-any-parameter)
+- [20.4 External clock: playing in time with other gear](#204-external-clock-playing-in-time-with-other-gear)
 <!-- /manual:toc -->
 
 <!-- manual:summary -->
 The connections, MIDI in and out, the MIDI tab of the menu, MIDI LEARN and the external clock.
 <!-- /manual:summary -->
 
-Everything in this chapter is set in BUILD. The menu it uses is explained in [20.1 The menu](20-system.md#201-the-menu-open-move-close).
+Everything in this chapter is set in BUILD. The menu it uses is explained in [21.1 The menu](21-system.md#211-the-menu-open-move-close).
 
 <!-- manual:part build -->
 
-## 19.1 The connections
+## 20.1 The connections
 
 <!-- manual:task "USB" "TRS" "USB audio" "USB MIDI" "MIDI out" "serial" "connect a computer" -->
 
@@ -27,7 +27,7 @@ Everything in this chapter is set in BUILD. The menu it uses is explained in [20
 
 | Connection | What it carries | Where it is set |
 | --- | --- | --- |
-| USB | MIDI in and out (no driver needed), the sound as USB audio, and a serial console for developers. | MIDI tab ([19.2](#192-the-midi-tab-which-channel-plays-which-track)); `USB LEVEL` in the AUDIO tab, `USB SERIAL` in the SYSTEM tab ([20](20-system.md)). |
+| USB | MIDI in and out (no driver needed), the sound as USB audio, and a serial console for developers. | MIDI tab ([20.2](#202-the-midi-tab-which-channel-plays-which-track)); `USB LEVEL` in the AUDIO tab, `USB SERIAL` in the SYSTEM tab ([21](21-system.md)). |
 | TRS MIDI | MIDI in: notes, controllers and the clock. | The same MIDI tab; the clock on the CLOCK page. |
 | Keys out | The keys you play go out over USB MIDI on their track's channel. | `MIDI IN` decides the channels. |
 
@@ -36,7 +36,7 @@ Everything in this chapter is set in BUILD. The menu it uses is explained in [20
      seq.c trk_midi_ch (keys -> MIDI out on the track's channel in ROUT's block; TRACK: its own channel).
      USB audio and the serial console: docs/faq.md "macOS audio-only problem". -->
 
-## 19.2 The MIDI tab: which channel plays which track
+## 20.2 The MIDI tab: which channel plays which track
 
 <!-- manual:task "MIDI channel" "MIDI in" "receive channel" "MIDI routing" "omni" -->
 <!-- manual:page GLO MENU MIDI -->
@@ -71,7 +71,7 @@ in BUILD, tap GLO, tap GLO, turn ALGO +3, turn PRESETS +6, tap OCT- -> "SCREEN W
 in BUILD, tap GLO, tap GLO, turn ALGO +3, turn PRESETS +7, tap OCT+ -> "NOTHING LEARNED"
 -->
 
-## 19.3 MIDI LEARN: a controller's knob on any parameter
+## 20.3 MIDI LEARN: a controller's knob on any parameter
 
 <!-- manual:task "MIDI learn" "CC" "controller" "map a knob" "external controller" -->
 
@@ -84,7 +84,7 @@ in BUILD, tap GLO, tap GLO, turn ALGO +3, turn PRESETS +7, tap OCT+ -> "NOTHING 
 | [OCT-] | `NO CC TO CLEAR` when none | Forgets the CC of the picked parameter. |
 | [OCT+] | `LEARN DONE` | Finishes learning. |
 
-One CC sets one parameter; learning it again moves it. All learned CCs are kept with the settings and cleared by `LEARN CLEAR` ([19.2](#192-the-midi-tab-which-channel-plays-which-track)).
+One CC sets one parameter; learning it again moves it. All learned CCs are kept with the settings and cleared by `LEARN CLEAR` ([20.2](#202-the-midi-tab-which-channel-plays-which-track)).
 
 <!-- maintainer: from the source, not checked on the emulator (no CC input): the footer text "LEARN: TURN A KNOB" /
      ": SEND A CC" / "= CC" (midi_learn.c ml_line; the probe does not see the footer row), the pick and learn rule
@@ -96,7 +96,7 @@ in BUILD, hold GLO, D4, let go, tap EDIT, turn K1 +1, tap OCT- -> "NO CC TO CLEA
 in BUILD, hold GLO, D4, let go, turn K1 +1, tap OCT+ -> "LEARN DONE"
 -->
 
-## 19.4 External clock: playing in time with other gear
+## 20.4 External clock: playing in time with other gear
 
 <!-- manual:task "external clock" "MIDI clock" "sync" "slave" "start with the master" "resync" -->
 
@@ -105,7 +105,7 @@ in BUILD, hold GLO, D4, let go, turn K1 +1, tap OCT+ -> "LEARN DONE"
 | Control | On the screen | What it does |
 | --- | --- | --- |
 | [PLAY] with no clock coming in | `RESYNC: NEED CLOCK` | Nothing starts until the clock arrives. |
-| [PLAY] while stopped | `START: NEXT PULSE` or `START: NEXT BAR` | Waits and starts with the clock; which one is `EXT START` in the SYSTEM tab ([20.5](20-system.md#205-system-start-help-and-the-device)). [PLAY] again cancels the wait. |
+| [PLAY] while stopped | `START: NEXT PULSE` or `START: NEXT BAR` | Waits and starts with the clock; which one is `EXT START` in the SYSTEM tab ([21.5](21-system.md#215-system-start-help-and-the-device)). [PLAY] again cancels the wait. |
 | [GLO] held + [PLAY] | `RESYNC: NEXT BAR` | Restarts all tracks on the next bar of the master. |
 | [GLO] held + `F4` | | Restarts on the next clock pulse. |
 

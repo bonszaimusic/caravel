@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* #56 SOUND P10: the six engines (ANALOG, PHYS, SEM, HADES, DRONE, ENSEMBLE), their models and waves, on the real 240x240
+/* #56 SOUND P10: the seven engines (ANALOG, PHYS, SEM, HADES, DRONE, ENSEMBLE, NOISE), their models and waves, on the real 240x240
  * Web firmware (the production profile: shared pages, FX V2, track rails, SHIMMER off). A script-driven matrix over every
  * engine and every model / wave / filter type:
  *   descriptors   the label of each of the eight engine slots as the screen names it, per model (an independent table)
@@ -45,24 +45,26 @@
 /* ------------------------------------------------------------ the expectation, written out ------------------------------- */
 /* The six engines in the order the machine shows them (ENGINE_ORDER) and the names of their eight slots E0..E7 as the screen
  * says them. Typed here, not read from the engine tables, so a changed table fails the test. */
-#define NE6 6u
-static const char *const SND_NAME[NE6] = {"ANALOG", "PHYS", "SEM", "HADES", "DRONE", "ENSEMB"};
-static const char *const SND_LBL[NE6][8] = {
+#define NE7 7u
+static const char *const SND_NAME[NE7] = {"ANALOG", "PHYS", "SEM", "HADES", "DRONE", "ENSEMB", "NOISE"};
+static const char *const SND_LBL[NE7][8] = {
     {"WAVE", "DTN", "MIX", "NOIS", "CUT", "RES", "DRV", "KTR"},
     {"MODEL", "STRC", "BRIT", "DAMP", "POS", "ACC", "BOW", "EXC"},
     {"OSC1", "OSC2", "DTN", "MIX", "CUT", "RES", "STATE", "VINT"},
     {"WAVE", "PW", "SUB1", "SUB2", "CUT", "RES", "DRV", "BODY"},
     {"SPREAD", "DETUNE", "COUPLE", "TOPO", "CHAR", "DRIFT", "RATE", "TONE"},
     {"REG", "MORPH", "TONE", "DRIFT", "ENS", "RATE", "TEXT", "MIX"},
+    {"MODE", "COLR", "FREQ", "RES", "TRK", "DENS", "DRFT", "DIRT"},
 };
 /* the selector's values, by engine: how many models / waves the first slot has (ANALOG 7 waves, PHYS 4 models, SEM 4 and 4 waves,
- * HADES 3, DRONE's TOPO in slot 3 has 6, ENSEMBLE none) */
+ * HADES 3, DRONE's TOPO in slot 3 has 6, ENSEMBLE none, NOISE 4 modes) */
 static const char *const L_WAVE[7] = {"SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "SUB"};
 static const char *const L_MODEL[4] = {"MODAL", "STRNG", "MEMB", "SYMP"};
 static const char *const L_SEMW[4] = {"SAW", "PULSE", "TRI", "PWM"};
 static const char *const L_HADW[3] = {"OFF", "SAW", "PULSE"};
 static const char *const L_TOPO[6] = {"PAIRS", "CHAIN", "RING", "CELLPAIR", "CELLCHN", "CELLRING"};
 static const char *const L_SEMT[3] = {"STATE", "BP", "HP"};
+static const char *const L_NZM[4] = {"ANLG", "DUST", "LFSR", "META"};
 /* the name a slot has under the selected model / wave (the descriptor hooks: ANALOG SYNC / SUB, PHYS per model) */
 static const char *expect_label(unsigned n, unsigned k, int sel)
 {
@@ -70,19 +72,21 @@ static const char *expect_label(unsigned n, unsigned k, int sel)
     if (n == 0u && sel == 6 && k == 2u) return "SUB";
     if (n == 1u && sel == 2) { if (k == 1u) return "HARM"; if (k == 6u) return "BEND"; }
     if (n == 1u && sel == 3) { if (k == 1u) return "CHRD"; if (k == 4u) return "SYMP"; if (k == 6u) return "BUZZ"; }
+    if (n == 6u && sel >= 2) { if (k == 5u) return "LEN"; if (k == 7u) return "CLK"; }   /* NOISE LFSR / META: the register, the clock */
     return SND_LBL[n][k];
 }
 /* PLAY's catalogue: groups (the K1..K4 of each), as an engine slot 0..7, or ATK / REL (the common knobs), -1 empty */
 #define ATK_ 100
 #define REL_ 101
-static const uint8_t NGRP[NE6] = {3, 2, 2, 2, 2, 2};
-static const int16_t GRP[NE6][3][4] = {
+static const uint8_t NGRP[NE7] = {3, 2, 2, 2, 2, 2, 2};
+static const int16_t GRP[NE7][3][4] = {
     {{4, 5, ATK_, REL_}, {0, 1, 2, 3}, {6, 7, -1, -1}},
     {{1, 2, 3, 4}, {0, 5, 6, 7}, {-1, -1, -1, -1}},
     {{4, 5, 6, 7}, {0, 1, 2, 3}, {-1, -1, -1, -1}},
     {{4, 5, 6, 7}, {0, 1, 2, 3}, {-1, -1, -1, -1}},
     {{2, 4, 5, 7}, {0, 1, 3, 6}, {-1, -1, -1, -1}},
     {{1, 4, 2, 7}, {0, 3, 5, 6}, {-1, -1, -1, -1}},
+    {{2, 3, 7, 1}, {0, 4, 5, 6}, {-1, -1, -1, -1}},
 };
 /* BUILD's engine pages, in order, per engine: the title and the parameters of K1..K4 (E0..E7 as 0..7, others by name) */
 enum { X_NONE = 255, X_VCE = 200, X_GLD, X_GLMOD, X_PRIO, X_ALLOC, X_DTUNE, X_PAN, X_MUTE, X_FTYPE, X_SPRD, X_MORPH, X_LDSHP };
@@ -91,10 +95,11 @@ static const bpage_t B_EDIT1 = {"EDIT 1", {0, 1, 2, 3}}, B_EDIT2 = {"EDIT 2", {4
     B_VOICE = {"VOICE", {X_VCE, X_GLD, X_GLMOD, X_PRIO}}, B_VOICE2 = {"VOICE 2", {X_ALLOC, X_DTUNE, X_PAN, X_MUTE}},
     B_FILTER = {"FILTER", {X_FTYPE, 4, 5, 7}}, B_MORE_A = {"MORE", {X_SPRD, X_MORPH, X_NONE, X_NONE}},
     B_MORE = {"MORE", {X_SPRD, X_NONE, X_NONE, X_NONE}}, B_SEM = {"SEM MODE", {X_FTYPE, X_LDSHP, X_SPRD, X_NONE}};
-static const bpage_t *const BPAGES[NE6][7] = {
+static const bpage_t *const BPAGES[NE7][7] = {
     {&B_EDIT1, &B_EDIT2, &B_VOICE, &B_VOICE2, &B_FILTER, &B_MORE_A, 0},
     {&B_EDIT1, &B_EDIT2, &B_VOICE, &B_VOICE2, &B_MORE, 0, 0},
     {&B_EDIT1, &B_EDIT2, &B_SEM, &B_VOICE, &B_VOICE2, 0, 0},
+    {&B_EDIT1, &B_EDIT2, &B_VOICE, &B_VOICE2, &B_MORE, 0, 0},
     {&B_EDIT1, &B_EDIT2, &B_VOICE, &B_VOICE2, &B_MORE, 0, 0},
     {&B_EDIT1, &B_EDIT2, &B_VOICE, &B_VOICE2, &B_MORE, 0, 0},
     {&B_EDIT1, &B_EDIT2, &B_VOICE, &B_VOICE2, &B_MORE, 0, 0},
@@ -137,8 +142,8 @@ static void use_engine(unsigned t, unsigned n)
 
 /* ------------------------------------------------------------ selector contexts ------------------------------------------ */
 /* every model / wave / filter type of an engine: ANALOG 7 waves x 3 filter types, PHYS 4 models, SEM 4 x 4 waves x 3 types,
- * HADES 3 waves, DRONE 6 topologies, ENSEMBLE 1 */
-static unsigned nctx(unsigned n) { static const uint8_t N[NE6] = {21, 4, 48, 3, 6, 1}; return N[n]; }
+ * HADES 3 waves, DRONE 6 topologies, ENSEMBLE 1, NOISE 4 modes */
+static unsigned nctx(unsigned n) { static const uint8_t N[NE7] = {21, 4, 48, 3, 6, 1, 4}; return N[n]; }
 /* writes context c of engine n into track t (the engine is set already); returns the selector the labels follow (ANALOG wave, PHYS model) */
 static int apply_ctx(track_t *t, unsigned n, unsigned c)
 {
@@ -148,6 +153,7 @@ static int apply_ctx(track_t *t, unsigned n, unsigned c)
     case 2: t->p[P_E0] = (int16_t)(c % 4u); t->p[P_E1] = (int16_t)((c / 4u) % 4u); t->p[P_FTYPE] = (int16_t)(c / 16u); return 0;
     case 3: t->p[P_E0] = (int16_t)c; return 0;
     case 4: t->p[P_E3] = (int16_t)c; return 0;
+    case 6: t->p[P_E0] = (int16_t)c; if (c == 1u) t->p[P_E5] = 64; return (int)c;   /* DUST: with crackles (OPEN WIND's DENS 0 is silent) */
     default: return 0;
     }
 }
@@ -159,6 +165,7 @@ static void ctx_name(unsigned n, unsigned c, char *o, unsigned sz)
     case 2: snprintf(o, sz, "OSC1 %s OSC2 %s TYPE %s", L_SEMW[c % 4u], L_SEMW[(c / 4u) % 4u], L_SEMT[c / 16u]); break;
     case 3: snprintf(o, sz, "WAVE %s", L_HADW[c]); break;
     case 4: snprintf(o, sz, "TOPO %s", L_TOPO[c]); break;
+    case 6: snprintf(o, sz, "MODE %s%s", L_NZM[c], c == 1u ? " DENS 64" : ""); break;
     default: snprintf(o, sz, "-"); break;
     }
 }
@@ -167,7 +174,7 @@ static void ctx_name(unsigned n, unsigned c, char *o, unsigned sz)
 static void descriptors(void)
 {
     unsigned cases = 0;
-    for (unsigned n = 0; n < NE6; n++) {
+    for (unsigned n = 0; n < NE7; n++) {
         CHECK(ENGINES[ENGINE_ORDER[n]] && !strcmp(ENGINES[ENGINE_ORDER[n]]->name, SND_NAME[n]), "engine %u name", n);
         for (unsigned c = 0; c < nctx(n); c++) {
             context(); use_engine(0, n);
@@ -215,7 +222,7 @@ static int is_empty_label(const char *l) { return !l || !l[0] || (l[0] == '-' &&
 static void catalogue(void)
 {
     unsigned slots = 0, pages = 0;
-    for (unsigned n = 0; n < NE6; n++) {
+    for (unsigned n = 0; n < NE7; n++) {
         for (unsigned c = 0; c < nctx(n); c += (n == 2u ? 5u : 1u)) {
             context(); use_engine(0, n);
             int sel = apply_ctx(&trk[0], n, c);
@@ -242,7 +249,7 @@ static void catalogue(void)
         }
     }
     /* BUILD: the engine pages, in order, and every PLAY key lands on them (LEAN shows every SOUND page) */
-    for (unsigned n = 0; n < NE6; n++) {
+    for (unsigned n = 0; n < NE7; n++) {
         context(); use_engine(0, n); apply_ctx(&trk[0], n, 0);
         unsigned want = 0, got = 0;
         while (BPAGES[n][want]) want++;
@@ -332,7 +339,7 @@ static void turn_slot(int play, unsigned k, uint32_t id, const param_desc_t *d, 
 static void knobs(void)
 {
     char where[64];
-    for (unsigned n = 0; n < NE6; n++) {
+    for (unsigned n = 0; n < NE7; n++) {
         /* PLAY, every group of the SOUND area (the legacy groups; the extra ones are BUILD's pages, entered by the same keys) */
         for (unsigned c = 0; c < nctx(n); c += (n == 2u ? 7u : n == 0u ? 4u : 1u)) {
             context(); use_engine(0, n); apply_ctx(&trk[0], n, c);
@@ -435,6 +442,7 @@ static unsigned ctx_set(unsigned n, unsigned c, set_t *st)
     case 2: st[0] = (set_t){P_E0, (int)(c % 4u)}; st[1] = (set_t){P_E1, (int)((c / 4u) % 4u)}; st[2] = (set_t){P_FTYPE, (int)(c / 16u)}; return 3;
     case 3: st[0] = (set_t){P_E0, (int)c}; return 1;
     case 4: st[0] = (set_t){P_E3, (int)c}; return 1;
+    case 6: st[0] = (set_t){P_E0, (int)c}; if (c == 1u) { st[1] = (set_t){P_E5, 64}; return 2; } return 1;
     default: return 0;
     }
 }
@@ -450,7 +458,7 @@ static unsigned audio_cases, audio_inert;
 static void audio(void)
 {
     char cn[96];
-    for (unsigned n = 0; n < NE6; n++) {
+    for (unsigned n = 0; n < NE7; n++) {
         unsigned silent_ctx[8] = {0}, shown[8] = {0};
         REP("== %s\n", SND_NAME[n]);
         for (unsigned c = 0; c < nctx(n); c++) {
@@ -500,7 +508,7 @@ static void models(void)
     static const struct { unsigned n; int id; unsigned nv; int pwm_a, pwm_b; } M[] = {
         {0, P_E0, 7, 1, 4}, {0, P_FTYPE, 3, -1, -1}, {1, P_E0, 4, -1, -1},
         {2, P_E0, 4, 1, 3}, {2, P_E1, 4, 1, 3}, {2, P_FTYPE, 3, -1, -1},
-        {3, P_E0, 3, -1, -1}, {4, P_E3, 6, -1, -1},
+        {3, P_E0, 3, -1, -1}, {4, P_E3, 6, -1, -1}, {6, P_E0, 4, -1, -1},
     };
     static wav_t W[7], V[7];
     unsigned pairs = 0, squares = 0;
@@ -531,7 +539,7 @@ static void models(void)
 /* "bound to what the screen says": the slots named CUT / BRIT / TONE make the sound brighter when turned up, DAMP shortens it */
 static void semantics(void)
 {
-    static const struct { unsigned n, k; } BR[] = {{0, 4}, {2, 4}, {3, 4}, {1, 2}, {4, 7}, {5, 2}};
+    static const struct { unsigned n, k; } BR[] = {{0, 4}, {2, 4}, {3, 4}, {1, 2}, {4, 7}, {5, 2}, {6, 2}};
     unsigned ok = 0;
     for (unsigned i = 0; i < sizeof BR / sizeof BR[0]; i++) {
         unsigned n = BR[i].n, k = BR[i].k;
@@ -576,7 +584,7 @@ static void common_slots(void)
 {
     static const struct { int id, hi; const char *name; int cue; } S[] = {
         {P_VOICE, 3, "VCE", 0}, {P_GLIDE, 127, "GLD", 0}, {P_GLMODE, 1, "GLMOD", 1}, {P_PRIO, 2, "PRIO", 1}, {P_ALLOC, 1, "ALLOC", 1}, {P_DETUNE, 127, "DTUNE", 1}};
-    for (unsigned n = 0; n < NE6; n++) {
+    for (unsigned n = 0; n < NE7; n++) {
         unsigned live[6] = {0}, tried[6] = {0};
         REP("== %s common slots\n", SND_NAME[n]);
         for (unsigned vce = 0; vce < 4u; vce++) for (unsigned gld = 0; gld < 2u; gld++) for (unsigned sl = 1; sl < 6u; sl++) {
@@ -614,11 +622,11 @@ static void common_slots(void)
         }
         for (unsigned sl = 0; sl < 6u; sl++) {
             REP("  %-6s changes the sound in %u of %u settings\n", S[sl].name, live[sl], tried[sl]);
-            CHECK(live[sl] > 0 || (S[sl].id == P_ALLOC && !ENGINES[ENGINE_ORDER[n]]->keep) || (S[sl].id == P_DETUNE && n == 4u),
+            CHECK(live[sl] > 0 || (S[sl].id == P_ALLOC && (!ENGINES[ENGINE_ORDER[n]]->keep || ENGINE_ORDER[n] == ENGI_NOISE)) || (S[sl].id == P_DETUNE && n == 4u),
                   "%s %s is a dead slot and not marked", SND_NAME[n], S[sl].name);
         }
     }
-    printf("common: %u VOICE slot x setting renderings; ALLOC (PHYS, DRONE) and DTUNE (DRONE) never sound and say NO EFFECT when set\n", common_cases);
+    printf("common: %u VOICE slot x setting renderings; ALLOC (PHYS, DRONE, NOISE) and DTUNE (DRONE) never sound and say NO EFFECT when set\n", common_cases);
 }
 
 /* SEM MODE's SHP (the LFO's reach on the pulse width): sounds only with a PWM oscillator, and says NO EFFECT otherwise */
@@ -720,7 +728,7 @@ static void cues(void)
 static void unison_detune(void)
 {
     unsigned ok = 0;
-    for (unsigned n = 0; n < NE6; n++) {
+    for (unsigned n = 0; n < NE7; n++) {
         int span[2] = {0, 0};
         for (unsigned h = 0; h < 2u; h++) {
             snap_put(); song.sel = 0;
@@ -747,8 +755,8 @@ static void unison_detune(void)
 static unsigned switch_cases;
 static void engine_switch(void)
 {
-    for (unsigned a = 0; a < NE6; a++) for (unsigned b = 0; b < NE6; b++) {
-        context(); use_engine(0, a); use_engine(1, (a + 2u) % NE6); use_engine(0, a); song.sel = 0;
+    for (unsigned a = 0; a < NE7; a++) for (unsigned b = 0; b < NE7; b++) {
+        context(); use_engine(0, a); use_engine(1, (a + 2u) % NE7); use_engine(0, a); song.sel = 0;
         track_t other = trk[1];
         engine_block(&trk[0]);                               /* its state region, before the note (as the ISR does) */
         trk_note_on(&trk[0], 57, 110);
@@ -808,9 +816,9 @@ static const uint16_t STORE_ID[] = {P_E0, P_E0 + 1, P_E0 + 2, P_E0 + 3, P_E0 + 4
     P_GLMODE, P_PRIO, P_ALLOC, P_DETUNE, P_PAN, P_MUTE, P_SPRD, P_MORPH, P_ATK, P_DEC, P_SUS, P_REL};
 static void engine_storage(void)
 {
-    for (unsigned n = 0; n < NE6; n++) for (unsigned c = 0; c < nctx(n); c += (n == 2u ? 3u : 1u)) {
+    for (unsigned n = 0; n < NE7; n++) for (unsigned c = 0; c < nctx(n); c += (n == 2u ? 3u : 1u)) {
         context();
-        for (unsigned t = 0; t < 4u; t++) use_engine(t, (n + t) % NE6);
+        for (unsigned t = 0; t < 4u; t++) use_engine(t, (n + t) % NE7);
         track_t *s = &trk[0];
         for (unsigned i = 0; i < NELEM(STORE_ID); i++) {
             const param_desc_t *d = track_desc(s, STORE_ID[i]);
@@ -824,7 +832,7 @@ static void engine_storage(void)
         char nm[40]; ctx_name(n, c, nm, sizeof nm);
         { unsigned nz = 0; for (unsigned i = 0; i < NELEM(STORE_ID); i++) nz += want[0][i] != 0; CHECK(nz >= 12u, "%s %s: the stored pattern is mostly zero", SND_NAME[n], nm); }
         CHECK(!hp_project_save(0, 0), "%s %s: save", SND_NAME[n], nm);
-        for (unsigned t = 0; t < 4u; t++) { use_engine(t, (n + t + 3u) % NE6); for (unsigned i = 0; i < NELEM(STORE_ID); i++) trk[t].p[STORE_ID[i]] = 0; }
+        for (unsigned t = 0; t < 4u; t++) { use_engine(t, (n + t + 3u) % NE7); for (unsigned i = 0; i < NELEM(STORE_ID); i++) trk[t].p[STORE_ID[i]] = 0; }
         CHECK(hp_project_load(0), "%s %s: load", SND_NAME[n], nm);
         for (unsigned t = 0; t < 4u; t++) {
             CHECK(trk[t].eng_req == weng[t], "%s %s t%u: engine %u want %u", SND_NAME[n], nm, t, trk[t].eng_req, weng[t]);
@@ -837,10 +845,10 @@ static void engine_storage(void)
         store_cases++;
     }
     /* FORMAT 2 stores an engine as its place in ENGINE_ORDER; a removed engine is stored as the fallback's */
-    for (unsigned n = 0; n < NE6; n++) CHECK(eng_store(ENGINE_ORDER[n]) == n && eng_unstore(n) == ENGINE_ORDER[n], "%s: store/unstore", SND_NAME[n]);
-    CHECK(eng_unstore(NE6) == 0xFFu, "a seventh stored engine is refused");
+    for (unsigned n = 0; n < NE7; n++) CHECK(eng_store(ENGINE_ORDER[n]) == n && eng_unstore(n) == ENGINE_ORDER[n], "%s: store/unstore", SND_NAME[n]);
+    CHECK(eng_unstore(NE7) == 0xFFu, "a seventh stored engine is refused");
     for (uint32_t e = 0; e < NENGINES; e++) {
-        int live = 0; for (unsigned n = 0; n < NE6; n++) live |= ENGINE_ORDER[n] == e;
+        int live = 0; for (unsigned n = 0; n < NE7; n++) live |= ENGINE_ORDER[n] == e;
         if (!live) CHECK(eng_store(e) == eng_store(ENG_FALLBACK) && eng_unstore(eng_store(e)) != 0xFFu, "retired engine %u is not stored as the fallback's", e);
     }
     printf("storage: %u engine / model / wave contexts survive project SAVE + LOAD on four tracks\n", store_cases);

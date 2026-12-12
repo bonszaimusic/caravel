@@ -7,7 +7,7 @@ No firmware/emulator build, deployment or source-tree mutation. Differences to t
   * the documentation comes from a PINNED commit (--docs-commit) that must descend from the release commit and may differ
     from it only in documentation files (docs/, CHANGELOG.md, RELEASE-NOTES.md, README.md): published pages can be
     corrected without a new release, and unreleased work of main never leaks onto the site;
-  * guides, release notes (docs/release-211.md) and docs/screens-and-sets.md; the 1.0 audio diagrams are NOT published
+  * guides, release notes (docs/release-2.2.0.md) and docs/screens-and-sets.md; the 1.0 audio diagrams are NOT published
     (they show the 1.x FX routing with AFTERBURNER);
   * no Academy: the lessons were written for the 1.x screens and live in the /v1/ archive;
   * the user manual (/manual/) replaced the guides: web/guide_redirects.py says per page whether it redirects to a manual
@@ -30,7 +30,7 @@ import v1_docs
 from v1_docs import GUIDES, PIN, STYLE, digest, read_source, relative, render, source_path, title, tree
 
 PAGES = {**{f"docs/tutorials/{name}.md": f"tutorials/{name}/index.html" for name in GUIDES},
-         "docs/release-211.md": "tutorials/release-notes/index.html",
+         "docs/release-2.2.0.md": "tutorials/release-notes/index.html",
          "docs/screens-and-sets.md": "tutorials/screens-and-sets/index.html",
          "docs/engines/overview.md": "tutorials/engines/index.html",
          "docs/engines/tips.md": "tutorials/engine-tips/index.html"}
@@ -67,8 +67,9 @@ def page_shell(label, body, output, docs_commit, version, notice=""):
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{esc(label)} — Caravel {esc(version)}</title><style>{STYLE}</style></head><body><nav>{links}</nav>{notice}'
             f'<aside class="status"><strong>Caravel {esc(version)}</strong><br>Release documentation. '
-            'FORMAT 2 is unchanged: projects of 1.x open in 2.x; AFTERBURNER values are ignored and saved as OFF.'
-            f'<br>The Academy lessons use the 1.x screens and stay in the <a href="{relative(output, "v1/emulator/index.html")}#stage-1">1.x archive</a>.</aside>'
+            'FORMAT 2 is unchanged: projects of 1.x open in 2.x; AFTERBURNER values are ignored and saved as OFF. '
+            'A project that uses NOISE or ELASTIC SYNC does not open on 2.1.'
+            f'<br>The Academy lessons and their videos show Caravel 1.x (old controls) and stay frozen in the <a href="{relative(output, "v1/emulator/index.html")}#stage-1">1.x archive</a>; a 2.x Academy follows.</aside>'
             f'<main><h1>{esc(label)}</h1>{body}</main><footer>Documentation source <code>{docs_commit}</code>. '
             f'<a href="{relative(output, "tutorials/SOURCE.json")}">Source and byte-preservation receipt</a> · '
             f'<a href="{relative(output, f"firmware/caravel-{version}-source.tar.gz")}">Matching source archive</a></footer></body></html>\n')
@@ -78,14 +79,15 @@ def landing(text, version):
     if text.count("<main>") != 1 or text.count(EDITOR_OLD) != 1:
         raise ValueError("landing markers changed")
     notice = (f'<section class="box" id="v2-release-status"><span class="tag">CARAVEL {html.escape(version)}</span>'
-              '<h2>New screens, PLAY sets and relative WET / DRY</h2>'
+              '<h2>NOISE, ELASTIC SYNC and LOOP VARY</h2>'
               '<p><a href="tutorials/release-notes/">Release notes and compatibility</a> · '
               f'<a href="{guide_redirects.target("tutorials/screens-and-sets/index.html", "index.html")}">Screens and sets</a> · '
               f'<a href="{guide_redirects.target("tutorials/index.html", "index.html")}">MANUAL — every page and every knob</a></p>'
-              '<p>FORMAT 2 is unchanged. Projects of 1.x open here; their AFTERBURNER values are ignored and saving writes '
-              'AFTERBURNER = OFF, so keep a 1.x backup before you upgrade.</p>'
-              '<p>The <strong>Academy lessons</strong> were written for the 1.x screens and are available in the '
-              '<a href="v1/emulator/#stage-1">1.x archive emulator</a>.</p></section>')
+              '<p>FORMAT 2 is unchanged. Projects of 2.1 and 1.x open here (the AFTERBURNER values of a 1.x project are ignored '
+              'and saving writes AFTERBURNER = OFF). A project that uses NOISE or ELASTIC SYNC does not open on 2.1, so keep a '
+              'backup before you upgrade.</p>'
+              '<p>The <strong>Caravel 1.x Academy</strong> (old controls) stays frozen in the '
+              '<a href="v1/emulator/#stage-1">1.x archive emulator</a>; its videos show 1.x too. A 2.x Academy follows.</p></section>')
     return text.replace("<main>", "<main>\n" + notice, 1).replace(EDITOR_OLD, v1_docs.NEW_EDITOR_BLURB)
 
 
@@ -139,7 +141,7 @@ def build(site, source, release_commit, docs_commit, out):
             path.parent.mkdir(parents=True, exist_ok=True)
             if guide_redirects.REDIRECTS[output] is None:
                 page = page_shell(title(text), render(text, name, output, assets), output, docs_commit, version,
-                                  guide_redirects.banner(output))
+                                  "" if output in guide_redirects.CURRENT else guide_redirects.banner(output))
             else:
                 page = guide_redirects.redirect_page(output, title(text), STYLE)
             path.write_text(page, encoding="utf-8")

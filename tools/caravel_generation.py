@@ -38,7 +38,8 @@ def info(data):
             raise ValueError("Duplicate generation capability")
         tags[tag] = [rev] + [byte() for _ in range(2 if tag in (0x4d, 0x46, 0x41) else 1)]
     if 0x60 in tags:
-        if rows or tags[0x60] != [2, PROTOCOL] or engines != ["ANALOG", "PHYS", "SEM", "HADES", "DRONE", "ENSEMBLE"]:
+        # the engine list is append-only (stored numbers): 1.0's six first, later ones (NOISE) after them
+        if rows or tags[0x60] != [2, PROTOCOL] or engines[:6] != ["ANALOG", "PHYS", "SEM", "HADES", "DRONE", "ENSEMBLE"]:
             raise ValueError("Unsupported 1.x protocol revision")
         return 2, version
     if rows != 16 or tags.get(0x55, [0])[0] != 1 or tags.get(0x42, [0])[0] != 1:

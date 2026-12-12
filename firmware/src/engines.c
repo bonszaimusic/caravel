@@ -27,6 +27,7 @@ static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in
 #include "eng_ensemble.c"
 #include "eng_sem.c"
 #include "eng_analog.c"   /* Felucca-Engines (MIT): ANALOG LOFI TRIO WHEEL NOISE */
+#include "eng_noise_cv.c"   /* NOISE: Felucca's eng_noise.c taken into Caravel (DIRT, RES top) with Caravel's presets */
 #include "step_notes.c"
 #include "eng_phys.c"           /* PHYS: DaisySP physical models (phys_dsp.c, MIT) */
 
@@ -37,7 +38,7 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_ANALOG, &ENG_ANALOG, &ENG_ANALOG, &ENG_ANALOG, &ENG_ANALOG, &ENG_ANALOG, &ENG_ANALOG,   /* 2..8: PHASE LOFI SAMPLE VOICE TRIO WHEEL GRAIN: removed (E27) */
     &ENG_PHYS,                   /* 9 (ENGI_PHYS) */
     &ENG_ANALOG,                 /* 10: DRUM, removed (E26) */
-    &ENG_ANALOG,                 /* 11: NOISE, removed */
+    &ENG_NOISE_CV,               /* 11 (ENGI_NOISE): Felucca's NOISE, Caravel's presets (eng_noise_cv.c) */
     &ENG_ANALOG,                 /* 12: FM6, removed */
     &ENG_ANALOG,                 /* 13: SLICE, removed */
     &ENG_SEM,                    /* 14 */
@@ -78,15 +79,15 @@ static const char *snd_missing(const track_t*t,uint32_t*code){(void)t;(void)code
  * engine indices, never DIGITAL's reserved 1 (with FELUCCA_FM4 it follows FM6). The indices stay as they are (the
  * stores and the protocol hold them); only this table orders them */
 static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
-    0, ENGI_PHYS, ENGI_SEM, ENGI_HADES, ENGI_DRONE, ENGI_ENSEMBLE,
+    0, ENGI_PHYS, ENGI_SEM, ENGI_HADES, ENGI_DRONE, ENGI_ENSEMBLE, ENGI_NOISE,   /* (appended: the stored numbers 0..5 stay) */
 };
 #define ENGINE_ORDER_DONE
 
 /* the engines one can pick (engine 1 only with FELUCCA_FM4), in ENGINE_ORDER: eng_ok(e), the n-th of them
  * eng_vis(n), e's place among them eng_rank(e), the next / previous one eng_step(e, dir) (wraps) */
-static int eng_ok(uint32_t e) { return e == 0u || e == ENGI_PHYS || e == ENGI_SEM || e == ENGI_HADES || e == ENGI_DRONE || e == ENGI_ENSEMBLE; }
+static int eng_ok(uint32_t e) { return e == 0u || e == ENGI_PHYS || e == ENGI_SEM || e == ENGI_HADES || e == ENGI_DRONE || e == ENGI_ENSEMBLE || e == ENGI_NOISE; }
 static uint32_t eng_vis(uint32_t n) { return ENGINE_ORDER[n % NENG_SHOWN]; }
-/* FORMAT 2: the engine number as stored is its place in ENGINE_ORDER (ANALOG 0, PHYS 1, SEM 2, HADES 3, DRONE 4, ENSEMBLE 5),
+/* FORMAT 2: the engine number as stored is its place in ENGINE_ORDER (ANALOG 0, PHYS 1, SEM 2, HADES 3, DRONE 4, ENSEMBLE 5, NOISE 6),
  * without gaps; the running numbers (ENGI_*) stay as they are. eng_store: a removed engine is stored as the fallback's;
  * eng_unstore: 0xFF = not an engine (the record is refused) */
 static uint32_t eng_store(uint32_t e)

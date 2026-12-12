@@ -1874,6 +1874,19 @@ static __attribute__((noinline)) void drone_motion_values(int16_t *p, lfo2_confi
     c->p[L2_TRIG] = 1;
 }
 
+/* NOISE (eng_noise_cv.c): SLOW SWEEP (2) and BROWN TIDE (3) move the filter with the track LFO through the matrix (LFO -> CUT,
+ * per voice and smooth: AMT 12 = +-12 filter steps, ~+-10 semitones), the LFO a free-running sine at 0.13 / 0.06 Hz (periods
+ * of ~8 and ~17 s, LFO_HZ_X100 steps 18 and 2). Every other NOISE preset loads without any */
+static __attribute__((noinline)) void noise_motion_values(int16_t *p, uint32_t pi)
+{
+    if (pi != 2u && pi != 3u)
+        return;
+    p[P_LRATE] = pi == 2u ? 18 : 2;
+    p[P_LWAVE] = 0;                                /* SIN */
+    p[P_LTRIG] = 1;                                /* FREE */
+    p[P_M1SRC] = MS_LFO; p[P_M1DST] = MD_CUT; p[P_M1AMT] = pi == 2u ? 12 : 7;
+}
+
 static __attribute__((noinline)) void preset_sound_values(uint32_t eng,uint32_t pi,int16_t*p,lfo2_config_t*l2)
 {
  const engine_t*e=ENGINES[eng%NENGINES];const preset_t*v=&e->presets[pi%e->npresets];
@@ -1884,6 +1897,7 @@ static __attribute__((noinline)) void preset_sound_values(uint32_t eng,uint32_t 
  static const uint8_t fx[]={0,24,28,36};
  for(uint32_t i=0;i<4;i++)p[P_DIST+i]=v->fx[i]?v->fx[i]-1:fx[i];
  memset(l2,0,sizeof*l2);if(eng==ENGI_DRONE)drone_motion_values(p,l2,pi);
+ if(eng==ENGI_NOISE)noise_motion_values(p,pi%e->npresets);
  if(eng==ENGI_ENSEMBLE)p[P_SPRD]=ens_width(pi);          /* the preset's width (eng_ensemble.c ENS_WIDTH): a factory load has always set SPRD, to 0; a user preset and a project store theirs */
 }
 

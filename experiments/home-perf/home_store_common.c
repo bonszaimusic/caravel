@@ -157,6 +157,10 @@ static int hp_restore(const hp_store_t*p)
   * v1/v2/v3 load safe new defaults rather than guessing missing bytes. */
  if(p->version==4u||p->version==5u||(CARAVEL_FORMAT2&&p->version==6u))hp_el_persist_apply(raw+HP_RAW_META_V3);
  else{uint8_t defaults[HP_EL_PERSIST_BYTES];hp_el_persist_pack(defaults,0u);hp_el_persist_apply(defaults);}
+ for(uint32_t t=0;t<NTRK;t++)hp_el_sync_track[t]=0u;   /* SYNC: FREE, unless the FORMAT 2 set keeps it */
+#if CARAVEL_FORMAT2
+ if(p->version==6u){const uint32_t w=hp_take(raw+HP_RAW_META-HP_F2_SET_BYTES+6u,2);for(uint32_t t=0;t<NTRK;t++)hp_el_sync_track[t]=(uint8_t)(w>>(4u*t)&15u);}
+#endif
 #endif
 #endif
  perf_irq_restore(irq);hp_dirty=0;ui.force=1;

@@ -151,7 +151,7 @@ in BUILD, tap LFO, turn SELECT -4, wait 2000 -> "SCOPE" and "THIS" and "FREE" an
 <!-- /manual:where-out -->
 
 <!-- manual:covers page-spring 86ed5921dcdc -->
-<!-- manual:covers page-springs 0defc1c28bec -->
+<!-- manual:covers page-springs c8a8a53fdb6c -->
 
 **For:** turning a knob that then swings back to where it was, like a spring.
 
@@ -160,11 +160,20 @@ in BUILD, tap LFO, turn SELECT -4, wait 2000 -> "SCOPE" and "THIS" and "FREE" an
 | K1 | `PULL` | How fast the value follows your turn (`ms`). |
 | K2 | `RETRN` | How long it takes to come back (`s`). |
 | K3 | `RANGE` | How far a spring may go. |
-| K4 | `BOUNC` | How it swings: a note value (`1/2`) up to `8 BAR`. |
+| K4 | `BOUNC` | How it swings: a note value (`1/2`) up to `8 BAR`. While the transport runs it follows the beat, with `SYNC` on `FREE` too. |
 
-**Pads (hold [LFO]):** D5 `ARM` arms ELASTIC (`ARMED: TURN ANY KNOB`), E5 lets the springs run on while your turns no
-longer pull them (`SPRINGS RUN ON`; again: `SPRINGS ON: TURNS PULL`), F5 `HOLD` holds them, G5 `RST` resets
-(`ELASTIC RESET`). Without D5 first the others say `ELASTIC: A1 FIRST`. The E5 pad still reads `KICK`.
+While the transport runs, the swing follows its position, as ARP and SEQ do: it starts when the spring swings back
+and then stays with the beat through a tempo change, with an external MIDI clock too. This holds with `SYNC` (next page)
+on `FREE` as well; `SYNC` only moves when the swing starts. While the transport stands still, the swing runs at the `BPM`.
+
+**Pads (hold [LFO]):** D5 `ARM` arms ELASTIC (`ARMED: TURN ANY KNOB`), E5 `FREE` lets the springs run on in the
+background while your turns no longer pull them (`SPRINGS RUN ON`; the pad stays lit while it is on; again:
+`SPRINGS ON: TURNS PULL`), F5 `HOLD` holds them, G5 `RST` resets (`ELASTIC RESET`). Without D5 first the others say
+`ELASTIC: A1 FIRST`.
+
+With `FREE` on, a turn of a parameter that has a spring sets it as usual and frees it: the value you set stays, its
+spring is gone, and the springs of the other parameters run on. The project keeps it so. Freeing the last spring of the
+track switches ELASTIC off.
 
 **SPRINGS** (the next page) sets how the springs act together:
 
@@ -173,16 +182,20 @@ longer pull them (`SPRINGS RUN ON`; again: `SPRINGS ON: TURNS PULL`), F5 `HOLD` 
 | K1 | `COUPL` | How much one spring pulls the others, in `%`. |
 | K2 | `REFLCT` | How strongly a spring bounces back from its limit, in `%`. |
 | K3 | `SEED` | A number for the random part: the same seed, the same movement. |
+| K4 | `SYNC` | When a spring swings back: `FREE` at once when the pull is done; `1/8`, `1/4`, `1/2` or `1` (a bar) on the next such note of the running transport. |
+
+With `SYNC` on a note value the knob still answers at once: the value goes where you turned it and waits there, then
+swings back from the next `1/8`, `1/4`, `1/2` or bar line, so the swing starts on the beat and stays on it. It follows
+the tempo, with an external MIDI clock too. While the transport stands still (or counts in) `SYNC` works as `FREE`. Each track has its own
+`SYNC`; the project keeps it.
 
 SPRING SETUP has PULL, RETURN, RANGE and BOUNCE and the four springs of the track (`--` `FREE` while none is set).
 
-<!-- maintainer: the meanings of COUPL, REFLCT, SEED and of E5 (uxl_el_bg_toggle: turns are plain while the springs run on)
-     are from the source, not checked on the emulator; F5 HOLD only answered "TURN A KNOB FIRST".
-     Owner question "E5 KICK vs SPRINGS RUN ON" (2026-12-09): the message is right, the label is stale. E5 was EXCITE
-     (ui_play_cols.h uxl_pc_word shortens EXCITE to KICK); since E64 the pad calls uxl_el_bg_toggle (ui_uxl.c
-     "EXCITE is gone: E64"), but the bank's label (experiments/action-banks/action_state.h) still says EXCITE.
-     The full message SPRINGS RUN ON: TURNS ARE PLAIN is cut to "SPRINGS RUN ON: TURNS A" on the screen. Firmware
-     findings, reported, not fixed. Checked: KICK on the pad, the cut message. -->
+<!-- maintainer: the meanings of COUPL, REFLCT and SEED are from the source, not checked on the emulator; F5 HOLD only
+     answered "TURN A KNOB FIRST". E5 reads FREE in PLAY since 2026-12-12 (ui_uxl.c uxl_ev_label; the bank's label in
+     experiments/action-banks/action_state.h stays EXCITE for HOME/BUILD); freeing a sprung parameter with FREE on:
+     tests/uxl_elastic_save_test.c. The full message SPRINGS RUN ON: TURNS ARE PLAIN is cut to
+     "SPRINGS RUN ON: TURNS A" on the screen (not changed). -->
 
 <!-- manual:example
 in PLAY, tap LFO, tap LFO, tap LFO, tap LFO -> "PULL" and "RETRN" and "RANGE" and "BOUNC" and "ELASTIC OFF: A1 ARMS"
@@ -194,12 +207,16 @@ in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, D5 -> "ARMED: TURN ANY KN
 in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, E5 -> "ELASTIC: A1 FIRST"
 in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, D5, F5 -> "TURN A KNOB FIRST"
 in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, D5, G5 -> "ELASTIC RESET"
-in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, D5, E5 -> "KICK" and "SPRINGS RUN ON: TURNS A"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, hold LFO, D5, E5 -> "FREE" and "SPRINGS RUN ON: TURNS A"
 in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO -> "COUPL" and "REFLCT" and "SEED"
 in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, turn K1 +5 -> "5%"
 in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, turn K2 +1 -> "71%"
 in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, turn K3 +1 -> "1"
-in BUILD, tap LFO, turn SELECT +5, wait 2000 -> "COUPLE" and "SEED"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO -> "SYNC"
+in PLAY, tap LFO, tap LFO, tap LFO, tap LFO, tap LFO, turn K4 +2 -> "1/4"
+in BUILD, tap LFO, turn SELECT +5, wait 2000 -> "COUPLE" and "SEED" and "SYNC"
+in BUILD, tap LFO, turn SELECT +5, wait 2000, turn K4 +1 -> "1/8"
+in BUILD, tap LFO, turn SELECT +5, wait 2000, turn K4 +3 -> "1/2"
 in BUILD, tap LFO, turn SELECT -3, wait 2000 -> "PULL" and "RETURN" and "RANGE" and "BOUNCE" and "FREE"
 in BUILD, tap LFO, turn SELECT -3, wait 2000, turn K4 +1 -> "1/2"
 -->

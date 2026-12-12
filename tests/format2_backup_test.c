@@ -205,7 +205,7 @@ int main(void) {
  up_bank_t bank={.magic=UP_BANK_MAGIC,.rsize=sizeof(up_rec_t),.nslot=UP_PER_BANK};
  bank.r[0].used=UP_USED;bank.r[0].ver=99;bank.r[0].engine=0;bank.r[0].np=P_COUNT;writes=web_flash_writes;
  assert(put_all(6,&bank,sizeof bank,st_crc32(&bank,sizeof bank))==2&&web_flash_writes==writes);
- bank.r[0].ver=UP_VER;bank.r[0].engine=6;
+ bank.r[0].ver=UP_VER;bank.r[0].engine=NENG_SHOWN;
  assert(put_all(6,&bank,sizeof bank,st_crc32(&bank,sizeof bank))==2&&web_flash_writes==writes);
  memset(bank.r,0,sizeof bank.r);assert(!put_all(6,&bank,sizeof bank,st_crc32(&bank,sizeof bank)));
  bank.magic=0x31425055u;writes=web_flash_writes;

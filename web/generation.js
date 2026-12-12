@@ -5,6 +5,8 @@ export const V1_HEADER = [0x7d, 0x43, 0x41];
 export const CLASSIC_HEADER = [0x7d, 0x46, 0x4c];
 export const V1_PROTOCOL = 18;
 const ENGINES = ["ANALOG", "PHYS", "SEM", "HADES", "DRONE", "ENSEMBLE"];
+// FORMAT 2 engine lists a device may report: the six, or the six with NOISE appended (stored engine 6, editor.c ED_ENGINE_NAMES).
+const FORMAT2_ENGINES = [ENGINES.join("|"), [...ENGINES, "NOISE"].join("|")];
 
 export function generationInfo(a, {allowLegacyFormat2Update = false} = {}) {
   if (!Array.isArray(a) || a.some(v => !Number.isInteger(v) || v < 0 || v > 127))
@@ -26,7 +28,7 @@ export function generationInfo(a, {allowLegacyFormat2Update = false} = {}) {
   }
   const format = tags.get(0x60);
   if (format) {
-    if (rows !== 0 || format[0] !== 2 || engines.join("|") !== ENGINES.join("|"))
+    if (rows !== 0 || format[0] !== 2 || !FORMAT2_ENGINES.includes(engines.join("|")))
       throw new Error("Unsupported FORMAT 2 device profile");
     // The pre-release revision 17 used FL framing. It is never an editor
     // connection: permit only the known layout for backup-before-update.

@@ -86,9 +86,9 @@ static int sem_corners(void)
 static int sem_integration(void)
 {
     int bad = 0, ok = 1; sem_setup(); track_t *t = &trk[0];
-    bad += check("SEM runtime ID 14, six selectable engines and 114-parameter layout",
+    bad += check("SEM runtime ID 14, seven selectable engines and 114-parameter layout",
         ENGI_SEM == 14u && P_COUNT == 114 && ENGINES[0] == &ENG_ANALOG &&
-        !eng_ok(12u) && NENG_SHOWN==6u && ENGINES[ENGI_SEM] == &ENG_SEM && eng_ok(ENGI_SEM));
+        !eng_ok(12u) && NENG_SHOWN==7u && ENGINES[ENGI_SEM] == &ENG_SEM && eng_ok(ENGI_SEM));
     for (uint32_t k = 0; k < 8u; k++) {
         uint32_t id = P_E0 + k, cc = 20u + k;
         ok &= ml_learn(cc, 0, id) == 1u;
