@@ -1,21 +1,27 @@
-# Caravel 2.3.1
+# Caravel 2.3.2
 
-Released 2026-12-19. [Downloads](https://github.com/bonszaimusic/caravel/releases/tag/v2.3.1). Caravel 2.3.1 is 2.3.0 with texts that were cut off on the screen put right; nothing else changes. What is new in 2.3 (a screen that is easier to read, PLAY and BUILD alike, the PRESETS strip) is in the [release notes of 2.3.0](https://github.com/bonszaimusic/caravel/blob/v2.3.1/docs/release-2.3.0.md).
+Released 2026-12-19. [Downloads](https://github.com/bonszaimusic/caravel/releases/tag/v2.3.2). Caravel 2.3.2 tidies the sound and ARP pages: a control that stood on two or three pages of the same button is now on one. It also puts right the status line in PLAY. The sound and the project format are unchanged. What is new in 2.3 is in the [release notes of 2.3.0](https://github.com/bonszaimusic/caravel/blob/v2.3.2/docs/release-2.3.0.md).
+
+## What has changed
+
+- **PLAY, EDIT:** the pages that only repeated knobs of `KNOBS` and `EDIT` are gone. PHYS, DRONE, ENSEMBLE and NOISE have 5 pages instead of 7, ANALOG has 6 instead of 8.
+- **ANALOG, the filter type:** `TYPE` (`LP`, `BP`, `HP`) is KNOB 3 on the page `MORE`, in PLAY and BUILD. The page `FILTER` is gone; `CUT`, `RES` and `KTR` are where they were, on `EDIT 2` in BUILD and on `KNOBS` and `DRIVE` in PLAY.
+- **ANALOG in PLAY:** the page with `DRV` and `KTR` is called `DRIVE` (before: `EDIT 2`).
+- **MUTE** is on the MIXER and in GLO SET (hold GLO). It is no longer on `VOICE 2`.
+- **PLAY, ARP:** two pages instead of three. The second one is `ARP 2`, as in BUILD, with `ORD` on KNOB 4, in the set LEAN too.
+
+`PAN` stays on `VOICE 2` and on the MIXER, because a step can lock it only from a sound page.
 
 ## What is fixed
 
-- **PLAY, the action keys:** the word `HOLD` beside them was cut at the bottom, on the start page too.
-- **LOOP and VARY:** `K1` to `K4` touched the lower edge of their frames.
-- **BUILD, the message above the page strip:** `HOLD [SAVE] UNDO` and the other messages there were cut at the bottom.
-- **SAVE, PROJECT and USER:** `OCT-` covered the end of `EDIT NAME`. Beside a longer action such as `LOAD` the `NAME` hint is left out; EDIT still opens the name screen.
-- **FX REGION and TEXTURE:** the ring around the knob you turn covered the bottom of its value.
+- **PLAY, the status line** above the page strip (`HARM C HOLD`, `RANDOM READY`, `JOURNEY OFF`) stood directly on the strip and looked cut at the bottom.
 
 ## Project format
 
-Unchanged: projects, presets and backups of 2.2.0, 2.3.0 and 2.3.1 open on all three. Coming from 2.1.1 or older, read the [notes of 2.2.0](https://github.com/bonszaimusic/caravel/blob/v2.3.1/docs/release-2.2.0.md#project-format-read-this-before-saving). If you made your own page set (MY 1, MY 2) with 2.2.0 or older, read the [note in 2.3.0](https://github.com/bonszaimusic/caravel/blob/v2.3.1/docs/release-2.3.0.md#project-format) about the LEVEL page.
+Unchanged: projects, presets and backups of 2.2.0, 2.3.0, 2.3.1 and 2.3.2 open on all four. Only pages changed; stored step locks and recorded movements are untouched. Coming from 2.1.1 or older, read the [notes of 2.2.0](https://github.com/bonszaimusic/caravel/blob/v2.3.2/docs/release-2.2.0.md#project-format-read-this-before-saving). If you made your own page set (MY 1, MY 2) with 2.2.0 or older, read the [note of 2.3.0](https://github.com/bonszaimusic/caravel/blob/v2.3.2/docs/release-2.3.0.md#project-format).
 
 ## Checks
 
-- **Run locally:** `tools/ci.sh release` (host tests with sanitizers, target build and budgets, emulator, fuzzing). The screens and examples of the manual were scanned in the emulator for cut texts, before and after the fix.
-- **NOT RUN:** this release package and these fixes on an FM-1, and its update path.
+- **Run locally:** `tools/ci.sh release` (host tests with sanitizers, target build and budgets, emulator, fuzzing). All sound pages of the seven engines were counted in the emulator, in PLAY and BUILD: no control twice, none missing.
+- **NOT RUN:** this release package and these changes on an FM-1, and its update path.
 - **Not available:** hosted CI.

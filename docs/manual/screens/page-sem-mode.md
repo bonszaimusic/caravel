@@ -5,7 +5,7 @@
 <!-- manual:screen: written by tools/manual.py update; never edit by hand -->
 BUILD page in the EDIT family. Chapter [8 EDIT: sounds and engines](../08-edit.md).
 
-Explained in [8 EDIT: sounds and engines, 8.4 FILTER, SEM MODE and MORE: what only some engines have](../08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have).
+Explained in [8 EDIT: sounds and engines, 8.4 MORE and SEM MODE: filter type and spread](../08-edit.md#84-more-and-sem-mode-filter-type-and-spread).
 
 ## Screen facts
 

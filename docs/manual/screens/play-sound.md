@@ -28,7 +28,7 @@ Image *knobs*: `in PLAY, tap EDIT`
 | Body | 1 · 4 |
 | Body | CUT · RES · ATK · REL |
 | Body | K1 · K2 · K3 · K4 |
-| Body | ALL · KNOBS · EDIT · EDIT 2 |
+| Body | ALL · KNOBS · EDIT · DRIVE |
 | Footer |  |
 
 ### Knobs

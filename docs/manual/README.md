@@ -75,7 +75,7 @@ What this manual says is checked against the firmware named at the end of each c
   - [8.1 KNOBS: the four main controls](08-edit.md#81-knobs-the-four-main-controls)
   - [8.2 EDIT 1 and EDIT 2: the engine's own pages](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages)
   - [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices)
-  - [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have)
+  - [8.4 MORE and SEM MODE: filter type and spread](08-edit.md#84-more-and-sem-mode-filter-type-and-spread)
   - [8.5 EDIT SET: engine and sound](08-edit.md#85-edit-set-engine-and-sound)
 - **[9 GLO: mix and tempo](09-glo.md)**: The MIX area of PLAY, the mix and tempo pages of BUILD and GLO SET: mute, solo, fill and tap tempo.
   - [9.1 CLOCK: tempo, swing and the clock source](09-glo.md#91-clock-tempo-swing-and-the-clock-source)
@@ -84,7 +84,7 @@ What this manual says is checked against the firmware named at the end of each c
   - [9.4 GLO SET: mute, solo, fill and tempo](09-glo.md#94-glo-set-mute-solo-fill-and-tempo)
 - **[10 ARP: arpeggiator](10-arp.md)**: The ARP area of PLAY and the arpeggiator pages.
   - [10.1 ARP: turn the arpeggiator on](10-arp.md#101-arp-turn-the-arpeggiator-on)
-  - [10.2 MORE and ARP 2: swing, chance, hold and order](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order)
+  - [10.2 ARP 2: swing, chance, hold and order](10-arp.md#102-arp-2-swing-chance-hold-and-order)
 - **[11 SEQ and REC: loops and sequences](11-seq.md)**: Loops in PLAY; in BUILD the step sequencer: the STEP page, removing notes, flags, DETAIL, AUTOMATION, the SEQ TOOLS and REC SET.
   - [11.1 How SEQ and REC fit in](11-seq.md#111-how-seq-and-rec-fit-in)
   - [11.2 LOOP: capture what you play](11-seq.md#112-loop-capture-what-you-play)
@@ -108,7 +108,7 @@ What this manual says is checked against the firmware named at the end of each c
 - **[13 ANALOG](13-analog.md)**: The ANALOG engine: two oscillators with seven wave pairs, noise, a filter with drive, and its twelve sounds.
   - [13.1 SOUND in PLAY: where ANALOG's knobs are](13-analog.md#131-sound-in-play-where-analogs-knobs-are)
   - [13.2 EDIT 1: the oscillators](13-analog.md#132-edit-1-the-oscillators)
-  - [13.3 EDIT 2, FILTER and MORE: filter, drive and morph](13-analog.md#133-edit-2-filter-and-more-filter-drive-and-morph)
+  - [13.3 EDIT 2 and MORE: filter, drive and morph](13-analog.md#133-edit-2-and-more-filter-drive-and-morph)
   - [13.4 The sounds](13-analog.md#134-the-sounds)
 - **[14 PHYS](14-phys.md)**: The PHYS engine: four physical models (struck bars, a plucked string, a drum head, a string with sympathetic strings) and its nine sounds.
   - [14.1 SOUND in PLAY: where PHYS's knobs are](14-phys.md#141-sound-in-play-where-physs-knobs-are)

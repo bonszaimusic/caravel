@@ -7,7 +7,7 @@ No firmware/emulator build, deployment or source-tree mutation. Differences to t
   * the documentation comes from a PINNED commit (--docs-commit) that must descend from the release commit and may differ
     from it only in documentation files (docs/, CHANGELOG.md, RELEASE-NOTES.md, README.md): published pages can be
     corrected without a new release, and unreleased work of main never leaks onto the site;
-  * guides, release notes (docs/release-2.3.1.md) and docs/screens-and-sets.md; the 1.0 audio diagrams are NOT published
+  * guides, release notes (docs/release-2.3.2.md) and docs/screens-and-sets.md; the 1.0 audio diagrams are NOT published
     (they show the 1.x FX routing with AFTERBURNER);
   * no Academy: the lessons were written for the 1.x screens and live in the /v1/ archive;
   * the user manual (/manual/) replaced the guides: web/guide_redirects.py says per page whether it redirects to a manual
@@ -30,7 +30,7 @@ import v1_docs
 from v1_docs import GUIDES, PIN, STYLE, digest, read_source, relative, render, source_path, title, tree
 
 PAGES = {**{f"docs/tutorials/{name}.md": f"tutorials/{name}/index.html" for name in GUIDES},
-         "docs/release-2.3.1.md": "tutorials/release-notes/index.html",
+         "docs/release-2.3.2.md": "tutorials/release-notes/index.html",
          "docs/screens-and-sets.md": "tutorials/screens-and-sets/index.html",
          "docs/engines/overview.md": "tutorials/engines/index.html",
          "docs/engines/tips.md": "tutorials/engine-tips/index.html"}

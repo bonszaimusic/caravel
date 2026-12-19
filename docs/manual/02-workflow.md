@@ -363,13 +363,12 @@ The pages of each button with the factory project: track 1 plays ANALOG, and oth
 | --- | :---: | --- | --- |
 | 1 `KNOBS` | ● | — | [8.1 KNOBS: the four main controls](08-edit.md#81-knobs-the-four-main-controls) |
 | 2 `EDIT` | ● | — | [8.2 EDIT 1 and EDIT 2: the engine's own pages](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) |
-| 3 `EDIT 2` | ● | — | — |
-| 4 `ENGINE 2` | ● | `EDIT 2`, SELECT +1 | [8.2 EDIT 1 and EDIT 2: the engine's own pages](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) |
-| 5 `VOICE` | ● | `VOICE`, SELECT +2 | [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices) |
-| 6 `VOICE 2` | ● | `VOICE 2`, SELECT +3 | [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices) |
-| 7 `FILTER` | ● | `FILTER`, SELECT +4 | [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) |
-| 8 `MORE` | ● | `MORE`, SELECT +5 | [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) |
-| — | | `EDIT 1` | — |
+| 3 `DRIVE` | ● | — | [8.2 EDIT 1 and EDIT 2: the engine's own pages](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) |
+| 4 `VOICE` | ● | `VOICE`, SELECT +2 | [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices) |
+| 5 `VOICE 2` | ● | `VOICE 2`, SELECT +3 | [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices) |
+| 6 `MORE` | ● | `MORE`, SELECT +4 | [8.4 MORE and SEM MODE: filter type and spread](08-edit.md#84-more-and-sem-mode-filter-type-and-spread) |
+| — | | `EDIT 1` | [8.2 EDIT 1 and EDIT 2: the engine's own pages](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) |
+| — | | `EDIT 2`, SELECT +1 | [8.2 EDIT 1 and EDIT 2: the engine's own pages](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) |
 | — | | hold [EDIT]: `EDIT SET` | — |
 
 **[GLO]**, in PLAY the area MIX
@@ -393,8 +392,7 @@ The pages of each button with the factory project: track 1 plays ANALOG, and oth
 | In PLAY (set ALL) | Also in LEAN | In BUILD | Explained in |
 | --- | :---: | --- | --- |
 | 1 `ARP` | ● | `ARP` | [10.1 ARP: turn the arpeggiator on](10-arp.md#101-arp-turn-the-arpeggiator-on) |
-| 2 `MORE` | ● | — | [10.2 MORE and ARP 2: swing, chance, hold and order](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order) |
-| 3 `ARP 2` | ○ | `ARP 2`, SELECT +1 | [10.2 MORE and ARP 2: swing, chance, hold and order](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order) |
+| 2 `ARP 2` | ● | `ARP 2`, SELECT +1 | [10.2 ARP 2: swing, chance, hold and order](10-arp.md#102-arp-2-swing-chance-hold-and-order) |
 
 **[SEQ]**, in PLAY the area SEQ
 

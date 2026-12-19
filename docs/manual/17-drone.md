@@ -36,14 +36,11 @@ How to choose DRONE: [8.5 EDIT SET](08-edit.md#85-edit-set-engine-and-sound).
 | --- | --- | --- | --- | --- |
 | `KNOBS` | `COUPL` | `CHAR` | `DRIFT` | `TONE` |
 | `EDIT` | `WIDTH` | `DTUNE` | `TOPO` | `RATE` |
-| `EDIT 1` | `WIDTH` | `DTUNE` | `COUPL` | `TOPO` |
-| `ENGINE 2` | `CHAR` | `DRIFT` | `RATE` | `TONE` |
 
 <!-- manual:example
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, long press HOME, tap EDIT -> "COUPL" and "CHAR" and "DRIFT" and "TONE" and "KNOBS"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, long press HOME, tap EDIT, tap EDIT -> "WIDTH" and "DTUNE" and "TOPO" and "RATE"
-in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT -> "EDIT 1" and "COUPL"
-in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT, tap EDIT -> "ENGINE 2" and "CHAR"
+in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT -> "VOICE" and "VCE"
 -->
 
 <!-- manual:part build -->

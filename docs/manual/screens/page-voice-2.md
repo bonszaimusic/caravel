@@ -24,10 +24,10 @@ Image *voice-2*: `in BUILD, tap EDIT, turn SELECT +3, wait 2000`
 | Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 3 |
 | Body | 2 |
-| Body | ROT · OFF |
-| Body | ALLOC · DTUNE · PAN · MUTE |
-| Body | K1 · K2 · K3 · K4 |
-| Body | ALL · VOICE 2 · FILTER |
+| Body | ROT |
+| Body | ALLOC · DTUNE · PAN |
+| Body | K1 · K2 · K3 |
+| Body | ALL · VOICE 2 · MORE |
 | Footer |  |
 
 ### Knobs
@@ -37,5 +37,5 @@ Image *voice-2*: `in BUILD, tap EDIT, turn SELECT +3, wait 2000`
 | K1 | ? | ROT, ALLOC → REUSE, REUSE, NO FX |
 | K2 | ? | DTUNE → 41, NO FX |
 | K3 | ? | PAN → +1 % |
-| K4 | ? | OFF, MUTE → ON, ON |
+| K4 |  | nothing |
 <!-- /manual:generated -->

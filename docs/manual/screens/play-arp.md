@@ -26,7 +26,7 @@ Image *arp*: `in PLAY, tap ARP`
 | Body | OFF · 1/16 |
 | Body | MODE · RATE · OCT · GATE |
 | Body | K1 · K2 · K3 · K4 |
-| Body | ALL · ARP · MORE · ARP 2 |
+| Body | ALL · ARP · ARP 2 |
 | Footer |  |
 
 ### Knobs

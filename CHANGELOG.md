@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-19
+
+- **Changed: no control twice.** PLAY's SOUND area leaves out the engine pages whose knobs are on KNOBS and EDIT already: 5 pages instead of 7 with PHYS, DRONE, ENSEMBLE and NOISE, 6 instead of 8 with ANALOG. ANALOG's filter TYPE is on MORE (KNOB 3) in PLAY and BUILD, its FILTER page is gone; PLAY's page with DRV and KTR is called DRIVE. MUTE is on the MIXER and in GLO SET, no longer on VOICE 2. PLAY's second ARP page is BUILD's ARP 2 with ORD on KNOB 4, in LEAN too. No parameter, sound or project format changes. Manual 8 and 10.
+- **Fixed: the status line in PLAY** (HARM with HOLD, RANDOM READY, JOURNEY OFF and the like) sits clear of the page strip; it looked cut at the bottom.
+
 ## [2.3.1] - 2026-12-19
 
 - **Fixed: texts that were cut off on the screen.** HOLD beside PLAY's action keys (the start page too); K1 to K4 on LOOP and VARY; the message above the page strip in BUILD (HOLD [SAVE] UNDO); EDIT NAME on the SAVE pages, covered by OCT- (beside a longer action such as LOAD the NAME hint is left out, EDIT works as before); the value of the turned knob on FX REGION and TEXTURE. Nothing else changes; project format unchanged.

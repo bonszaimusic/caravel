@@ -672,6 +672,20 @@ typedef struct {
 #endif
 } page_t;
 
+#if FELUCCA_PAIR_MORPH && FELUCCA_HOME_PERF && CARAVEL_UX_LAYERS && CARAVEL_UX_EVOLVE && CARAVEL_UX_SHARED_PAGES && CARAVEL_FX_ARCH_V2 && CARAVEL_STASIS2 && !FELUCCA_FM4 && FXA_SHM_PAGES && defined(CARAVEL_SHIMMER_OFF) && CARAVEL_SHIMMER_OFF
+#define UXL_BUILD_PAGE_SETS 1           /* the page sets of PLAY and BUILD (ui.c, ui_uxl.c) */
+#else
+#define UXL_BUILD_PAGE_SETS 0
+#endif
+/* One place per control (owner 2026-12-19): with the page sets the track's MUTE is MIXER's K4 (VOICE 2 keeps PAN: a step locks it from
+ * there), and ANALOG's filter TYPE is MORE's K3, so its FILTER page (CUT RES KTR again, EDIT 2's) is hidden. FILTER keeps its index. */
+#if UXL_BUILD_PAGE_SETS
+#define PG_VOICE2_K4 0xFF
+#define PG_MORE_K3 P_FTYPE
+#else
+#define PG_VOICE2_K4 P_MUTE
+#define PG_MORE_K3 P_PD_FB
+#endif
 static const page_t PAGES[] = {
     {"ENV", FAM_ENV, SC_TRACK, GR_ADSR, {P_ATK, P_DEC, P_SUS, P_REL} UXL_PAGE_TAG(UXL_PAGE_ENV)},
     {"ENV DEST", FAM_ENV, SC_TRACK, GR_NONE, {P_ED_FLT, P_ED_PIT, P_ED_SHP, P_ESYNC} UXL_PAGE_TAG(UXL_PAGE_NONE)},   /* (P_ED_FX: no longer a sound parameter, LATCH is on the CHORD page);
@@ -748,11 +762,11 @@ static const page_t PAGES[] = {
     {"OP4 ENV", FAM_EDIT, SC_TRACK, GR_ADSR, {P_FM4_ATK, P_FM4_DEC, P_FM4_SUS, P_FM4_REL} UXL_PAGE_TAG(UXL_PAGE_NONE)},
     {"OP LEVEL", FAM_EDIT, SC_TRACK, GR_NONE, {P_FM1_LEVEL, P_FM2_LEVEL, P_FM3_LEVEL, P_FM4_LEVEL} UXL_PAGE_TAG(UXL_PAGE_NONE)},
     {"VOICE", FAM_EDIT, SC_TRACK, GR_NONE, {P_VOICE, P_GLIDE, P_GLMODE, P_PRIO} UXL_PAGE_TAG(UXL_PAGE_NONE)},
-    {"VOICE 2", FAM_EDIT, SC_TRACK, GR_NONE, {P_ALLOC, P_DETUNE, P_PAN, P_MUTE} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"VOICE 2", FAM_EDIT, SC_TRACK, GR_NONE, {P_ALLOC, P_DETUNE, P_PAN, PG_VOICE2_K4} UXL_PAGE_TAG(UXL_PAGE_NONE)},
     {"FILTER", FAM_EDIT, SC_TRACK, GR_NONE, {P_FTYPE, P_E4, P_E5, P_E7} UXL_PAGE_TAG(UXL_PAGE_NONE)},   /* ANALOG only (1.5, #104): TYPE CUT RES KTR; beside MORE (the two-group layout) */
     /* Custom: MORE gathers the single parameters that had a page each (VOICE 3's SPREAD #148, MORPH, FEEDBACK); a slot the
      * track's engine does not have is empty (more_slot_ok), so KNOB 1 is always SPREAD */
-    {"MORE", FAM_EDIT, SC_TRACK, GR_NONE, {P_SPRD, P_MORPH, P_PD_FB, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
+    {"MORE", FAM_EDIT, SC_TRACK, GR_NONE, {P_SPRD, P_MORPH, PG_MORE_K3, 0xFF} UXL_PAGE_TAG(UXL_PAGE_NONE)},
     /* 1.2 (Discussion #153): a family's pages go round in this order, a tap of its button each (ui.c open_family) */
     /* SAVE's pages go round PROJECT (the whole music: what is saved first), USER, PRESETS, PHRASES, TOOLS. SAVE from another page
      * enters PROJECT too (ui.c open_family; up to 1.0 USER, the quick save of 1.5, #173), whatever the order here */

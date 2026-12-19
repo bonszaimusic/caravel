@@ -100,10 +100,10 @@ ends); each tab keeps the row it was left at. Other SELECT modes do nothing in t
 ## MORE
 
 The EDIT family has one **MORE** page after VOICE 2 with the single parameters that used to have a page each: KNOB 1 **SPRD** (SPREAD, every
-engine), KNOB 2 **MORPH** (ANALOG, PHASE, LOFI and the DRUM-X kit), KNOB 3 **PHS FB** (PHASE). A parameter the engine does not have leaves its
+engine), KNOB 2 **MORPH** (ANALOG, PHASE, LOFI and the DRUM-X kit), KNOB 3 **TYPE** (the filter type, ANALOG). A parameter the engine does not have leaves its
 card empty and its knob does nothing.
 
-On **ANALOG**, MORE is the lower group of a view with **FILTER** above it (TYPE, CUT, RES, KTR), marked FILTER 3/3 in the footer. On **SEM** the
+**ANALOG** has no FILTER page of its own since 2.3.2: CUT, RES and KTR are on EDIT 2. On **SEM** the
 page is not offered: SEM MODE already has SPREAD and the other two parameters do not exist there.
 
 ## EDIT and CLEAR STEP on the STEP page

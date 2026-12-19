@@ -17,7 +17,11 @@ enum { UXL_STRIP_H = 19, UXL_STRIP_TH = 17, /* tab height; under it the position
        UXL_STRIP_Y = 199,      /* compact pages: under the shared body */
        UXL_STRIP_RING_Y = 221, /* BUILD ring pages: the row of the former foot tabs */
        /* PLAY ring pages: the status rows move up and the track list down */
-       UXL_STRIP_PLAY_Y = 199, UXL_STRIP_STATUS_UP = 12, UXL_STRIP_TRACKS_DOWN = 7 };
+       UXL_STRIP_PLAY_Y = 199, UXL_STRIP_STATUS_UP = 12, UXL_STRIP_TRACKS_DOWN = 7,
+       /* the status row's text in S (HARM, W 1RND, RANDOM READY): its line ends over the set chip (one row above the tabs).
+        * At the 198 of a page without the strip its ink stood on the chip: it read as cut on the device (2026-12-19) */
+       UXL_STRIP_STATUS_S = 195 };
+_Static_assert(UXL_STRIP_STATUS_S - UXL_STRIP_STATUS_UP + 15 /* AF_S.h */ <= UXL_STRIP_PLAY_Y - 1, "PLAY status row: clear of the strip");
 #if UXL_SPACE_PLAY_B
 static void uxl_pc_tab_badge(int x,int y);
 static void uxl_pc_set_chip(int x,int y,int w,const char *t);

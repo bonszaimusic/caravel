@@ -61,7 +61,11 @@ static const struct { const char *title, *hint; } HELP_PAGE[] = {
     {"OP ENV", H_FMOP},
     {"OPERATOR 2", H_FMOP},
     {"VOICE", "[K1]POLY, MONO[K2]GLIDE"},
+#if UXL_BUILD_PAGE_SETS
+    {"VOICE 2", "[K2]DETUNE[K3]PAN"},
+#else
     {"VOICE 2", "[K2]DETUNE[K3]PAN[K4]MUTE"},
+#endif
 #if CARAVEL_UX_SHARED_PAGES
     {"MORE", "[K1]SPREAD"},
 #else

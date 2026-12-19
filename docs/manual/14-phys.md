@@ -32,14 +32,11 @@ PHYS plays up to three notes at once on a track. How to choose it: [8.5 EDIT SET
 | --- | --- | --- | --- | --- |
 | `KNOBS` | `STRC` | `BRIT` | `DAMP` | `POS` |
 | `EDIT` | `MODEL` | `ACC` | `BOW` | `EXC` |
-| `EDIT 1` | `MODEL` | `STRC` | `BRIT` | `DAMP` |
-| `ENGINE 2` | `POS` | `ACC` | `BOW` | `EXC` |
 
 <!-- manual:example
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +1, wait 2000, long press HOME, tap EDIT -> "STRC" and "BRIT" and "DAMP" and "POS"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +1, wait 2000, long press HOME, tap EDIT, tap EDIT -> "MODEL" and "ACC" and "BOW" and "EXC"
-in BUILD, tap SAVE, turn SELECT +2, turn K2 +1, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT -> "EDIT 1" and "STRC"
-in BUILD, tap SAVE, turn SELECT +2, turn K2 +1, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT, tap EDIT -> "ENGINE 2" and "POS"
+in BUILD, tap SAVE, turn SELECT +2, turn K2 +1, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT -> "VOICE" and "VCE"
 -->
 
 <!-- manual:part build -->

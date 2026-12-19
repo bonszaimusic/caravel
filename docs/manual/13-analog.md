@@ -7,7 +7,7 @@
 
 - [13.1 SOUND in PLAY: where ANALOG's knobs are](#131-sound-in-play-where-analogs-knobs-are)
 - [13.2 EDIT 1: the oscillators](#132-edit-1-the-oscillators)
-- [13.3 EDIT 2, FILTER and MORE: filter, drive and morph](#133-edit-2-filter-and-more-filter-drive-and-morph)
+- [13.3 EDIT 2 and MORE: filter, drive and morph](#133-edit-2-and-more-filter-drive-and-morph)
 - [13.4 The sounds](#134-the-sounds)
 <!-- /manual:toc -->
 
@@ -29,19 +29,19 @@ ANALOG is the engine a new track starts with. How to choose an engine and a soun
 | --- | --- | --- | --- | --- |
 | `KNOBS` | `CUT` | `RES` | `ATK` | `REL` |
 | `EDIT` | `WAVE` | `DTN` | `MIX` | `NOIS` |
-| `EDIT 2` | `DRV` | `KTR` | | |
-| `ENGINE 2` | `CUT` | `RES` | `DRV` | `KTR` |
+| `DRIVE` | `DRV` | `KTR` | | |
+| `MORE` | `SPRD` | `MORPH` | `TYPE` | |
 
-`EDIT` and `EDIT 2` hold the engine's controls that are not on `KNOBS`; `ENGINE 2` is the whole second engine page.
+`TYPE` is the filter type. `VOICE` and `VOICE 2` sit before `MORE` ([8.3](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices)).
 
-<!-- maintainer: by design (ui_uxl.c UXL_AREA SOUND, E50: "B, C: its other EDIT slots"): PLAY's EDIT / EDIT 2 take the
-     engine slots KNOBS does not show, and a page equal to an earlier one is left out (no EDIT 1 page for ANALOG). -->
+<!-- maintainer: by design (ui_uxl.c UXL_AREA SOUND, E50: "B, C: its other EDIT slots"): PLAY's EDIT / DRIVE take the
+     engine slots KNOBS does not show; BUILD's EDIT 1 and EDIT 2 are left out of PLAY, all their knobs are there already. -->
 
 <!-- manual:example
 in PLAY, tap EDIT -> "CUT" and "RES" and "ATK" and "REL" and "KNOBS"
 in PLAY, tap EDIT, tap EDIT -> "WAVE" and "DTN" and "MIX" and "NOIS"
-in PLAY, tap EDIT, tap EDIT, tap EDIT -> "DRV" and "KTR" and "EDIT 2"
-in PLAY, tap EDIT, tap EDIT, tap EDIT, tap EDIT -> "CUT" and "RES" and "DRV" and "KTR" and "ENGINE 2"
+in PLAY, tap EDIT, tap EDIT, tap EDIT -> "DRV" and "KTR" and "DRIVE"
+in PLAY, tap EDIT, tap EDIT, tap EDIT, tap EDIT, tap EDIT, tap EDIT -> "SPRD" and "MORPH" and "TYPE" and "MORE"
 -->
 
 <!-- manual:part build -->
@@ -75,7 +75,7 @@ in BUILD, tap EDIT, wait 2000, turn K3 +200 -> "100 %"
 in BUILD, tap EDIT, wait 2000, turn K4 +5 -> "4 %"
 -->
 
-## 13.3 EDIT 2, FILTER and MORE: filter, drive and morph
+## 13.3 EDIT 2 and MORE: filter, drive and morph
 
 <!-- manual:task "analog filter" "drive" "key tracking" "morph" "wave morph" -->
 
@@ -88,8 +88,7 @@ in BUILD, tap EDIT, wait 2000, turn K4 +5 -> "4 %"
 | K3 | `DRV` | Drive into the filter. |
 | K4 | `KTR` | How far the cutoff follows the played note. |
 
-**FILTER** adds K1 `TYPE` (`LP`, `BP`, `HP`) to the same three controls; **MORE** has K1 `SPRD` and K2 `MORPH`, which
-blends `WAVE` on into the next wave (from `SAW` toward `SQR`, `TRI`, `SIN`). See [8.4](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have).
+**MORE** has K1 `SPRD`, K3 `TYPE`, the filter type (`LP`, `BP`, `HP`), and K2 `MORPH`, which blends `WAVE` on into the next wave (from `SAW` toward `SQR`, `TRI`, `SIN`). See [8.4](08-edit.md#84-more-and-sem-mode-filter-type-and-spread).
 
 <!-- maintainer: MORPH acts only for WAVE SAW..SIN (eng_analog.c: p[P_E0] < 4); from the source, not checked on the
      emulator (sound). The emulator still shows MORPH with PWM, without a NO FX mark. -->
@@ -99,7 +98,7 @@ in BUILD, tap EDIT, turn SELECT +1, wait 2000, turn K1 -200 -> "30 Hz"
 in BUILD, tap EDIT, turn SELECT +1, wait 2000, turn K1 +200 -> "16.0 kHz"
 in BUILD, tap EDIT, turn SELECT +1, wait 2000, turn K2 -200 -> "0 %"
 in BUILD, tap EDIT, turn SELECT +1, wait 2000, turn K4 +5 -> "54 %"
-in BUILD, tap EDIT, turn SELECT +5, wait 2000, turn K2 +200 -> "100 %"
+in BUILD, tap EDIT, turn SELECT +4, wait 2000, turn K2 +200 -> "100 %"
 -->
 
 ## 13.4 The sounds

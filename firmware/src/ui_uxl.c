@@ -233,6 +233,12 @@ typedef struct { const char *name; uint8_t btn, ng; uxl_gr_t g[5]; } uxl_area_t;
 #if CARAVEL_STASIS2
 #define UXL_ST(i) {UXL_KSTASIS, (i), 255, 0}
 #endif
+/* SOUND's third page: ANALOG's alone (DRV KTR; its KNOBS page has ATK and REL). Not "EDIT 2": that is BUILD's page CUT RES DRV KTR */
+#if UXL_BUILD_PAGE_SETS
+#define UXL_SOUND_C "DRIVE"
+#else
+#define UXL_SOUND_C "EDIT 2"
+#endif
 static const uxl_area_t UXL_AREA[UXL_N] = {
     /* (E61: the delay and room settings are the FX pages in BUILD; two groups at most, E40) */
     /* (E74, E77: SPACE has SENDS (all four), FILTER (the FX layer's four macros FILTER CRUSH THROW DEPTH as arcs: they stay when FX is let
@@ -281,12 +287,18 @@ static const uxl_area_t UXL_AREA[UXL_N] = {
 #else
     {"MOVE", B_LFO, 1, {{"LFO", 4, {UXL_T(0, P_LRATE), UXL_T(0, P_LD_PIT), UXL_T(0, P_LD_FLT), UXL_T(0, P_LD_AMP)}}}},
 #endif
-    {"SOUND", B_EDIT, 3, {{"KNOBS", 4, {{0}, {0}, {0}, {0}}}, {"EDIT", 4, {{0}, {0}, {0}, {0}}}, {"EDIT 2", 4, {{0}, {0}, {0}, {0}}}}},   /* A: the engine's four default knobs; B, C: its other EDIT slots (E50): uxl_group */
+    {"SOUND", B_EDIT, 3, {{"KNOBS", 4, {{0}, {0}, {0}, {0}}}, {"EDIT", 4, {{0}, {0}, {0}, {0}}}, {UXL_SOUND_C, 4, {{0}, {0}, {0}, {0}}}}},   /* A: the engine's four default knobs; B, C: its other EDIT slots (E50): uxl_group */
     /* MIX: CLOCK first, as BUILD's [GLO] (UX 2026-12-17: one tempo page, BPM SWG CLK, in both modes), then LEVEL */
     {"MIX", B_GLO, 2, {{"CLOCK", 3, {UXL_G(G_BPM), UXL_G(G_SWING), UXL_G(G_CLOCK), {0}}},
                        {"LEVEL", 4, {{HP_TRACK, P_LEVEL, 0, "T1"}, {HP_TRACK, P_LEVEL, 1, "T2"}, {HP_TRACK, P_LEVEL, 2, "T3"}, {HP_TRACK, P_LEVEL, 3, "T4"}}}}},
     {"ARP", B_ARP, 2, {{"ARP", 4, {UXL_T(0, P_AMODE), UXL_T(0, P_ARATE), UXL_T(0, P_AOCT), UXL_T(0, P_AGATE)}},
-                       {"MORE", 3, {UXL_T(0, P_ASWING), UXL_T(0, P_APROB), UXL_T(0, P_AHOLD), {0}}}}},
+#if UXL_BUILD_PAGE_SETS
+                       /* BUILD's ARP 2, knob for knob: one page, one name (owner 2026-12-19) */
+                       {"ARP 2", 4, {UXL_T(0, P_ASWING), UXL_T(0, P_APROB), UXL_T(0, P_AHOLD), UXL_T(0, P_AORDER)}}
+#else
+                       {"MORE", 3, {UXL_T(0, P_ASWING), UXL_T(0, P_APROB), UXL_T(0, P_AHOLD), {0}}}
+#endif
+                       }},
 #if UXL_BUILD_PAGE_SETS
     {"SEQ", B_SEQ, 0, {{0}}},
     {"SAVE", B_SAVE, 0, {{0}}},
@@ -3044,6 +3056,9 @@ static uint32_t uxl_play_page_at(uint32_t area, uint32_t group)
     } else if (area == UXL_SHAPE) {
         if (group == 1u) title = "MACRO 1-4";
     } else if (area == UXL_ARP && group == 0u) title = "ARP";
+#if UXL_BUILD_PAGE_SETS
+    else if (area == UXL_ARP && group == 1u) title = "ARP 2";
+#endif
     else if (area == UXL_MIX && group == 0u) title = "CLOCK";   /* (one tempo page: PLAY's CLOCK is BUILD's) */
     if (!title) return NPAGES;
     uxl_tg_t tg[4];
@@ -6355,13 +6370,13 @@ static void uxl_ev_status(uint32_t ev, char *o, uint32_t n)
             str_cpy(o, "NO PAIR", n);
     }
 }
-static void uxl_paint_ev_row(uint32_t ev)       /* the row under the circle: the state, and the four snapshots of RANDOM and JOURNEY */
+static void uxl_paint_ev_row(uint32_t ev, int32_t y)       /* the row under the circle: the state, and the four snapshots of RANDOM and JOURNEY */
 {
     char st[32];
     uint32_t b = UXL_EVB[ev], i;
     uxl_ev_status(ev, st, sizeof st);
     if (b == 0u || b == ACT_BANK_JOURNEY || b == ACT_BANK_ELASTIC || ep.on)       /* (no pair: the page already says NO PAIR, once per view) */
-        cv_free_text(4 + UXL_RING_INSET, 198, &AF_S, st, T_TEXT, T_BG, b == 0u || b == ACT_BANK_JOURNEY ? 168 : 232 - 3 * UXL_RING_INSET);
+        cv_free_text(4 + UXL_RING_INSET, y, &AF_S, st, T_TEXT, T_BG, b == 0u || b == ACT_BANK_JOURNEY ? 168 : 232 - 3 * UXL_RING_INSET);
 #if CARAVEL_UX_SHARED_PAGES
     if(!uxl_lfo_down())return;   /* the status row only (the HOLD chip of the page names the gesture) */
 #endif
@@ -7191,30 +7206,32 @@ static void uxl_paint(void)
     uxl_text_c(120, 108, &AF_S, "NO CAPTURE", T_DIM);
 #endif
     int strip=0;
+    int32_t sy=198;                                     /* the status row in S */
 #if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
     /* PLAY ring pages (owner): the strip between the status row and the track list, nothing dropped */
     strip=uxl_strip_play_ring();
-    if(strip){uxl_strip_play(UXL_STRIP_PLAY_Y);cv_oy-=UXL_STRIP_STATUS_UP;}
+    if(strip){uxl_strip_play(UXL_STRIP_PLAY_Y);cv_oy-=UXL_STRIP_STATUS_UP;sy=UXL_STRIP_STATUS_S;}
 #endif
     /* F9: messages never paint over MUTE/LOOP/REC. Free text is bounded. */
     int32_t footer_shift=0;
 #if CARAVEL_STASIS2 && defined(CARAVEL_STASIS_SCOPE_V6) && CARAVEL_STASIS_SCOPE_V6
     if (stviz_enabled()) footer_shift=5;
 #endif
+    sy += footer_shift;
     if (ui.msg_t)
         cv_free_text(4 + UXL_RING_INSET, (strip ? 192 : 196)+footer_shift, &AF_M, ui.msg, T_TEXT, T_BG, 232 - 2 * UXL_RING_INSET);   /* (60 cm rule: M;
                                                          * its 19 rows end over the page strip's row) */
     else if (uxl_noeff_row) uxl_noeff_row = 0;                  /* a NO EFFECT frame is drawn in this row (uxl_pcp_foot) */
     else if (uxl_start_help())
-        cv_free_text(4,198+footer_shift,&AF_S,uxl_start_help()==1u ? "HOME 1s: BUILD / REC+K1: LEN" :
+        cv_free_text(4,sy,&AF_S,uxl_start_help()==1u ? "HOME 1s: BUILD / REC+K1: LEN" :
             UXL_LOOP_PAGE ? "SEQ: LOOP / FX HOLD: STASIS" : "SEQ700: CLEAR / FX HOLD: STASIS",T_TEXT,T_BG,232);
 #if CARAVEL_STASIS2 && !FELUCCA_FM4 && CARAVEL_UX_BUILD_FX_PLAY_STYLE && defined(CARAVEL_STASIS_SCOPE_V6) && CARAVEL_STASIS_SCOPE_V6
     else if (uxl_path_help())
-        cv_free_text(4,198+footer_shift,&AF_S,"MATCH LINE STYLES",T_TEXT,T_BG,232);
+        cv_free_text(4,sy,&AF_S,"MATCH LINE STYLES",T_TEXT,T_BG,232);
 #endif
 #if CARAVEL_UX_EVOLVE
     else if (ev >= 0)
-        uxl_paint_ev_row((uint32_t)ev);
+        uxl_paint_ev_row((uint32_t)ev, sy - footer_shift);
 #endif
     else {
         char hs[40];
@@ -7248,10 +7265,10 @@ static void uxl_paint(void)
 #endif
 #if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
         char writer[32];
-        if(uxl_writer_line(1,writer))cv_free_text(4+UXL_RING_INSET,198+footer_shift,&AF_S,writer,T_TEXT,T_BG,232-2*UXL_RING_INSET);
+        if(uxl_writer_line(1,writer))cv_free_text(4+UXL_RING_INSET,sy,&AF_S,writer,T_TEXT,T_BG,232-2*UXL_RING_INSET);
         else
 #endif
-        if (hs[0]) cv_free_text(4 + UXL_RING_INSET, 198+footer_shift, &AF_S, hs, T_TEXT, T_BG, 232 - 2 * UXL_RING_INSET);
+        if (hs[0]) cv_free_text(4 + UXL_RING_INSET, sy, &AF_S, hs, T_TEXT, T_BG, 232 - 2 * UXL_RING_INSET);
     }
 #if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
     if(strip)cv_oy+=UXL_STRIP_STATUS_UP+UXL_STRIP_TRACKS_DOWN;
@@ -8372,6 +8389,23 @@ static uint32_t uxl_build_family(uint32_t fam, uint8_t list[NPAGES])
     }
     return n;
 }
+/* a BUILD engine page (EDIT 1, EDIT 2) whose every knob PLAY's own SOUND groups (KNOBS, EDIT, EDIT 2) have already, on one of them or
+ * on several: PLAY leaves it out (owner 2026-12-19: no control twice) */
+static int uxl_sound_covered(const page_t *pg)
+{
+    if (pg->scope != SC_ENGINE) return 0;
+    for (unsigned k = 0; k < 4u; k++) {
+        int found = !page_desc(pg, k, 0);
+        for (uint32_t g = 0; !found && g < uxl_legacy_area_ng(UXL_SOUND); g++) {
+            uxl_tg_t tg[4];
+            uxl_legacy_group(UXL_SOUND, g, tg);
+            for (unsigned j = 0; j < 4u; j++)
+                if (tg[j].kind == HP_TRACK && tg[j].id == pg->id[k]) found = 1;
+        }
+        if (!found) return 0;
+    }
+    return 1;
+}
 static unsigned uxl_extra_order(unsigned area, uint8_t *out)
 {
     if (area >= UXL_N || area == UXL_MOVE) return 0;   /* (the setups of RANDOM, JOURNEY, SPRING, PAIR: BUILD only, owner 2026-12-19) */
@@ -8390,7 +8424,7 @@ static unsigned uxl_extra_order(unsigned area, uint8_t *out)
     uint8_t pages[NPAGES];
     unsigned n = uxl_build_family(UXL_FAM[area], pages), count = 0;
     for (unsigned i = 0; i < n; i++) {
-        if (uxl_build_group(area, pages[i]) != UXL_VIEW_EMPTY) continue;
+        if (uxl_build_group(area, pages[i]) != UXL_VIEW_EMPTY || uxl_sound_covered(&PAGES[pages[i]])) continue;
         out[count++] = (uint8_t)(UXL_EXTRA_BASE + pages[i]);
     }
     return compact && !lean_all && count ? 1u : count;

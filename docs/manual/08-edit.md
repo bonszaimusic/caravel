@@ -8,7 +8,7 @@
 - [8.1 KNOBS: the four main controls](#81-knobs-the-four-main-controls)
 - [8.2 EDIT 1 and EDIT 2: the engine's own pages](#82-edit-1-and-edit-2-the-engines-own-pages)
 - [8.3 VOICE and VOICE 2: how notes share the voices](#83-voice-and-voice-2-how-notes-share-the-voices)
-- [8.4 FILTER, SEM MODE and MORE: what only some engines have](#84-filter-sem-mode-and-more-what-only-some-engines-have)
+- [8.4 MORE and SEM MODE: filter type and spread](#84-more-and-sem-mode-filter-type-and-spread)
 - [8.5 EDIT SET: engine and sound](#85-edit-set-engine-and-sound)
 <!-- /manual:toc -->
 
@@ -26,10 +26,10 @@ its own knobs on EDIT 1 and EDIT 2; chapters 13 to 19 describe them engine by en
 <!-- manual:task "sound" "cutoff" "resonance" "tweak the sound" "filter" -->
 <!-- manual:page EDIT KNOBS -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [EDIT], page 1 of 8
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [EDIT], page 1 of 6
 <!-- /manual:where-out -->
 
-<!-- manual:covers play-sound 447cfb9b08d9 -->
+<!-- manual:covers play-sound 44e905024a98 -->
 
 **For:** the four controls of the track's sound you reach for most while you play.
 
@@ -54,21 +54,29 @@ in PLAY, tap EDIT, turn K4 +1 -> "9.5 ms"
 <!-- manual:task "engine parameters" "oscillator" "waveform" -->
 <!-- manual:page EDIT EDIT -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [EDIT], page 2 of 8
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [EDIT], page 2 of 6
 <!-- /manual:where-out -->
-<!-- manual:page EDIT ENGINE 2 -->
+<!-- manual:page EDIT DRIVE -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [EDIT], page 4 of 8; in BUILD: tap [EDIT], turn SELECT +1 (page `EDIT 2`) · applies to: this track
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [EDIT], page 3 of 6
+<!-- /manual:where-out -->
+<!-- manual:page EDIT EDIT 1 -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ○ · PLAY·LEAN ○ · BUILD ● — in BUILD: tap [EDIT] · applies to: this track
+<!-- /manual:where-out -->
+<!-- manual:page EDIT EDIT 2 -->
+<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
+**Where:** PLAY·ALL ○ · PLAY·LEAN ○ · BUILD ● — in BUILD: tap [EDIT], turn SELECT +1 · applies to: this track
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-edit-1 defe207b5d45 -->
+<!-- manual:covers page-edit-1 f12b7dfcc72a -->
 <!-- manual:covers page-edit-2 bb5f506ce42d -->
 
-**For:** everything the engine offers, four knobs a page. In BUILD, EDIT 1 of an engine with a FILTER page (ANALOG)
-names the way to the filter's cutoff: `CUT: SELECT +4 K2` (SELECT four steps on to the FILTER page, then KNOB 2;
-8.4). The names are the engine's:
+**For:** everything the engine offers, four knobs a page. In BUILD, EDIT 1 of ANALOG
+names the way to the filter's cutoff: `CUT: SELECT +1 K1` (SELECT one step on to EDIT 2, then KNOB 1). The names are
+the engine's:
 
-| Engine | EDIT 1 (`EDIT` in PLAY) | EDIT 2 (`ENGINE 2` in PLAY) | Chapter |
+| Engine | EDIT 1 | EDIT 2 | Chapter |
 | --- | --- | --- | --- |
 | ANALOG | `WAVE` `DTN` `MIX` `NOIS` | `CUT` `RES` `DRV` `KTR` | 13 |
 | PHYS | `MODEL` `STRC` `BRIT` `DAMP` | `POS` `ACC` `BOW` `EXC` | 14 |
@@ -79,11 +87,11 @@ names the way to the filter's cutoff: `CUT: SELECT +4 K2` (SELECT four steps on 
 
 HADES is in chapter 16.
 
-In PLAY, `EDIT` (and `EDIT 2` when there are more) hold the engine's controls that are not on `KNOBS`; the chapter of each
-engine lists its PLAY pages.
+In PLAY the same controls are on `KNOBS` and `EDIT` (with ANALOG also `DRIVE`), each of them once; the chapter of each engine
+lists its PLAY pages.
 
-<!-- maintainer: by design (ui_uxl.c UXL_AREA SOUND, E50): PLAY's EDIT / EDIT 2 take the engine slots KNOBS does not show,
-     a page equal to an earlier one is left out; with ANALOG, EDIT 2 shows DRV KTR only. SEM's and HADES's EDIT 2 sits
+<!-- maintainer: by design (ui_uxl.c UXL_AREA SOUND, E50): PLAY's EDIT / DRIVE take the engine slots KNOBS does not
+     show; BUILD's EDIT 1 and EDIT 2 are left out of PLAY when every knob of theirs is there already (uxl_sound_covered). SEM's and HADES's EDIT 2 sits
      before EDIT 1 in BUILD (SELECT -1): reported as a finding in the metadata note. -->
 
 <!-- manual:example
@@ -93,7 +101,7 @@ in BUILD, tap EDIT, wait 2000, turn K2 +1 -> "1 ct"
 in BUILD, tap EDIT, turn SELECT +1, wait 2000 -> "CUT" and "RES" and "DRV" and "KTR"
 in BUILD, tap EDIT, turn SELECT +1, wait 2000, turn K3 +1 -> "20 %"
 in PLAY, tap EDIT, tap EDIT -> "WAVE" and "DTN" and "MIX" and "NOIS"
-in PLAY, tap EDIT, tap EDIT, tap EDIT, tap EDIT -> "CUT" and "RES" and "DRV" and "KTR" and "ENGINE 2"
+in PLAY, tap EDIT, tap EDIT, tap EDIT -> "DRV" and "KTR" and "DRIVE"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +1, wait 2000, tap EDIT, wait 1500 -> "MODEL" and "STRC" and "BRIT" and "DAMP"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +1, wait 2000, tap EDIT, turn SELECT +1, wait 1500 -> "POS" and "ACC" and "BOW" and "EXC"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +2, wait 2000, tap EDIT, wait 1500 -> "OSC1" and "OSC2" and "DTN" and "MIX"
@@ -109,15 +117,15 @@ in BUILD, tap SAVE, turn SELECT +2, turn K2 +5, wait 2000, tap EDIT, turn SELECT
 <!-- manual:task "mono" "legato" "unison" "glide" "portamento" "note priority" "pan" "detune" -->
 <!-- manual:page EDIT VOICE -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [EDIT], page 5 of 8; in BUILD: tap [EDIT], turn SELECT +2 · applies to: this track
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [EDIT], page 4 of 6; in BUILD: tap [EDIT], turn SELECT +2 · applies to: this track
 <!-- /manual:where-out -->
 <!-- manual:page EDIT VOICE 2 -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [EDIT], page 6 of 8; in BUILD: tap [EDIT], turn SELECT +3 · applies to: this track
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [EDIT], page 5 of 6; in BUILD: tap [EDIT], turn SELECT +3 · applies to: this track
 <!-- /manual:where-out -->
 
 <!-- manual:covers page-voice 565c4ae9b5ac -->
-<!-- manual:covers page-voice-2 bb8a3528f5d8 -->
+<!-- manual:covers page-voice-2 d7fe831b49c5 -->
 
 **For:** one voice or many, gliding between notes, and the track's pan.
 
@@ -135,7 +143,8 @@ in BUILD, tap SAVE, turn SELECT +2, turn K2 +5, wait 2000, tap EDIT, turn SELECT
 | K1 | `ALLOC` | Which voice takes a new note: `ROT` (the next) or `REUSE`. |
 | K2 | `DTUNE` | Detune between the voices. |
 | K3 | `PAN` | Pan of the track, left `-` or right `+`. |
-| K4 | `MUTE` | `ON` mutes the track. |
+
+Mute a track on the MIXER ([9.3](09-glo.md#93-mixer-level-pan-and-reverb-per-track)) or in GLO SET ([9.4](09-glo.md#94-glo-set-mute-solo-fill-and-tempo)).
 
 <!-- manual:example
 in BUILD, tap EDIT, turn SELECT +2, wait 2000 -> "VCE" and "GLD" and "GLMOD" and "PRIO" and "LEG" and "LAST"
@@ -145,44 +154,37 @@ in BUILD, tap EDIT, turn SELECT +2, wait 2000, turn K3 +1 -> "TIME"
 in BUILD, tap EDIT, turn SELECT +2, wait 2000, turn K4 +2 -> "HIGH"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +2, wait 2000, tap EDIT, turn SELECT +2, wait 2000, turn K1 +1 -> "MONO"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +2, wait 2000, tap EDIT, turn SELECT +2, wait 2000 -> "POLY"
-in BUILD, tap EDIT, turn SELECT +3, wait 2000 -> "ALLOC" and "DTUNE" and "PAN" and "MUTE" and "ROT"
+in BUILD, tap EDIT, turn SELECT +3, wait 2000 -> "ALLOC" and "DTUNE" and "PAN" and "ROT"
 in BUILD, tap EDIT, turn SELECT +3, wait 2000, turn K1 +1 -> "REUSE"
 in BUILD, tap EDIT, turn SELECT +3, wait 2000, turn K3 +5 -> "+7 %"
-in BUILD, tap EDIT, turn SELECT +3, wait 2000, turn K4 +1 -> "ON"
 -->
 
-## 8.4 FILTER, SEM MODE and MORE: what only some engines have
+## 8.4 MORE and SEM MODE: filter type and spread
 
 <!-- manual:task "filter type" "low pass" "high pass" "band pass" "key tracking" "spread" -->
-<!-- manual:page EDIT FILTER -->
-<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [EDIT], page 7 of 8; in BUILD: tap [EDIT], turn SELECT +4 · applies to: this track
-<!-- /manual:where-out -->
 <!-- manual:page EDIT MORE -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [EDIT], page 8 of 8; in BUILD: tap [EDIT], turn SELECT +5 · applies to: this track
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [EDIT], page 6 of 6; in BUILD: tap [EDIT], turn SELECT +4 · applies to: this track
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-filter 9bef5cbddc5f -->
 <!-- manual:covers page-sem-mode 67a7f8232e7b -->
-<!-- manual:covers page-more 37b1fc051289 -->
+<!-- manual:covers page-more 04490f95ae19 -->
 
 **For:** the filter type of ANALOG and SEM, and the spread of the voices.
 
-**FILTER** (ANALOG): K1 `TYPE` `LP`, `BP` or `HP`; K2 `CUT`, K3 `RES`, K4 `KTR` (how far the cutoff follows the keys).
+**MORE**: K1 `SPRD` spreads the voices. With ANALOG also K2 `MORPH` in `%` and K3 `TYPE`, the filter type: `LP`, `BP` or
+`HP`.
 
 **SEM MODE** (SEM, in BUILD after EDIT 1): K1 `TYPE` `STATE`, `BP` or `HP`; K2 `SHP`; K3 `SPRD`.
 
-**MORE**: K1 `SPRD` spreads the voices, K2 `MORPH` (with ANALOG) in `%`.
-
 <!-- manual:example
-in BUILD, tap EDIT, turn SELECT +4, wait 2000 -> "TYPE" and "CUT" and "RES" and "KTR" and "LP"
-in BUILD, tap EDIT, turn SELECT +4, wait 2000, turn K1 +1 -> "BP"
-in BUILD, tap EDIT, turn SELECT +4, wait 2000, turn K1 +2 -> "HP"
+in BUILD, tap EDIT, turn SELECT +4, wait 2000 -> "SPRD" and "MORPH" and "TYPE" and "LP"
+in BUILD, tap EDIT, turn SELECT +4, wait 2000, turn K3 +1 -> "BP"
+in BUILD, tap EDIT, turn SELECT +4, wait 2000, turn K3 +2 -> "HP"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +2, wait 2000, tap EDIT, turn SELECT +1, wait 2000 -> "TYPE" and "SHP" and "SPRD" and "STATE"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +2, wait 2000, tap EDIT, turn SELECT +1, wait 2000, turn K1 +1 -> "BP"
-in BUILD, tap EDIT, turn SELECT +5, wait 2000 -> "SPRD" and "MORPH"
-in BUILD, tap EDIT, turn SELECT +5, wait 2000, turn K1 +5 -> "4 %"
+in BUILD, tap EDIT, turn SELECT +4, wait 2000, turn K1 +5 -> "4 %"
+in BUILD, tap EDIT, turn SELECT +9, wait 2000 -> "MORE" and "SPRD" and "TYPE"
 -->
 
 <!-- manual:part build -->
@@ -214,8 +216,8 @@ Only ANALOG, PHYS, SEM, HADES, DRONE, ENSEMBLE and NOISE can be chosen; the engi
 in BUILD, hold EDIT -> header "EDIT SET" and "ENG" and "No." and "FAV" and "ANALOG" and "5" and "/12" and "ACID"
 in BUILD, hold EDIT -> "F3" and "G3" and "PHYS" and "E4" and "NOISE"
 in BUILD, hold EDIT, G3 -> "PHYS"
-in BUILD, tap EDIT -> "CUT: SELECT +4 K2"
-in BUILD, tap EDIT, turn SELECT +4 -> "CUT"
+in BUILD, tap EDIT -> "CUT: SELECT +1 K1"
+in BUILD, tap EDIT, turn SELECT +1 -> "CUT"
 in BUILD, hold EDIT, turn K1 +1 -> "ENGINE PHYS" and "BELL TREE"
 in BUILD, hold EDIT, turn K1 +5 -> "ENGINE ENSEMB"
 in BUILD, hold EDIT, turn K2 +1 -> "6" and "/12" and "SINE KEY"

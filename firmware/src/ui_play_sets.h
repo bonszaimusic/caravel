@@ -33,7 +33,7 @@ static inline unsigned pls_bit_shared(unsigned slot)
 /* factory content of a set (the first group of an area is never asked: it is always shown) */
 /* Set 2 (LEAN, owner 2026-12-05): the two most important pages of each area; SOUND all of the engine's pages, MOVE LFO 1 complete
  * plus RANDOM and ELASTIC with its spring page (the production build has ELASTIC: tools/build.py). Group order of ui_uxl.c UXL_AREA: SPACE SENDS FILTER ..., SHAPE ENV MACRO, MOVE LFO RANDOM JOURNEY ELASTIC PAIR,
- * SOUND KNOBS EDIT EDIT 2, MIX LEVEL TEMPO, ARP ARP MORE; shared slots 5 LFO DEST, 7 LFO SOURCE, 8 LFO SYNC (ui_layout_profile.h;
+ * SOUND KNOBS EDIT DRIVE, MIX LEVEL TEMPO, ARP ARP, ARP 2; shared slots 5 LFO DEST, 7 LFO SOURCE, 8 LFO SYNC (ui_layout_profile.h;
  * ui_uxl.c asserts them). The first group of an area is always shown and not asked. */
 #if defined(CARAVEL_ELASTIC_P1) && CARAVEL_ELASTIC_P1
 #define PLS_LEAN_ELASTIC_BIT 27u            /* MOVE group 3 */
@@ -50,7 +50,7 @@ static inline int pls_lean(unsigned bit)
     case 25u:                               /* MOVE RANDOM */
     case 32u: case 33u: case 34u:           /* SOUND: every engine page */
     case 41u:                               /* MIX TEMPO */
-    case 49u:                               /* ARP MORE */
+    case 49u:                               /* ARP 2 */
     case PLS_SHARED_BASE + 5u:              /* LFO DEST */
     case PLS_SHARED_BASE + 7u:              /* LFO SOURCE */
     case PLS_SHARED_BASE + 8u:              /* LFO SYNC */

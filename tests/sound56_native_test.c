@@ -92,11 +92,11 @@ static const int16_t GRP[NE7][3][4] = {
 enum { X_NONE = 255, X_VCE = 200, X_GLD, X_GLMOD, X_PRIO, X_ALLOC, X_DTUNE, X_PAN, X_MUTE, X_FTYPE, X_SPRD, X_MORPH, X_LDSHP };
 typedef struct { const char *title; uint8_t id[4]; } bpage_t;
 static const bpage_t B_EDIT1 = {"EDIT 1", {0, 1, 2, 3}}, B_EDIT2 = {"EDIT 2", {4, 5, 6, 7}},
-    B_VOICE = {"VOICE", {X_VCE, X_GLD, X_GLMOD, X_PRIO}}, B_VOICE2 = {"VOICE 2", {X_ALLOC, X_DTUNE, X_PAN, X_MUTE}},
-    B_FILTER = {"FILTER", {X_FTYPE, 4, 5, 7}}, B_MORE_A = {"MORE", {X_SPRD, X_MORPH, X_NONE, X_NONE}},
+    B_VOICE = {"VOICE", {X_VCE, X_GLD, X_GLMOD, X_PRIO}}, B_VOICE2 = {"VOICE 2", {X_ALLOC, X_DTUNE, X_PAN, X_NONE}},
+    B_MORE_A = {"MORE", {X_SPRD, X_MORPH, X_FTYPE, X_NONE}},
     B_MORE = {"MORE", {X_SPRD, X_NONE, X_NONE, X_NONE}}, B_SEM = {"SEM MODE", {X_FTYPE, X_LDSHP, X_SPRD, X_NONE}};
 static const bpage_t *const BPAGES[NE7][7] = {
-    {&B_EDIT1, &B_EDIT2, &B_VOICE, &B_VOICE2, &B_FILTER, &B_MORE_A, 0},
+    {&B_EDIT1, &B_EDIT2, &B_VOICE, &B_VOICE2, &B_MORE_A, 0, 0},
     {&B_EDIT1, &B_EDIT2, &B_VOICE, &B_VOICE2, &B_MORE, 0, 0},
     {&B_EDIT1, &B_EDIT2, &B_SEM, &B_VOICE, &B_VOICE2, 0, 0},
     {&B_EDIT1, &B_EDIT2, &B_VOICE, &B_VOICE2, &B_MORE, 0, 0},
@@ -269,16 +269,29 @@ static void catalogue(void)
             got++; pages++;
         }
         CHECK(got == want, "%s: %u visible EDIT pages, want %u", SND_NAME[n], got, want);
-        /* every visible page is reachable from PLAY: a legacy group of its own, or an extra group */
-        uint32_t ng = uxl_view_ng(UXL_SOUND);
-        for (uint32_t i = 0; i < NPAGES; i++) {
-            if (PAGES[i].fam != FAM_EDIT || !page_visible(i)) continue;
-            int reach = uxl_build_group(UXL_SOUND, i) != UXL_VIEW_EMPTY && uxl_view_pos(UXL_SOUND, uxl_build_group(UXL_SOUND, i)) != UXL_VIEW_EMPTY;
-            for (uint32_t pos = 0; pos < ng; pos++) reach |= uxl_view_at(UXL_SOUND, pos) == 128u + i;
-            CHECK(reach, "%s: BUILD page '%s' is not reachable in PLAY", SND_NAME[n], PAGES[i].title);
+        /* no control twice, none lost (owner 2026-12-19): every parameter of the BUILD pages is on exactly one BUILD key and, in every
+         * page set, on exactly one key of PLAY's SOUND ring (its own groups and the BUILD pages it adds) */
+        for (unsigned set = 0; set < 3u; set++) {
+            uint8_t play[P_COUNT] = {0}, build[P_COUNT] = {0};
+            play_sets.active = (uint8_t)set; play_sets.custom = 0;
+            uint32_t ng = uxl_view_ng(UXL_SOUND);
+            for (uint32_t pos = 0; pos < ng; pos++) {
+                uint32_t g = uxl_view_at(UXL_SOUND, pos); uxl_tg_t tg[4];
+                if (g < 128u) { uxl_group(UXL_SOUND, g, tg); for (unsigned k = 0; k < 4u; k++) if (tg[k].kind) play[tg[k].id]++; }
+                else for (unsigned k = 0; k < 4u; k++) if (page_desc(&PAGES[g - 128u], k, 0)) play[PAGES[g - 128u].id[k]]++;
+            }
+            for (uint32_t i = 0; i < NPAGES; i++)
+                if (PAGES[i].fam == FAM_EDIT && page_visible(i))
+                    for (unsigned k = 0; k < 4u; k++) if (page_desc(&PAGES[i], k, 0)) build[PAGES[i].id[k]]++;
+            CHECK(ng == (n == 0u ? 6u : 5u), "%s set %u: %u pages in PLAY's SOUND", SND_NAME[n], set + 1u, ng);
+            for (unsigned id = 0; id < P_COUNT; id++) {
+                CHECK(build[id] <= 1u, "%s: parameter %u on %u BUILD keys", SND_NAME[n], id, build[id]);
+                CHECK(play[id] <= 1u, "%s set %u: parameter %u on %u PLAY keys", SND_NAME[n], set + 1u, id, play[id]);
+                CHECK(!build[id] || play[id], "%s set %u: parameter %u of BUILD is not in PLAY", SND_NAME[n], set + 1u, id);
+            }
         }
     }
-    printf("catalogue: %u slots on %u BUILD pages, all bound, none twice, every page reachable\n", slots, pages);
+    printf("catalogue: %u slots on %u BUILD pages, all bound, every parameter once in PLAY and once in BUILD\n", slots, pages);
 }
 
 /* ------------------------------------------------------------ 3: knobs ------------------------------------------------------ */

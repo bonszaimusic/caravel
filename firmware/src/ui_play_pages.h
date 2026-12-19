@@ -807,18 +807,22 @@ static void uxl_pcp_foot(const uxl_pcp_t *o, unsigned hot, int show)
         uxl_text_c(148, 167 + CAP_IN(M, 18), &AF_M, "HOLD SEL", T_ACCENT);
     }
     if (!uxl.play && !o->en[2] && !o->en[3] && !ui.home && cur_page()->fam == FAM_EDIT) {   /* BUILD [EDIT]'s first page: how far the
-                                                         * FILTER page is (round 3: PLAY's first EDIT page has CUT, BUILD's not) */
+                                                         * page with CUT is (round 3: PLAY's first EDIT page has CUT, BUILD's not) */
         uint8_t list[NPAGES];
         uint32_t i, n = uxl_build_family(FAM_EDIT, list), at = 0, fl = 0;   /* (the order SELECT turns through) */
         for (i = 0; i < n; i++) {
             if (list[i] == ui.page) at = i + 1u;
+#if UXL_BUILD_PAGE_SETS
+            if (ENGINES[TSEL->eng_req % NENGINES] == &ENG_ANALOG && str_eq(PAGES[list[i]].title, "EDIT 2")) fl = i + 1u;   /* (FILTER is hidden) */
+#else
             if (str_eq(PAGES[list[i]].title, "FILTER")) fl = i + 1u;
+#endif
         }
         if (at == 1u && fl > at) {
             char h[24];
             str_cpy(h, "CUT: SELECT +", sizeof h);   /* round 4: name the knob too (a novice followed the */
-            fmt_int(h + str_len(h), (int32_t)(fl - at)); /* way and turned K1 = TYPE); FILTER is {TYPE CUT RES KTR} */
-            str_cpy(h + str_len(h), " K2", sizeof h - str_len(h));   /* (no comma: its tail is cut at y148) */
+            fmt_int(h + str_len(h), (int32_t)(fl - at)); /* way and turned K1 = TYPE); EDIT 2 is {CUT RES DRV KTR}, FILTER {TYPE CUT RES KTR} */
+            str_cpy(h + str_len(h), UXL_BUILD_PAGE_SETS ? " K1" : " K2", sizeof h - str_len(h));   /* (no comma: its tail is cut at y148) */
             uxl_text_r(232, 130 + CAP_IN(M, 18), &AF_M, h, T_TEXT);   /* (60 cm rule 2026-12-18: the normal face) */
         }
     }

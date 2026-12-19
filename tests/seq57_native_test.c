@@ -21,7 +21,7 @@ static const xs_t PLAY_MIX[2][4] = {                /* (2026-12-17: CLOCK first,
 };
 static const xs_t PLAY_ARP[2][4] = {
     {{"MODE", P_AMODE, -1}, {"RATE", P_ARATE, -1}, {"OCT", P_AOCT, -1}, {"GATE", P_AGATE, -1}},
-    {{"SWG", P_ASWING, -1}, {"PROB", P_APROB, -1}, {"HOLD", P_AHOLD, -1}, {0, X_NONE, -1}},
+    {{"SWG", P_ASWING, -1}, {"PROB", P_APROB, -1}, {"HOLD", P_AHOLD, -1}, {"ORD", P_AORDER, -1}},
 };
 typedef struct { const char *title; int id[4]; } bp_t;
 static const bp_t BUILD_PG[] = {
@@ -110,6 +110,7 @@ static void catalogue(void)
     mx_context(); uxl.area = UXL_ARP;
     check_play_group("ARP", UXL_ARP, 0, PLAY_ARP[0]);
     check_play_group("ARP", UXL_ARP, 1, PLAY_ARP[1]);
+    CHECK(uxl_view_ng(UXL_ARP) == 2u, "ARP: %u pages in PLAY, want ARP and ARP 2", uxl_view_ng(UXL_ARP));
     /* the keys appear once each: no parameter on two keys of one area */
     for (unsigned a = UXL_MIX; a <= UXL_ARP; a++) {
         uint8_t seen[P_COUNT + G_COUNT] = {0};

@@ -44,7 +44,7 @@ one the web installer offers.
 Check the download against `SHA256SUMS` of the same release before installing:
 
 ```
-shasum -a 256 caravel-2.3.1.fwsc        # compare with the line in SHA256SUMS (macOS; sha256sum on Linux)
+shasum -a 256 caravel-2.3.2.fwsc        # compare with the line in SHA256SUMS (macOS; sha256sum on Linux)
 ```
 
 ## Web installer
@@ -112,9 +112,9 @@ pip3 install mido python-rtmidi
 Download the package **and its `release-build.json`** into the same folder, then install it:
 
 ```
-curl -LO https://github.com/bonszaimusic/caravel/releases/download/v2.3.1/caravel-2.3.1.fwsc
-curl -LO https://github.com/bonszaimusic/caravel/releases/download/v2.3.1/release-build.json
-python3 tools/fm1_install.py caravel-2.3.1.fwsc --target-generation 2
+curl -LO https://github.com/bonszaimusic/caravel/releases/download/v2.3.2/caravel-2.3.2.fwsc
+curl -LO https://github.com/bonszaimusic/caravel/releases/download/v2.3.2/release-build.json
+python3 tools/fm1_install.py caravel-2.3.2.fwsc --target-generation 2
 ```
 
 (For another release, replace the version in all places.) Run it from the clone: the installer uses other files in `tools/`.

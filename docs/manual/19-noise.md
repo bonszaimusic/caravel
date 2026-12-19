@@ -35,12 +35,11 @@ rough: first a fold, then fewer samples and bits. How to choose it: [8.5 EDIT SE
 | --- | --- | --- | --- | --- |
 | `KNOBS` | `FREQ` | `RES` | `DIRT` | `COLR` |
 | `EDIT` | `MODE` | `TRK` | `DENS` | `DRFT` |
-| `ENGINE 2` | `MODE` | `COLR` | `FREQ` | `RES` |
 
 <!-- manual:example
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +6, wait 2000, long press HOME, tap EDIT -> "FREQ" and "RES" and "DIRT" and "COLR" and "KNOBS"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +6, wait 2000, long press HOME, tap EDIT, tap EDIT -> "MODE" and "TRK" and "DENS" and "DRFT"
-in BUILD, tap SAVE, turn SELECT +2, turn K2 +6, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT -> "ENGINE 2" and "MODE" and "COLR"
+in BUILD, tap SAVE, turn SELECT +2, turn K2 +6, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT -> "VOICE" and "VCE"
 -->
 
 <!-- manual:part build -->

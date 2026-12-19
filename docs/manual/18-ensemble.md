@@ -32,14 +32,11 @@ ENSEMBLE plays up to six notes at once on a track. How to choose it: [8.5 EDIT S
 | --- | --- | --- | --- | --- |
 | `KNOBS` | `MORPH` | `ENS` | `TONE` | `MIX` |
 | `EDIT` | `REG` | `DRIFT` | `RATE` | `TEXT` |
-| `EDIT 1` | `REG` | `MORPH` | `TONE` | `DRIFT` |
-| `ENGINE 2` | `ENS` | `RATE` | `TEXT` | `MIX` |
 
 <!-- manual:example
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +5, wait 2000, long press HOME, tap EDIT -> "MORPH" and "ENS" and "TONE" and "MIX" and "KNOBS"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +5, wait 2000, long press HOME, tap EDIT, tap EDIT -> "REG" and "DRIFT" and "RATE" and "TEXT"
-in BUILD, tap SAVE, turn SELECT +2, turn K2 +5, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT -> "EDIT 1" and "MORPH"
-in BUILD, tap SAVE, turn SELECT +2, turn K2 +5, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT, tap EDIT -> "ENGINE 2" and "ENS"
+in BUILD, tap SAVE, turn SELECT +2, turn K2 +5, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT -> "VOICE" and "VCE"
 -->
 
 <!-- manual:part build -->

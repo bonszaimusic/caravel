@@ -22,7 +22,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - accent — task: [14.3 EDIT 2: how it is played](14-phys.md#143-edit-2-how-it-is-played) <!-- views: play-all play-lean build -->
 - ADSR — task: [6.1 ENV: the envelope](06-env.md#61-env-the-envelope) <!-- views: play-all play-lean build -->
 - aftertouch — task: [7.8 MOD: the modulation matrix](07-lfo.md#78-mod-the-modulation-matrix) <!-- views: play-all build -->
-- analog filter — task: [13.3 EDIT 2, FILTER and MORE: filter, drive and morph](13-analog.md#133-edit-2-filter-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
+- analog filter — task: [13.3 EDIT 2 and MORE: filter, drive and morph](13-analog.md#133-edit-2-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
 - analog in play — task: [13.1 SOUND in PLAY: where ANALOG's knobs are](13-analog.md#131-sound-in-play-where-analogs-knobs-are) <!-- views: play-all play-lean build -->
 - analog knobs — task: [13.1 SOUND in PLAY: where ANALOG's knobs are](13-analog.md#131-sound-in-play-where-analogs-knobs-are) <!-- views: play-all play-lean build -->
 - analog presets — task: [13.4 The sounds](13-analog.md#134-the-sounds) <!-- views: play-all play-lean build -->
@@ -31,8 +31,9 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - Architecture — section: [1.5](01-overview.md#15-architecture) <!-- views: play-all play-lean build -->
 - arm a track — task: [11.10 Record into the sequence](11-seq.md#1110-record-into-the-sequence) <!-- views: play-all play-lean build -->
 - `ARP` — page of [ARP]: [10.1](10-arp.md#101-arp-turn-the-arpeggiator-on) <!-- views: play-all play-lean build -->
-- `ARP 2` — page of [ARP]: [10.2](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order) <!-- views: play-all build -->
-- arp swing — task: [10.2 MORE and ARP 2: swing, chance, hold and order](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
+- `ARP 2` — page of [ARP]: [10.2](10-arp.md#102-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
+- ARP 2: swing, chance, hold and order — section: [10.2](10-arp.md#102-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
+- arp swing — task: [10.2 ARP 2: swing, chance, hold and order](10-arp.md#102-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
 - ARP: turn the arpeggiator on — section: [10.1](10-arp.md#101-arp-turn-the-arpeggiator-on) <!-- views: play-all play-lean build -->
 - arpeggiator — task: [10.1 ARP: turn the arpeggiator on](10-arp.md#101-arp-turn-the-arpeggiator-on) <!-- views: play-all play-lean build -->
 - arpeggio — task: [10.1 ARP: turn the arpeggiator on](10-arp.md#101-arp-turn-the-arpeggiator-on) <!-- views: play-all play-lean build -->
@@ -47,7 +48,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 
 - backup — task: [21.8 Installing, updating and backing up](21-system.md#218-installing-updating-and-backing-up) <!-- views: play-all play-lean build -->
 - band pass — task: [15.4 SEM MODE: filter type and pulse width](15-sem.md#154-sem-mode-filter-type-and-pulse-width) <!-- views: play-all play-lean build -->
-- band pass — task: [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
+- band pass — task: [8.4 MORE and SEM MODE: filter type and spread](08-edit.md#84-more-and-sem-mode-filter-type-and-spread) <!-- views: play-all play-lean build -->
 - bass — task: [16.1 SOUND in PLAY: where HADES's knobs are](16-hades.md#161-sound-in-play-where-hadess-knobs-are) <!-- views: play-all play-lean build -->
 - bass boost — task: [16.3 EDIT 2: filter, drive and BODY](16-hades.md#163-edit-2-filter-drive-and-body) <!-- views: play-all play-lean build -->
 - beat repeat — task: [4.9 FX HOLD: effects on the keys](04-fx.md#49-fx-hold-effects-on-the-keys) <!-- views: build -->
@@ -128,7 +129,8 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - distortion — task: [4.1 SENDS: where the track's sound goes](04-fx.md#41-sends-where-the-tracks-sound-goes) <!-- views: play-all play-lean build -->
 - drift — task: [15.3 EDIT 2: the filter and VINT](15-sem.md#153-edit-2-the-filter-and-vint) <!-- views: play-all play-lean build -->
 - drift — task: [19.3 EDIT 2: movement](19-noise.md#193-edit-2-movement) <!-- views: play-all play-lean build -->
-- drive — task: [13.3 EDIT 2, FILTER and MORE: filter, drive and morph](13-analog.md#133-edit-2-filter-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
+- `DRIVE` — PLAY page of [EDIT]: [8.2](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) <!-- views: play-all play-lean -->
+- drive — task: [13.3 EDIT 2 and MORE: filter, drive and morph](13-analog.md#133-edit-2-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
 - drive — task: [16.3 EDIT 2: filter, drive and BODY](16-hades.md#163-edit-2-filter-drive-and-body) <!-- views: play-all play-lean build -->
 - drone drift — task: [17.3 EDIT 2: character, drift and tone](17-drone.md#173-edit-2-character-drift-and-tone) <!-- views: play-all play-lean build -->
 - drone in play — task: [17.1 SOUND in PLAY: where DRONE's knobs are](17-drone.md#171-sound-in-play-where-drones-knobs-are) <!-- views: play-all play-lean build -->
@@ -145,7 +147,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 
 - echo — task: [4.2 FX MODE and DELAY: the creative effect](04-fx.md#42-fx-mode-and-delay-the-creative-effect) <!-- views: play-all build -->
 - `EDIT` — PLAY page of [EDIT]: [8.2](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) <!-- views: play-all play-lean -->
-- `EDIT 1` — BUILD page of [EDIT]: [8](08-edit.md) <!-- views: build -->
+- `EDIT 1` — BUILD page of [EDIT]: [8.2](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) <!-- views: build -->
 - EDIT 1 and EDIT 2: the engine's own pages — section: [8.2](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) <!-- views: play-all play-lean build -->
 - EDIT 1: source and filter — section: [19.2](19-noise.md#192-edit-1-source-and-filter) <!-- views: play-all play-lean build -->
 - EDIT 1: the model and its body — section: [14.2](14-phys.md#142-edit-1-the-model-and-its-body) <!-- views: play-all play-lean build -->
@@ -154,9 +156,8 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - EDIT 1: the oscillators — section: [13.2](13-analog.md#132-edit-1-the-oscillators) <!-- views: play-all play-lean build -->
 - EDIT 1: the oscillators — section: [15.2](15-sem.md#152-edit-1-the-oscillators) <!-- views: play-all play-lean build -->
 - EDIT 1: the timbre — section: [18.2](18-ensemble.md#182-edit-1-the-timbre) <!-- views: play-all play-lean build -->
-- `EDIT 2` — BUILD page of [EDIT], in PLAY `ENGINE 2`: [8.2](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) <!-- views: build -->
-- `EDIT 2` — PLAY page of [EDIT]: [8](08-edit.md) <!-- views: play-all play-lean -->
-- EDIT 2, FILTER and MORE: filter, drive and morph — section: [13.3](13-analog.md#133-edit-2-filter-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
+- `EDIT 2` — BUILD page of [EDIT]: [8.2](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) <!-- views: build -->
+- EDIT 2 and MORE: filter, drive and morph — section: [13.3](13-analog.md#133-edit-2-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
 - EDIT 2: character, drift and tone — section: [17.3](17-drone.md#173-edit-2-character-drift-and-tone) <!-- views: play-all play-lean build -->
 - EDIT 2: filter, drive and BODY — section: [16.3](16-hades.md#163-edit-2-filter-drive-and-body) <!-- views: play-all play-lean build -->
 - EDIT 2: how it is played — section: [14.3](14-phys.md#143-edit-2-how-it-is-played) <!-- views: play-all play-lean build -->
@@ -168,7 +169,6 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - `ELASTIC` — PLAY page of [LFO]: [7.4](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: play-all play-lean -->
 - elastic — task: [7.4 ELASTIC and SPRINGS: knobs that spring back](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: play-all play-lean build -->
 - ELASTIC and SPRINGS: knobs that spring back — section: [7.4](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: play-all play-lean build -->
-- `ENGINE 2` — page of [EDIT], in BUILD `EDIT 2`: [8.2](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) <!-- views: play-all play-lean -->
 - engine parameters — task: [8.2 EDIT 1 and EDIT 2: the engine's own pages](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) <!-- views: play-all play-lean build -->
 - ensemble — task: [18.3 EDIT 2: the ensemble](18-ensemble.md#183-edit-2-the-ensemble) <!-- views: play-all play-lean build -->
 - ensemble in play — task: [18.1 SOUND in PLAY: where ENSEMBLE's knobs are](18-ensemble.md#181-sound-in-play-where-ensembles-knobs-are) <!-- views: play-all play-lean build -->
@@ -201,11 +201,9 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - feedback — task: [4.2 FX MODE and DELAY: the creative effect](04-fx.md#42-fx-mode-and-delay-the-creative-effect) <!-- views: play-all build -->
 - fill — task: [9.4 GLO SET: mute, solo, fill and tempo](09-glo.md#94-glo-set-mute-solo-fill-and-tempo) <!-- views: build -->
 - `FILTER` — PLAY page of [FX]: [4.6](04-fx.md#46-filter-the-fx-hold-knobs-without-holding) <!-- views: play-all play-lean -->
-- `FILTER` — page of [EDIT]: [8.4](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
 - filter — task: [8.1 KNOBS: the four main controls](08-edit.md#81-knobs-the-four-main-controls) <!-- views: play-all play-lean -->
 - filter envelope — task: [6.3 ENV DEST: what the envelope moves](06-env.md#63-env-dest-what-the-envelope-moves) <!-- views: play-all build -->
-- filter type — task: [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
-- FILTER, SEM MODE and MORE: what only some engines have — section: [8.4](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
+- filter type — task: [8.4 MORE and SEM MODE: filter type and spread](08-edit.md#84-more-and-sem-mode-filter-type-and-spread) <!-- views: play-all play-lean build -->
 - FILTER: the FX HOLD knobs, without holding — section: [4.6](04-fx.md#46-filter-the-fx-hold-knobs-without-holding) <!-- views: play-all play-lean -->
 - find a page — task: [2.8 Where each page is](02-workflow.md#28-where-each-page-is) <!-- views: play-all play-lean build -->
 - firmware version — task: [21.5 SYSTEM: start, help and the device](21-system.md#215-system-start-help-and-the-device) <!-- views: build -->
@@ -256,8 +254,8 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - help hints — task: [21.5 SYSTEM: start, help and the device](21-system.md#215-system-start-help-and-the-device) <!-- views: build -->
 - hide a page — task: [2.6 Page sets: what PLAY shows](02-workflow.md#26-page-sets-what-play-shows) <!-- views: play-all play-lean build -->
 - high pass — task: [15.4 SEM MODE: filter type and pulse width](15-sem.md#154-sem-mode-filter-type-and-pulse-width) <!-- views: play-all play-lean build -->
-- high pass — task: [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
-- hold notes — task: [10.2 MORE and ARP 2: swing, chance, hold and order](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
+- high pass — task: [8.4 MORE and SEM MODE: filter type and spread](08-edit.md#84-more-and-sem-mode-filter-type-and-spread) <!-- views: play-all play-lean build -->
+- hold notes — task: [10.2 ARP 2: swing, chance, hold and order](10-arp.md#102-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
 - hold time — task: [21.3 CONTROL: how buttons and knobs react](21-system.md#213-control-how-buttons-and-knobs-react) <!-- views: build -->
 - home rows — task: [21.7 HOME: the rows a new track gets](21-system.md#217-home-the-rows-a-new-track-gets) <!-- views: build -->
 - home template — task: [21.7 HOME: the rows a new track gets](21-system.md#217-home-the-rows-a-new-track-gets) <!-- views: build -->
@@ -288,9 +286,9 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 
 - keep sends on preset load — task: [21.6 VOICES: how many notes each track plays](21-system.md#216-voices-how-many-notes-each-track-plays) <!-- views: build -->
 - Key conventions — section: [1.8](01-overview.md#18-key-conventions) <!-- views: play-all play-lean build -->
-- key tracking — task: [13.3 EDIT 2, FILTER and MORE: filter, drive and morph](13-analog.md#133-edit-2-filter-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
+- key tracking — task: [13.3 EDIT 2 and MORE: filter, drive and morph](13-analog.md#133-edit-2-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
 - key tracking — task: [19.3 EDIT 2: movement](19-noise.md#193-edit-2-movement) <!-- views: play-all play-lean build -->
-- key tracking — task: [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
+- key tracking — task: [8.4 MORE and SEM MODE: filter type and spread](08-edit.md#84-more-and-sem-mode-filter-type-and-spread) <!-- views: play-all play-lean build -->
 - knob acceleration — task: [21.3 CONTROL: how buttons and knobs react](21-system.md#213-control-how-buttons-and-knobs-react) <!-- views: build -->
 - knob springs back — task: [7.4 ELASTIC and SPRINGS: knobs that spring back](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: play-all play-lean build -->
 - `KNOBS` — PLAY page of [EDIT]: [8.1](08-edit.md#81-knobs-the-four-main-controls) <!-- views: play-all play-lean -->
@@ -299,7 +297,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 **L**
 
 - large text — task: [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen) <!-- views: build -->
-- latch — task: [10.2 MORE and ARP 2: swing, chance, hold and order](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
+- latch — task: [10.2 ARP 2: swing, chance, hold and order](10-arp.md#102-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
 - LED brightness — task: [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen) <!-- views: build -->
 - legato — task: [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices) <!-- views: play-all play-lean build -->
 - `LEVEL` — PLAY page of [GLO]: [9.2](09-glo.md#92-level-the-mix-in-play) <!-- views: play-all play-lean -->
@@ -333,7 +331,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - LOOP: capture what you play — section: [11.2](11-seq.md#112-loop-capture-what-you-play) <!-- views: play-all play-lean -->
 - looper — task: [11.2 LOOP: capture what you play](11-seq.md#112-loop-capture-what-you-play) <!-- views: play-all play-lean -->
 - loudness — task: [9.2 LEVEL: the mix in PLAY](09-glo.md#92-level-the-mix-in-play) <!-- views: play-all play-lean -->
-- low pass — task: [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
+- low pass — task: [8.4 MORE and SEM MODE: filter type and spread](08-edit.md#84-more-and-sem-mode-filter-type-and-spread) <!-- views: play-all play-lean build -->
 
 **M**
 
@@ -375,11 +373,10 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - modal — task: [14.2 EDIT 1: the model and its body](14-phys.md#142-edit-1-the-model-and-its-body) <!-- views: play-all play-lean build -->
 - modulation matrix — task: [7.8 MOD: the modulation matrix](07-lfo.md#78-mod-the-modulation-matrix) <!-- views: play-all build -->
 - mono — task: [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices) <!-- views: play-all play-lean build -->
-- `MORE` — PLAY page of [ARP]: [10.2](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean -->
-- `MORE` — page of [EDIT]: [8.4](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
-- MORE and ARP 2: swing, chance, hold and order — section: [10.2](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
+- `MORE` — page of [EDIT]: [8.4](08-edit.md#84-more-and-sem-mode-filter-type-and-spread) <!-- views: play-all play-lean build -->
+- MORE and SEM MODE: filter type and spread — section: [8.4](08-edit.md#84-more-and-sem-mode-filter-type-and-spread) <!-- views: play-all play-lean build -->
 - More step pages — section: [11.7](11-seq.md#117-more-step-pages) <!-- views: build -->
-- morph — task: [13.3 EDIT 2, FILTER and MORE: filter, drive and morph](13-analog.md#133-edit-2-filter-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
+- morph — task: [13.3 EDIT 2 and MORE: filter, drive and morph](13-analog.md#133-edit-2-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
 - morph — task: [7.2 RANDOM: a random change, and back](07-lfo.md#72-random-a-random-change-and-back) <!-- views: play-all play-lean build -->
 - morph two tracks — task: [7.5 PAIR: two tracks, one sound between them](07-lfo.md#75-pair-two-tracks-one-sound-between-them) <!-- views: play-all build -->
 - motion recording — task: [11.7 More step pages](11-seq.md#117-more-step-pages) <!-- views: build -->
@@ -446,7 +443,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - preferences — task: [21.1 The menu: open, move, close](21-system.md#211-the-menu-open-move-close) <!-- views: play-all play-lean build -->
 - `PRESETS` — page of [SAVE]: [12.3](12-save.md#123-presets-the-factory-sounds) <!-- views: play-all build -->
 - PRESETS: the factory sounds — section: [12.3](12-save.md#123-presets-the-factory-sounds) <!-- views: play-all build -->
-- probability — task: [10.2 MORE and ARP 2: swing, chance, hold and order](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
+- probability — task: [10.2 ARP 2: swing, chance, hold and order](10-arp.md#102-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
 - probability — task: [11.7 More step pages](11-seq.md#117-more-step-pages) <!-- views: build -->
 - program a step — task: [11.4 Enter a note](11-seq.md#114-enter-a-note) <!-- views: build -->
 - `PROGRESSION` — page of [SEL], in BUILD `HARMONY`: [5.3](05-sel.md#53-global-harmony-and-progression-one-key-for-all-tracks) <!-- views: play-all play-lean -->
@@ -549,7 +546,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - SOUND in PLAY: where SEM's knobs are — section: [15.1](15-sem.md#151-sound-in-play-where-sems-knobs-are) <!-- views: play-all play-lean build -->
 - sound path — task: [2.7 What a setting applies to](02-workflow.md#27-what-a-setting-applies-to) <!-- views: play-all play-lean build -->
 - speaker — task: [21.4 AUDIO: speaker, USB, click and tuning](21-system.md#214-audio-speaker-usb-click-and-tuning) <!-- views: build -->
-- spread — task: [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
+- spread — task: [8.4 MORE and SEM MODE: filter type and spread](08-edit.md#84-more-and-sem-mode-filter-type-and-spread) <!-- views: play-all play-lean build -->
 - spring — task: [7.4 ELASTIC and SPRINGS: knobs that spring back](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: play-all play-lean build -->
 - `SPRING SETUP` — BUILD page of [LFO]: [7.4](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: build -->
 - `SPRINGS` — page of [LFO]: [7.4](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: play-all play-lean build -->
@@ -652,7 +649,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 **W**
 
 - walk through snapshots — task: [7.3 JOURNEY: from snapshot to snapshot](07-lfo.md#73-journey-from-snapshot-to-snapshot) <!-- views: play-all build -->
-- wave morph — task: [13.3 EDIT 2, FILTER and MORE: filter, drive and morph](13-analog.md#133-edit-2-filter-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
+- wave morph — task: [13.3 EDIT 2 and MORE: filter, drive and morph](13-analog.md#133-edit-2-and-more-filter-drive-and-morph) <!-- views: play-all play-lean build -->
 - wavefolder — task: [19.3 EDIT 2: movement](19-noise.md#193-edit-2-movement) <!-- views: play-all play-lean build -->
 - waveform — task: [13.2 EDIT 1: the oscillators](13-analog.md#132-edit-1-the-oscillators) <!-- views: play-all play-lean build -->
 - waveform — task: [8.2 EDIT 1 and EDIT 2: the engine's own pages](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) <!-- views: play-all play-lean build -->

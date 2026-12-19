@@ -183,7 +183,7 @@ class TutorialPagesTest(unittest.TestCase):
         self.assertNotIn("[Tutorials](docs/tutorials/README.md)", top)
         self.assertIn("> **Archive: the [Caravel manual](https://bonszaimusic.github.io/caravel/manual/) replaces these guides.**",
                       "\n".join(overview.splitlines()[:6]))
-        self.assertIn("releases/tag/v2.3.1", readme)
+        self.assertIn("releases/tag/v2.3.2", readme)
         self.assertNotIn("/caravel/v1/", top)
         self.assertNotIn("/caravel/classic/", readme)      # Classic left the README (owner 2026-12-19)
         self.assertNotIn("docs/tutorials/start-here.md", readme)

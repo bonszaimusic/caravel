@@ -133,8 +133,7 @@ static const char *uxl_c_title(void);
 static void uxl_cards_c(void);
 static int uxl_ring_page(void);
 static void uxl_ring_build(void);
-#if FELUCCA_PAIR_MORPH && FELUCCA_HOME_PERF && CARAVEL_UX_LAYERS && CARAVEL_UX_EVOLVE && CARAVEL_UX_SHARED_PAGES && CARAVEL_FX_ARCH_V2 && CARAVEL_STASIS2 && !FELUCCA_FM4 && FXA_SHM_PAGES && defined(CARAVEL_SHIMMER_OFF) && CARAVEL_SHIMMER_OFF
-#define UXL_BUILD_PAGE_SETS 1
+#if UXL_BUILD_PAGE_SETS
 static int uxl_build_order_turn(uint32_t fam, int32_t dir, int wrap);
 static int uxl_build_now(void);
 #endif
@@ -573,6 +572,8 @@ static int more_slot_ok(uint32_t id)
         return FELUCCA_MORPH && (TSEL->eng_req == 0u || TSEL->eng_req == 2u || TSEL->eng_req == 3u);
     if (id == P_PD_FB)
         return FELUCCA_PHASE_FB && TSEL->eng_req == 2u;
+    if (id == P_FTYPE)                                /* the filter TYPE: ANALOG's (SEM has its own on SEM MODE) */
+        return ENGINES[TSEL->eng_req % NENGINES] == &ENG_ANALOG;
     return 1;
 }
 /* One effective HARM role, derived from existing persistent note controls.
@@ -685,8 +686,12 @@ static int page_visible(uint32_t i)
     if (PAGES[i].graph >= GR_DXKIT && PAGES[i].graph <= GR_DXLAYER) return 0;
     if (PAGES[i].scope == SC_TRACK && PAGES[i].id[0] >= P_LN0 && PAGES[i].id[0] <= P_LN7)
         return TSEL->eng_req % NENGINES == ENGI_DRUM;
-    if (PAGES[i].id[0] == P_FTYPE)                    /* FILTER (1.5, #104): ANALOG's */
+    if (PAGES[i].id[0] == P_FTYPE)                    /* FILTER (1.5, #104): ANALOG's; with the page sets its TYPE is on MORE */
+#if UXL_BUILD_PAGE_SETS
+        return 0;
+#else
         return ENGINES[TSEL->eng_req % NENGINES] == &ENG_ANALOG;
+#endif
     if (PAGES[i].graph >= GR_FMOP && PAGES[i].graph <= GR_FMENV)
         return TSEL->eng_req % NENGINES == ENGI_FM6;
     if (PAGES[i].graph == GR_SLICES)

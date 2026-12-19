@@ -85,7 +85,7 @@ Every screen of the firmware, from its own tables. Where a screen has facts, the
 | [OP LEVEL](page-op-level.md) | [8 EDIT: sounds and engines](../08-edit.md) | not yet |
 | [VOICE](page-voice.md) | [8 EDIT: sounds and engines](../08-edit.md) | yes |
 | [VOICE 2](page-voice-2.md) | [8 EDIT: sounds and engines](../08-edit.md) | yes |
-| [FILTER](page-filter.md) | [8 EDIT: sounds and engines](../08-edit.md) | yes |
+| [FILTER](page-filter.md) | [8 EDIT: sounds and engines](../08-edit.md) | not yet |
 | [MORE](page-more.md) | [8 EDIT: sounds and engines](../08-edit.md) | yes |
 | [PROJECT](page-project.md) | [12 SAVE and HOME: projects and tracks](../12-save.md) | yes |
 | [USER](page-user.md) | [12 SAVE and HOME: projects and tracks](../12-save.md) | yes |

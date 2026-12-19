@@ -5,7 +5,7 @@
 <!-- manual:screen: written by tools/manual.py update; never edit by hand -->
 BUILD page in the ARP family. Chapter [10 ARP: arpeggiator](../10-arp.md).
 
-Explained in [10 ARP: arpeggiator, 10.2 MORE and ARP 2: swing, chance, hold and order](../10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order).
+Explained in [10 ARP: arpeggiator, 10.2 ARP 2: swing, chance, hold and order](../10-arp.md#102-arp-2-swing-chance-hold-and-order).
 
 ## Screen facts
 

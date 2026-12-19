@@ -6,7 +6,7 @@
 **Contents**
 
 - [10.1 ARP: turn the arpeggiator on](#101-arp-turn-the-arpeggiator-on)
-- [10.2 MORE and ARP 2: swing, chance, hold and order](#102-more-and-arp-2-swing-chance-hold-and-order)
+- [10.2 ARP 2: swing, chance, hold and order](#102-arp-2-swing-chance-hold-and-order)
 <!-- /manual:toc -->
 
 <!-- manual:summary -->
@@ -20,10 +20,10 @@ The ARP area of PLAY and the arpeggiator pages.
 <!-- manual:task "arpeggio" "arpeggiator" "broken chord" "rate" "octave range" -->
 <!-- manual:page ARP ARP -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [ARP], page 1 of 3; in BUILD: tap [ARP] · applies to: this track
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [ARP], page 1 of 2; in BUILD: tap [ARP] · applies to: this track
 <!-- /manual:where-out -->
 
-<!-- manual:covers play-arp 8024e3c7919f -->
+<!-- manual:covers play-arp 00daa95c09ff -->
 <!-- manual:covers page-arp 9267124cd36e -->
 
 **For:** playing the held notes one after the other, in time.
@@ -58,16 +58,12 @@ in PLAY, tap ARP, hold LFO, turn K2 +1, let go -> "BACK" and "1/16"
 in BUILD, tap ARP, wait 2000 -> "MODE" and "RATE" and "OCT" and "GATE"
 -->
 
-## 10.2 MORE and ARP 2: swing, chance, hold and order
+## 10.2 ARP 2: swing, chance, hold and order
 
 <!-- manual:task "latch" "hold notes" "arp swing" "probability" -->
-<!-- manual:page ARP MORE -->
-<!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [ARP], page 2 of 3
-<!-- /manual:where-out -->
 <!-- manual:page ARP ARP 2 -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [ARP], page 3 of 3; in BUILD: tap [ARP], turn SELECT +1 · applies to: this track
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [ARP], page 2 of 2; in BUILD: tap [ARP], turn SELECT +1 · applies to: this track
 <!-- /manual:where-out -->
 
 <!-- manual:covers page-arp-2 25ae2397b520 -->
@@ -79,14 +75,15 @@ in BUILD, tap ARP, wait 2000 -> "MODE" and "RATE" and "OCT" and "GATE"
 | K1 | `SWG` | Swing of the arpeggio, in `%`. |
 | K2 | `PROB` | Chance that each note plays, in `%`. |
 | K3 | `HOLD` | `ON`: the arpeggio keeps playing after you let go of the keys. |
-| K4 | `ORD` | `NOTE`: by pitch. `PLAY`: in the order you pressed the keys. Only on ARP 2. |
+| K4 | `ORD` | `NOTE`: by pitch. `PLAY`: in the order you pressed the keys. |
 
 <!-- manual:example
-in PLAY, tap ARP, tap ARP -> "SWG" and "PROB" and "HOLD"
+in PLAY, tap ARP, tap ARP -> "ARP 2" and "SWG" and "PROB" and "HOLD" and "ORD"
+in PLAY LEAN, tap ARP, tap ARP -> "ORD"
 in PLAY, tap ARP, tap ARP, turn K1 +5 -> "5 %"
 in PLAY, tap ARP, tap ARP, turn K2 -1 -> "99 %"
 in PLAY, tap ARP, tap ARP, turn K3 +1 -> "ON"
-in PLAY, tap ARP, tap ARP, tap ARP -> "SWG" and "ORD" and "NOTE"
+in PLAY, tap ARP, tap ARP, turn K4 +1 -> "PLAY"
 in BUILD, tap ARP, turn SELECT +1, wait 2000 -> "SWG" and "PROB" and "HOLD" and "ORD"
 in BUILD, tap ARP, turn SELECT +1, turn K4 +1 -> "PLAY"
 -->

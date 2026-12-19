@@ -25,7 +25,7 @@ Image *edit-1*: `in BUILD, tap EDIT, wait 2000`
 | Body | 3 |
 | Body | 2 |
 | Body | 4 |
-| Body | SAW · CUT: SELECT +4 K2 |
+| Body | SAW · CUT: SELECT +1 K1 |
 | Body | WAVE · DTN · MIX · NOIS |
 | Body | K1 · K2 · K3 · K4 |
 | Body | ALL · EDIT 1 · EDIT2 |

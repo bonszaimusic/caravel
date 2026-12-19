@@ -340,7 +340,7 @@ int main(void)
     {   /* A2 FREE: the springs run on in the background, turns are plain. A turn of a sprung parameter frees it: the value
          * set wins, the other spring runs on. With SYNC 1/4, BOUNCE and the transport running; the freed spring does not
          * come back with the project. On an extra page of SOUND (the turn edits as BUILD does: before, the spring stayed). */
-        unsigned id0, id1;
+        unsigned id0, id1, pages = 0;
         int16_t was, now;
         web_nor_erase();
         web_boot();
@@ -351,10 +351,10 @@ int main(void)
         uxl_hp_sync();
         hp_elastic_p1_clear();
         uxl.el_bg = 0;
-        press(B_EDIT);                                    /* PLAY SOUND, the first extra page where K1 and K2 take a spring */
-        for (unsigned g = 0; g < 12u && !(uxl_group_now() >= UXL_EXTRA_BASE && sprung_knob(0) && sprung_knob(1)); g++)
-            turn(EN_SELECT, 1);
-        assert(uxl.area == UXL_SOUND && uxl_group_now() >= UXL_EXTRA_BASE);
+        press(B_EDIT);                                    /* PLAY SOUND, the first extra page where K3 takes a spring: VOICE 2, PAN */
+        for (unsigned g = 0; g < 12u && !(uxl_group_now() >= UXL_EXTRA_BASE && sprung_knob(2)); g++)
+            turn(EN_SELECT, 1), pages++;
+        assert(uxl.area == UXL_SOUND && uxl_group_now() >= UXL_EXTRA_BASE && sprung_knob(2));
         uxl_el_arm_toggle();
         uxl_el_setup_turn_ex(1, 101, 0, 0);               /* RETURN: INF */
         uxl_el_setup_turn_ex(2, 50, 0, 0);                /* RANGE */
@@ -362,8 +362,12 @@ int main(void)
         uxl_el_setup_turn_ex(3, 2, 1, 0);                 /* SYNC 1/4 */
         assert(hp_el_sync_track[0] == 2u);
         assert(!strcmp(uxl_ev_label(ACT_BANK_ELASTIC, 1u), "FREE") && !uxl_ev_lit(ACT_BANK_ELASTIC));
+        turn(EN_K3, 2);
+        for (unsigned g = 0; g < pages; g++) turn(EN_SELECT, -1);      /* the second spring on KNOBS (K1), then back */
+        assert(uxl_group_now() == 0u && sprung_knob(0));
         turn(EN_K1, 2);
-        turn(EN_K2, 2);
+        for (unsigned g = 0; g < pages; g++) turn(EN_SELECT, 1);
+        assert(uxl_group_now() >= UXL_EXTRA_BASE && sprung_knob(2));
         assert(hp_er_track[0].valid == 3u);
         id0 = hp_er_track[0].id[0];
         id1 = hp_er_track[0].id[1];
@@ -374,7 +378,7 @@ int main(void)
         steps(8000);
         assert(swings(0, 0) > 0 && swings(0, 1) > 0);
         was = trk[0].p[id0];
-        turn(EN_K1, -3);
+        turn(EN_K3, -3);
         now = trk[0].p[id0];
         assert(now != was);
         assert(hp_er_track[0].valid == 2u && hp_er_audio[0][0] == 0u && hp_er_track[0].id[1] == id1);
@@ -384,7 +388,7 @@ int main(void)
         }
         assert(swings(0, 1) > 0);                         /* the other one runs on */
         assert(hp_el1_track[0].on && (uxl.el_bg & 1u));
-        turn(EN_K1, 1);                                   /* turned again: still plain, no new spring */
+        turn(EN_K3, 1);                                   /* turned again: still plain, no new spring */
         assert(hp_er_track[0].valid == 2u && trk[0].p[id0] != now);
         now = trk[0].p[id0];
         press(B_PLAY);
@@ -399,7 +403,7 @@ int main(void)
         assert(trk[0].p[id0] == now);
         uxl_el_bg_toggle();                               /* A2 again: turns pull again, a new spring on it */
         assert(!(uxl.el_bg & 1u) && !uxl_ev_lit(ACT_BANK_ELASTIC));
-        turn(EN_K1, 1);
+        turn(EN_K3, 1);
         assert(hp_er_track[0].valid == 3u);
         uxl_el_setup_turn_ex(3, -2, 1, 0);                /* (back to SYNC FREE for what follows) */
         hp_elastic_p1_clear();

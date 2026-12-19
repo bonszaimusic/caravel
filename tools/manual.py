@@ -187,8 +187,7 @@ RECIPES = {
     'page-edit-2': {'open': 'in BUILD, tap EDIT, turn SELECT +1, wait 2000', 'shots': {'edit-2': 'in BUILD, tap EDIT, turn SELECT +1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-voice': {'open': 'in BUILD, tap EDIT, turn SELECT +2, wait 2000', 'shots': {'voice': 'in BUILD, tap EDIT, turn SELECT +2, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-voice-2': {'open': 'in BUILD, tap EDIT, turn SELECT +3, wait 2000', 'shots': {'voice-2': 'in BUILD, tap EDIT, turn SELECT +3, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-filter': {'open': 'in BUILD, tap EDIT, turn SELECT +4, wait 2000', 'shots': {'filter': 'in BUILD, tap EDIT, turn SELECT +4, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-more': {'open': 'in BUILD, tap EDIT, turn SELECT +5, wait 2000', 'shots': {'more': 'in BUILD, tap EDIT, turn SELECT +5, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'page-more': {'open': 'in BUILD, tap EDIT, turn SELECT +4, wait 2000', 'shots': {'more': 'in BUILD, tap EDIT, turn SELECT +4, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-sem-mode': {'open': 'in BUILD, tap SAVE, turn SELECT +2, turn K2 +2, wait 2000, tap EDIT, turn SELECT +1, wait 2000', 'shots': {'sem-mode': 'in BUILD, tap SAVE, turn SELECT +2, turn K2 +2, wait 2000, tap EDIT, turn SELECT +1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'edit-set': {'open': 'in BUILD, hold EDIT', 'shots': {'open': 'in BUILD, hold EDIT'}, 'keys': list(range(27)), 'knobs': ['K1', 'K2', 'K3', 'K4'], 'buttons': ['OCT-']},
 }
@@ -199,7 +198,8 @@ SHIMMER_OFF = ('SHIMMER is off in the production build (tools/build.py CARAVEL_S
                'and STASIS (checked by an example in chapter 4).')
 ENGINE_OFF = ('A page of an engine this firmware does not offer (FM6, DRUM, SLICE: engines.c eng_ok allows only ANALOG, PHYS, '
               'SEM, HADES, DRONE and ENSEMBLE; checked by an example in chapter 8, EDIT SET).')
-NOT_SHOWN = {'page-shimmer': SHIMMER_OFF, 'page-shimmer-route': SHIMMER_OFF,
+FILTER_OFF = 'ANALOG\'s filter TYPE is on MORE, CUT RES and KTR on EDIT 2 (ui.c page_visible; checked by an example in chapter 8, 8.4).'
+NOT_SHOWN = {'page-filter': FILTER_OFF, 'page-shimmer': SHIMMER_OFF, 'page-shimmer-route': SHIMMER_OFF,
              **{s: ENGINE_OFF for s in ('page-x-kit', 'page-x-mod', 'page-x-sound', 'page-x-sound-2', 'page-x-mode', 'page-x-layer',
                                         'page-lanes', 'page-lanes-2', 'page-slices', 'page-operator', 'page-op-env', 'page-operator-2',
                                         'page-op1-env', 'page-op2-env', 'page-op3-env', 'page-op4-env', 'page-op-level')}}

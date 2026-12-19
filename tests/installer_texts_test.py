@@ -71,6 +71,9 @@ class InstallerTextTests(unittest.TestCase):
     def test_the_unchanged_template_is_reviewed_for_2_3_1(self):
         self.assertEqual(installer_texts.apply(self.site, "2.3.1", BLOB)["version"], "2.3.1")
 
+    def test_the_unchanged_template_is_reviewed_for_2_3_2(self):
+        self.assertEqual(installer_texts.apply(self.site, "2.3.2", BLOB)["version"], "2.3.2")
+
     def test_only_the_reviewed_parts_change(self):
         # Apart from the Classic box and script (checked below) only lines of the notice and of its checkboxes may change.
         before = installer_texts.remove_classic_return(self.page.read_text(encoding="utf-8")).splitlines()
