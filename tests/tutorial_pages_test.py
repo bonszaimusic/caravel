@@ -172,19 +172,20 @@ class TutorialPagesTest(unittest.TestCase):
         self.assertIn("tutorials/stasis/", overview)
         self.assertIn("tutorials/random-morph-journey/", overview)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        top = "\n".join(readme.splitlines()[:14])
-        # The manual comes first, right under the title, and leads the link row.
-        self.assertIn("## 📖 [Caravel manual](https://bonszaimusic.github.io/caravel/manual/)", "\n".join(readme.splitlines()[:4]))
-        self.assertIn("**[Manual](https://bonszaimusic.github.io/caravel/manual/)** · [Browser emulator]", top)
+        # Website, installer, emulator and manual come first, then the three install steps (owner 2026-12-19).
+        top = "\n".join(readme.splitlines()[:10])
+        site = "https://bonszaimusic.github.io/caravel/"
+        self.assertIn("(%s)" % site, "\n".join(readme.splitlines()[:5]))
+        for page in ("webapp/installer/", "emulator/", "manual/"):
+            self.assertIn("(%s%s)" % (site, page), top)
+        self.assertIn("## Install", readme.splitlines()[10:14])
         # The manual replaced the guides (owner 2026-12-10): no Tutorials entry, the text links point into the manual.
         self.assertNotIn("[Tutorials](docs/tutorials/README.md)", top)
         self.assertIn("> **Archive: the [Caravel manual](https://bonszaimusic.github.io/caravel/manual/) replaces these guides.**",
                       "\n".join(overview.splitlines()[:6]))
-        self.assertIn("releases/tag/v2.3.1", top)
-        self.assertIn("/caravel/emulator/", top)
-        self.assertIn("/caravel/webapp/installer/", top)
-        self.assertNotIn("/caravel/v1/webapp/", top)
-        self.assertIn("/caravel/classic/", top)
+        self.assertIn("releases/tag/v2.3.1", readme)
+        self.assertNotIn("/caravel/v1/", top)
+        self.assertNotIn("/caravel/classic/", readme)      # Classic left the README (owner 2026-12-19)
         self.assertNotIn("docs/tutorials/start-here.md", readme)
         self.assertIn("[First steps](https://bonszaimusic.github.io/caravel/manual/first-steps/)", readme)
         for url in re.findall(r'(?:src|href)="(docs/[^"]+)"', (ROOT / "README.md").read_text(encoding="utf-8")):

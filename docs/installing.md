@@ -2,6 +2,11 @@
 <!-- Copyright (C) 2026 bonszaimusic -->
 # Installing Caravel
 
+1. Connect the FM-1 to your computer by USB.
+2. Open the **[web installer](https://bonszaimusic.github.io/caravel/webapp/installer/)** in **Chrome or Edge**.
+3. Follow the page and press **Install**. Keep the cable in until it says **Done**.
+
+That is all for most people. The rest of this page: [risks](#read-this-first), [versions](#which-release), [the way back to V15](#web-installer), [command line](#command-line).
 
 > **Before updating:** back up with the firmware and tool that read your FM-1 now, and keep both. Backups from before 1.0 are not imported. UC25HQ80 is recognized but not tested on a real unit by this project; m-bootloader is an external tool, not part of the firmware.
 
@@ -19,7 +24,7 @@ still pending: read the notes below first.
   unusable or need a Transporter for attempted recovery: [FM-1-transporter](https://github.com/kurogedelic/FM-1-transporter).
 - Returning to the official V15 attempts an official reinstall; it does not guarantee factory condition, data restoration, warranty
   coverage or recoverability. Keep the official package and backups of your projects and settings.
-- The firmware's USB IDs are test IDs; see the note under *Installing* in the [README](../README.md) and [NOTICE](../NOTICE).
+- The firmware's USB IDs are test IDs; see [NOTICE](../NOTICE).
 - Projects and settings that use Caravel-only features need Caravel or newer; see the compatibility notes in the README.
 - **To switch from Caravel to another firmware through the Firmware Hub you need Caravel 1.1.1 or later**; Caravel 1.0.0 and
   1.1.0 ignore the Hub's update command. Installing Caravel itself through the Hub also needs the 1.1.1 package. See

@@ -2,6 +2,8 @@
 <!-- Copyright (C) 2026 bonszaimusic -->
 # Caravel documentation
 
+**[Website](https://bonszaimusic.github.io/caravel/)** · **[Install](https://bonszaimusic.github.io/caravel/webapp/installer/)** · **[Try it in the browser](https://bonszaimusic.github.io/caravel/emulator/)** · **[Manual](https://bonszaimusic.github.io/caravel/manual/)** · [Problems?](faq.md)
+
 What Caravel adds to Felucca 1.6.1 and how it works. The list of changes is in [../CHANGELOG.md](../CHANGELOG.md); the origin and licences are in
 [../NOTICE](../NOTICE), [../LICENSING.md](../LICENSING.md) and [../CREDITS.md](../CREDITS.md). Hardware acceptance on a real FM-1 is pending
 for everything here unless a guide says otherwise; host tests are not hardware measurements.
