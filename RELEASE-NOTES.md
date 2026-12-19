@@ -1,54 +1,59 @@
-# Caravel 2.2.0
+# Caravel 2.3.0
 
-Released 2026-12-12. [Downloads](https://github.com/bonszaimusic/caravel/releases/tag/v2.2.0). Caravel 2.2.0 brings NOISE back as the seventh engine, lets ELASTIC's springs swing back on the beat and adds a second LOOP page that makes and changes a melody. **Read “Project format” below before you save with 2.2.0:** a project that uses NOISE or ELASTIC SYNC does not open on 2.1. The checks are listed at the end, including what has not been run.
+Released 2026-12-19. [Downloads](https://github.com/bonszaimusic/caravel/releases/tag/v2.3.0). Caravel 2.3.0 is about finding your way: the screen is easier to read, PLAY and BUILD work alike in more places, and turning PRESETS shows where you are in the list. The sound is unchanged, and projects of 2.2.0 and 2.3.0 open on both.
 
 ## What is new
 
-### NOISE, the seventh engine
+### PRESETS shows the list while you turn
 
-- Felucca's NOISE engine is back: noise, DUST crackle and the LFSR and META shift-register sources through a resonant filter that can follow the keys, with drift. Choose it in EDIT SET with key E4, after ENSEMBLE; INIT and CLEAN move to F4 and G4.
-- Caravel makes it rougher to play. `DIRT` (instead of Felucca's `CRSH`) drives the sound into a wavefolder and then into sample-and-hold and fewer bits; the last steps of `RES` ring almost on their own. PLAY's knobs are `FREQ` `RES` `DIRT` `COLR`.
-- Twelve sounds for drones and textures: OPEN WIND, NOISE CHORD, SLOW SWEEP, BROWN TIDE, CRUSHED AIR, RAIN ROOF, EMBERS, LOW BUZZ, CHIP HUM, SCREAM, FOLD STORM and GRIT DRONE, with long fades; SLOW SWEEP and BROWN TIDE move the filter with a slow LFO.
-- Like the other six engines NOISE has its own colour (ash lilac), its own picture on the sound panel (wind: slanted streaks and dust) and its own symbol in the PLAY and BUILD header.
-- The web editor knows NOISE as the device has it: `DIRT` and the twelve sounds.
-- [Manual: NOISE](https://bonszaimusic.github.io/caravel/manual/noise/)
+- Turn PRESETS, in PLAY or BUILD: the lower half of the screen shows the seven engines as symbols, the sound before (`PREV`), the sound now loaded with its engine, kind and place (`ANALOG KEYS 6/12`), and the one that comes next (`NEXT`).
+- It follows every detent. It disappears 2.5 seconds after the last one, or at once when you press a button or turn another knob. The keys keep playing, so you can try sounds as you turn.
+- With a favourites or category list chosen on the PRESETS page, it shows that list.
+- Hold SAVE to go back to the sound you started from, as before.
+- [Manual 2.3: BUILD and the HOME page](https://bonszaimusic.github.io/caravel/manual/workflow/)
 
-### ELASTIC SYNC: springs back on the beat
+### Text you can read from where you play
 
-- SPRINGS K4 `SYNC` (`FREE`, `1/8`, `1/4`, `1/2`, `1` = a bar), in PLAY and BUILD, for each track.
-- The knob still answers at once: the value goes where you turned it and waits there, then swings back on the next such note of the running transport, internal or external clock. While the transport stands still `SYNC` works as `FREE`.
-- While the transport runs, BOUNCE follows its position, also with `SYNC` on `FREE`, so the swing stays on the beat when the tempo changes.
-- [Manual 7.4: ELASTIC and SPRINGS](https://bonszaimusic.github.io/caravel/manual/lfo/)
+- Labels, key hints, messages and headers now use the larger face at full contrast instead of the small one. Long labels got shorter words: DRONE's `SPREAD` and `DETUNE` read `WIDTH` and `DTUNE`.
+- The action keys in PLAY name the key with its octave (`D5`) under what it does, and say `HOLD`.
 
-### LOOP page 2, VARY: make and change a melody
+### The menu: every row on its own knob
 
-- In PLAY tap SEQ and turn SELECT one detent: `VARY 2/2`.
-- K1 `EUCLID` spreads `1/16` … `16/16` hits over a bar and gives them the loop's notes in their order; with no loop and the clock running it makes a two-bar loop from the track's scale. K2 `VARY` moves `0 %` … `100 %` of the notes by a scale step, an octave or to another hit's note; back to 0 gives them back. K3 `SHIFT` moves the notes against the rhythm. K4 `FORM` plays the loop `ORIG`, `REV`, `INV` or `R+I`.
-- Every detent changes the playing loop; all four knobs at their start give the loop as it was, and SEQ held + E or SAVE held puts it back. The result is saved as the loop; the knobs are not.
-- [Manual 11: SEQ](https://bonszaimusic.github.io/caravel/manual/seq/)
+- Tap GLO twice in BUILD. All seven tabs are named on the screen. A tab shows at most four rows, each on the knob beside it, K1 to K4.
+- SELECT turns the pages, ALGO the tabs. On a row that opens or does something, turn its knob right.
+- Changing one of the `T1` to `T4 CHANNEL` rows sets `MIDI IN` to `TRACK`, so the channel takes effect.
 
-## What is fixed
+### PLAY and BUILD alike
 
-- **ELASTIC: FREE sets a sprung parameter free.** In PLAY the E pad of ELASTIC reads `FREE` (before `KICK`, from the retired EXCITE) and stays lit while it is on. With FREE on, the springs run on and turns are plain; a turn of a parameter that has a spring now frees it: the value you set stays and the other springs run on. Before, on the extra pages of SOUND, FX and the MIXER the spring kept swinging around the new value. Freeing the last spring of a track switches ELASTIC off for it.
-- **GLO and ARP: a turn with LFO held goes back again (MOMENTARY)**, as on FX and ENV. With LFO held, K1 to K4 on LEVEL, TEMPO and the ARP pages change the value only until LFO is let go (`BACK`); on LEVEL that can be all four tracks at once. D E F G keep playing notes there.
-- **Web tools and seven engines.** The web editor, the web backup and the update page refused a device that reports NOISE (`Unsupported FORMAT 2 device profile`). They now accept the six engines, or the six plus NOISE.
+- Holding GLO, FX, SEQ, REC, SEL or EDIT shows the same cells in both: every key with its name, in the keyboard's order, lit while it is held.
+- GLO opens CLOCK (tempo) first, in both. A further tap turns to the next page in BUILD too.
+- In BUILD, SEL opens CHORDS first and LFO opens LFO DEST, as PLAY opens on the chords and on the LFO's amounts.
+- The header of BUILD shows the ALGO keycap beside the track: that knob selects the track.
 
-## The Academy stays with 1.x
+### LFO: the setup pages are in BUILD only
 
-The interactive lessons ("Academy") were written for the 1.x controls. They stay frozen in the [1.x archive](https://bonszaimusic.github.io/caravel/v1/emulator/), which now says so in a banner at the top; the 2.x emulator does not offer them, and their videos show 1.x too. For 2.2.0 the [manual](https://bonszaimusic.github.io/caravel/manual/) and the on-screen help are right. A 2.x Academy follows.
+- In PLAY, LFO has 12 pages instead of 16: the setup pages of RANDOM, JOURNEY, SPRING and PAIR are gone there.
+- In BUILD they follow MOD: `RANDOM SETUP`, `JOURNEY SETUP`, `SPRINGS` with `SPRING SETUP` behind it, `PAIR SETUP`.
+- Hold HOME for one second on RANDOM, JOURNEY, ELASTIC or PAIR in PLAY to open its setup in BUILD, and again to go back.
+- [Manual 7: LFO](https://bonszaimusic.github.io/caravel/manual/lfo/)
 
-## Project format: read this before saving
+## What is clearer
 
-- **2.1.1 and older cannot open a project that uses NOISE or `SYNC` other than `FREE`.** 2.1.x treats it as invalid data and does not load it, from a slot, from RESTORE LAST or from a backup. Nothing is deleted: install 2.2.0 again and the project opens as saved.
-- To take a project back to 2.1, set its NOISE tracks to another engine and every `SYNC` to `FREE`, then save it with 2.2.0.
-- Everything else stays as it was. A project without NOISE and with `SYNC` on `FREE` is saved exactly as by 2.1.1 and opens on both; a loop made with VARY is an ordinary loop. Projects, presets and backups of 2.1 and 1.x open in 2.2.0.
-- The backup format stays **FORMAT 2**. NOISE is stored as engine 6, so the other six engines keep their numbers in projects, user presets and the editor.
+- **Undo says so:** after every change that holding SAVE takes back, the screen says `HOLD [SAVE] UNDO`.
+- **STEP: why a note does not get longer.** LEN stops at the next step that has a note; the header now names it (`STEP 3 HAS A NOTE`). Reported by a viewer.
+- **Automation recorded without noticing:** an armed track records knob moves in PLAY too. The screen now says `AUTOMATION RECORDED`. Reported by a viewer.
+- **New words:** `STS/RV` (before `MIX`) on FX SENDS for the share between the effect and the reverb, `MACRO 1-4` for the page with the four macro knobs, `NEW` for an empty project, `NEXT BAR` for restarting every track at the next bar, `DEL STP` for removing a step, `IN REC` for a click only while recording.
+
+## Project format
+
+- Unchanged. Projects, presets and backups of 2.2.0 open in 2.3.0 and the other way round.
+- **Your own page set (MY 1, MY 2):** if you had switched the TEMPO page off in it, the LEVEL page is off after the update and CLOCK is shown, because CLOCK is now the first page of GLO. Switch LEVEL on again in the set if you want it.
+- Coming from 2.1.1 or older? Those versions cannot open a project that uses NOISE or ELASTIC `SYNC`: read the [notes of 2.2.0](https://github.com/bonszaimusic/caravel/blob/v2.3.0/docs/release-2.2.0.md#project-format-read-this-before-saving).
 - **Back up before updating**, and keep that backup with the firmware it was made with.
-
-Coming from 2.0 or older? Read the [notes of 2.1.0](https://github.com/bonszaimusic/caravel/blob/v2.2.0/docs/release-210.md#project-format-read-this-before-saving) too.
 
 ## Checks
 
-- **Run locally:** `tools/ci.sh pr` (host tests with sanitizers, target build and budgets, emulator, fuzzing). Native tests cover NOISE (including the filter at the top of `RES` and `DIRT`), saving and loading NOISE, `SYNC` and a VARY loop in one project, FREE and the LFO-held turns on GLO and ARP.
-- **On an FM-1:** the owner played a test build with NOISE, ELASTIC SYNC and VARY on a device. The two fixes after it (FREE, LFO held on GLO and ARP) and this release package were **not run on a device**; nor was SYNC with an external MIDI clock.
+- **Run locally:** `tools/ci.sh release` (host tests with sanitizers, target build and budgets, emulator, fuzzing), and the manual's examples on the emulator.
+- **On an FM-1:** the owner installed and tried a test build with the same firmware source. This release package itself was **not run on a device**.
+- **Not measured on the device:** CPU load while the PRESETS strip is shown; external MIDI clock.
 - **Not available:** hosted CI.

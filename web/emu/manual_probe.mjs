@@ -51,6 +51,7 @@ function screenTexts(log) {
     if (f[0] === "F") throw Error("the drawing log did not fit (felucca_web.c web_doc_buf)");
     if (f[0] === "B") pend = [];
     else if (f[0] === "T") pend.push({ x0: +f[1], y0: +f[2], x1: +f[3], y1: +f[4], flags: +f[5], text: f.slice(6).join("\t") });
+    else if (f[0] === "U") pend.push({ x0: +f[1], y0: +f[2], x1: +f[3], y1: +f[4], flags: +f[5], face: +f[6], fg: +f[7], bg: +f[8], text: f.slice(9).join("\t") });
     else if (f[0] === "S") {
       const [x, y, r0, w, h] = f.slice(1).map(Number);
       const top = y + r0, bot = y + h;

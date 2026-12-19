@@ -11,7 +11,9 @@ typedef struct {
 
 /* Shared graph ends before the independent PLAY shell. */
 enum { UXL_CHO_BODY_END=198, UXL_CHO_ACTION_Y=199,
-       UXL_CHO_CAPTURE_Y=218, UXL_CHO_CAPTURE_H=10, UXL_CHO_MESSAGE_Y=228 };
+       UXL_CHO_CAPTURE_Y=218, UXL_CHO_CAPTURE_H=10, UXL_CHO_MESSAGE_Y=226 };   /* (message: 226, not 228, its ink
+                                                 * ([ ] and descenders) ended under the screen: HOLD [SAVE] UNDO was cut;
+                                                 * guess test 2026-12-18) */
 /* Four physical action keys in a single row; use the actual font widths,
  * not four fixed columns (RANDOM alone exceeds 59px). */
 static __attribute__((unused)) int uxl_chorus_action_positions(const char *const label[4], int32_t x[4])

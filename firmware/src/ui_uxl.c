@@ -269,7 +269,7 @@ static const uxl_area_t UXL_AREA[UXL_N] = {
      }},
     {"HARM", B_SCL, 1, {{"CHORDS", 4, {UXL_T(0, P_ROOT), {UXL_KCHORD, 0, 255, 0}, {UXL_KLEFT, 0, 255, 0}, UXL_T(0, P_LATCH)}}}},
     {"SHAPE", B_ENV, 2, {{"ENV", 4, {UXL_T(0, P_ATK), UXL_T(0, P_DEC), UXL_T(0, P_SUS), UXL_T(0, P_REL)}},
-                         {"MACRO", 4, {{HP_MACRO, 0, 255, 0}, {HP_MACRO, 1, 255, 0}, {HP_MACRO, 2, 255, 0}, {HP_MACRO, 3, 255, 0}}}}},
+                         {"MACRO 1-4", 4, {{HP_MACRO, 0, 255, 0}, {HP_MACRO, 1, 255, 0}, {HP_MACRO, 2, 255, 0}, {HP_MACRO, 3, 255, 0}}}}},
 #if CARAVEL_UX_EVOLVE
     /* MOVE: A the LFO; B.. EVOLVE (E55, E62): one group per verb, RANDOM, JOURNEY, ELASTIC, PAIR; the arcs are what is changed while playing */
     {"MOVE", B_LFO, 1 + UXL_EVN, {{"LFO", 4, {UXL_T(0, P_LRATE), UXL_T(0, P_LD_PIT), UXL_T(0, P_LD_FLT), UXL_T(0, P_LD_AMP)}},
@@ -282,8 +282,9 @@ static const uxl_area_t UXL_AREA[UXL_N] = {
     {"MOVE", B_LFO, 1, {{"LFO", 4, {UXL_T(0, P_LRATE), UXL_T(0, P_LD_PIT), UXL_T(0, P_LD_FLT), UXL_T(0, P_LD_AMP)}}}},
 #endif
     {"SOUND", B_EDIT, 3, {{"KNOBS", 4, {{0}, {0}, {0}, {0}}}, {"EDIT", 4, {{0}, {0}, {0}, {0}}}, {"EDIT 2", 4, {{0}, {0}, {0}, {0}}}}},   /* A: the engine's four default knobs; B, C: its other EDIT slots (E50): uxl_group */
-    {"MIX", B_GLO, 2, {{"LEVEL", 4, {{HP_TRACK, P_LEVEL, 0, "T1"}, {HP_TRACK, P_LEVEL, 1, "T2"}, {HP_TRACK, P_LEVEL, 2, "T3"}, {HP_TRACK, P_LEVEL, 3, "T4"}}},
-                       {"TEMPO", 2, {UXL_G(G_BPM), UXL_G(G_SWING), {0}, {0}}}}},
+    /* MIX: CLOCK first, as BUILD's [GLO] (UX 2026-12-17: one tempo page, BPM SWG CLK, in both modes), then LEVEL */
+    {"MIX", B_GLO, 2, {{"CLOCK", 3, {UXL_G(G_BPM), UXL_G(G_SWING), UXL_G(G_CLOCK), {0}}},
+                       {"LEVEL", 4, {{HP_TRACK, P_LEVEL, 0, "T1"}, {HP_TRACK, P_LEVEL, 1, "T2"}, {HP_TRACK, P_LEVEL, 2, "T3"}, {HP_TRACK, P_LEVEL, 3, "T4"}}}}},
     {"ARP", B_ARP, 2, {{"ARP", 4, {UXL_T(0, P_AMODE), UXL_T(0, P_ARATE), UXL_T(0, P_AOCT), UXL_T(0, P_AGATE)}},
                        {"MORE", 3, {UXL_T(0, P_ASWING), UXL_T(0, P_APROB), UXL_T(0, P_AHOLD), {0}}}}},
 #if UXL_BUILD_PAGE_SETS
@@ -315,6 +316,7 @@ static struct {
     uint8_t loop_pg;                    /* .. its page: 0 LOOP, 1 VARY (SELECT) */
     uint32_t rec_t, seq_t;              /* REC / SEQ pressed since (fm1_ms | 1) */
     uint8_t mom;                        /* MOMENTARY in PLAY: the arcs (bit k) turned with LFO held, to go back when it is let go */
+    uint8_t start;                      /* PLAY's start page (FX SENDS at power-on): the first FX tap lands there, as BUILD's (UX 2026-12-18) */
     int16_t mom_v[4];                   /* .. their values before */
     hp_ref_t mom_r[4];                  /* .. and what they were (the area may change while LFO is held) */
     uint8_t pv;                         /* SAFE PREVIEW: PRESETS only chooses, OCT+ loads, OCT- cancels (E10) */
@@ -353,6 +355,11 @@ static uint32_t uxl_cap_get(uint32_t i, uint32_t what)    /* the snapshot of a t
 #endif
 static void action_stasis(uint32_t action);   /* action_control.c: legacy or V5 gestures */
 static int page_tap(uint32_t b);        /* ui_input.c */
+static void name_rename(void);          /* ui_name.c */
+static int uxl_save_rename(void);
+#if UXL_BUILD_PAGE_SETS
+static int uxl_chords_view(void);
+#endif
 
 static const uint8_t UXL_SIN[91] = {0,4,9,13,18,22,27,31,36,40,44,49,53,58,62,66,71,75,79,83,88,92,96,100,104,108,112,116,120,124,128,132,136,139,143,147,150,154,158,161,165,168,171,175,178,181,184,187,190,193,196,199,202,204,207,210,212,215,217,219,222,224,226,228,230,232,234,236,237,239,241,242,243,245,246,247,248,249,250,251,252,253,254,254,255,255,255,255,255,255,255};
 static int32_t uxl_sin(int32_t a)       /* Q8, a in degrees, any */
@@ -2018,6 +2025,7 @@ static void uxl_presets(int32_t s)      /* PRESETS in PLAY: the sound is chosen 
     uxl.hint_until=0;
     uxl.pv = 0;
     preset_step(s);
+    strip_show();
     uxl.hot_t = 0;
     ui.force = 1;
 }
@@ -2373,7 +2381,7 @@ static void uxl_panic_poll(void)
             if (!t_edit)
                 t_edit = fm1_ms | 1u;
         } else {
-            if (t_edit && uxl.play && uxl_free())
+            if (t_edit && uxl.play && uxl_free() && !uxl_save_rename())
                 uxl_area_tap(UXL_SOUND);
             t_edit = 0;
         }
@@ -2571,7 +2579,9 @@ static void uxl_area_tap(uint32_t area)
             return;
     }
 #endif
-    if (area == uxl.area) {
+    if (area == uxl.area && uxl.start) {
+        /* the start page is SENDS without having opened it: tapping FX opens SENDS (stays), as in BUILD */
+    } else if (area == uxl.area) {
         if (uxl_view_ng(area) > 1u) {
 #if CARAVEL_UX_SHARED_PAGES
             uint32_t pos=uxl_view_pos(area,uxl_group_now()), n=uxl_view_ng(area);
@@ -2583,6 +2593,7 @@ static void uxl_area_tap(uint32_t area)
     } else {
         uxl.area = (uint8_t)area;
     }
+    uxl.start = 0;
     uxl.hot_t = 0;
     ui.force = 1;
     ui.msg_t = 0;
@@ -2599,6 +2610,7 @@ static void uxl_select(int32_t s)       /* SELECT in PLAY: the group within the 
     }
 #endif
     uxl.hint_until=0;
+    uxl.start = 0;
     uint32_t ng = uxl_view_ng(uxl.area);
     if (ng > 1u) {
 #if CARAVEL_UX_SHARED_PAGES
@@ -2961,6 +2973,22 @@ static void uxl_overview_knob(uint32_t k, int32_t s)   /* BUILD, HOME: K1..K4 ar
         ui.force = 1;
     }
 }
+/* PLAY, SAVE's PROJECT or USER page: EDIT names the slot, as in BUILD (the foot's EDIT NAME; guess test 2026-12-18: it left
+ * SAVE for SOUND). The name screen closes back to this page. 1: it took the tap */
+static int uxl_save_rename(void)
+{
+#if UXL_BUILD_PAGE_SETS
+    if (uxl.area == UXL_SAVE && uxl_group_now() >= UXL_EXTRA_BASE) {
+        unsigned pg = uxl_extra_page(uxl_group_now());
+        if (pg < NPAGES && (PAGES[pg].graph == GR_SLOTS || PAGES[pg].graph == GR_USER)) {
+            uxl_extra_enter(uxl_group_now());
+            name_rename();
+            return 1;
+        }
+    }
+#endif
+    return 0;
+}
 static void uxl_page_tap(uint32_t b)    /* ENV LFO ARP (the layer buttons: uxl_layer_tap) */
 {
     uint32_t a;
@@ -3014,8 +3042,9 @@ static uint32_t uxl_play_page_at(uint32_t area, uint32_t group)
 #endif
 #endif
     } else if (area == UXL_SHAPE) {
-        if (group == 1u) title = "MACRO";
+        if (group == 1u) title = "MACRO 1-4";
     } else if (area == UXL_ARP && group == 0u) title = "ARP";
+    else if (area == UXL_MIX && group == 0u) title = "CLOCK";   /* (one tempo page: PLAY's CLOCK is BUILD's) */
     if (!title) return NPAGES;
     uxl_tg_t tg[4];
     if (!uxl_legacy_group(area, group, tg)) return NPAGES;
@@ -3062,6 +3091,11 @@ static void uxl_area_from_page(void)             /* going to PLAY: the area of t
     if (ui.home)
         return;
 #if UXL_BUILD_PAGE_SETS
+    if (uxl_chords_view()) {                           /* BUILD's CHORDS is PLAY's (group A) */
+        uxl.area = UXL_HARM;
+        uxl_group_set(UXL_HARM, 0u);
+        return;
+    }
     if (pls_active(&play_sets) != 1u || pg->fam == FAM_SCL) {
         for (unsigned area = 0; area < UXL_N; area++) {
             if (UXL_FAM[area] != pg->fam) continue;
@@ -3138,6 +3172,10 @@ static void uxl_page_from_area(void)             /* going to BUILD, the area cha
 #if UXL_BUILD_PAGE_SETS
     if (uxl_group_now() >= UXL_EXTRA_BASE) {
         uxl_extra_enter(uxl_group_now());
+        return;
+    }
+    if (uxl.area == UXL_HARM && uxl_group_now() == 0u) {   /* PLAY's CHORDS is BUILD's (the LINK page, CHORDS view) */
+        uxl_extra_enter(UXL_EXTRA_HARM + 6u);
         return;
     }
 #endif
@@ -3283,6 +3321,7 @@ static void uxl_toggle(void)            /* HOME held: BUILD <-> PLAY, only with 
     }
     uxl.play ^= 1u;
     uxl.lvl = 0;
+    uxl.start = 0;
 #if CARAVEL_UX_EVOLVE
     uxl.inter = 0;
     if (uxl.play && !uxl.ev_init) {                     /* the first row a ROW means: SOUND A */
@@ -3317,6 +3356,7 @@ static void uxl_boot(void)
         return;
     uxl.play = 0;
     uxl_toggle();
+    uxl.start = uxl.play && uxl.area == UXL_SPACE;
     if (uxl.play && !((UXL_SEEN >> 7) & 1u)) {
         uxl.lvl = 1;
         uxl.lvl_t = fm1_ms;
@@ -3583,6 +3623,51 @@ static uint32_t uxl_hc_sig(void)                            /* the readout chang
     uxl_hc_get(&h);
     return h.ok ? 1u + (uint32_t)h.cur * 7u + (uint32_t)h.left * 31u + (uint32_t)(h.prog >> 7) * 131u + (uint32_t)h.hold * 977u + (uint32_t)harmony_pending * 53u : 0u;
 }
+/* BUILD's first SEL page, CHORDS (guess test 2026-12-18, row 7: PLAY = BUILD, the same function on the same knob): the LINK page with
+ * link_chords_row, PLAY's HARM group A. K1 the root (the HARMONY key for a track without a key of its own), K2 the chord of the
+ * progression, K3 the bars left in it, K4 LATCH; HARM (the track's role) follows it, as in PLAY. */
+#if UXL_BUILD_PAGE_SETS
+static int uxl_chords_view(void)
+{
+    return !ui.home && cur_page()->graph == GR_LINK && link_chords_row && !link_setup_row;
+}
+static void uxl_chords_turn(uint32_t k, int32_t s)
+{
+    uxl_tg_t tg[4];
+    if (!s || k > 3u) return;
+    if (k == 1u || k == 2u) {                           /* as PLAY's arcs (uxl_knob): commands to the progression */
+        if (!harmony_on) { ui_message("HARMONY OFF"); return; }
+        if (k == 1u) harmony_command = (uint8_t)(H_J0 + (uint32_t)((((int32_t)uxl_hc_target() + s) % (int32_t)hcount() + (int32_t)hcount()) % (int32_t)hcount()));
+        else harmony_command = s > 0 ? H_LONG : H_SHORT;
+    } else if (k == 0u && !harm_has_key(TSEL)) {
+        uxl_hm_key_turn(P_ROOT, s);
+    } else {
+        hp_ref_t r;
+        const param_desc_t *d;
+        uxl_legacy_group(UXL_HARM, 0, tg);
+        r = uxl_ref(&tg[k]);
+        d = hp_desc(r);
+        if (!d) return;
+        hp_set(r, param_turn(d, hp_get(r), s), 1);
+    }
+    ui.hot_col = (uint8_t)k;
+    ui.hot_t = 40;
+    ui.force = 1;
+}
+/* the cards' values (the BUILD frame's redraw signature); the painter is PLAY's (uxl_pcp_harm) */
+static const param_desc_t *uxl_chords_card(uint32_t col, int32_t *v)
+{
+    static const param_desc_t CH = {"CHORD", F_INT, -1, HARM_MAX, 0, 0, ""}, LF = {"LEFT", F_INT, 0, 255, 0, 0, ""};
+    uxl_hc_t hc;
+    uxl_hc_get(&hc);
+    if (col == 0u) { *v = harm_has_key(TSEL) ? TSEL->p[P_ROOT] : (int32_t)harmony_key_root_eff(); return &TP[P_ROOT]; }
+    if (col == 1u) { *v = hc.ok ? (int32_t)uxl_hc_target() : -1; return &CH; }
+    if (col == 2u) { *v = hc.ok ? (hc.hold ? 255 : (int32_t)hc.left) : 0; return &LF; }
+    if (col == 3u) { *v = TSEL->p[P_LATCH]; return &TP[P_LATCH]; }
+    *v = 0;
+    return 0;
+}
+#endif
 /* PLAY: a 2 px line at the foot of the header, the chords of the progression side by side (their length in bars), the current one filling
  * as it plays, the next one lit: where the harmony is and when the next chord comes, in every area of PLAY. */
 static void uxl_disc(int32_t cx, int32_t cy, int32_t r, uint16_t c);
@@ -4596,7 +4681,7 @@ static const char *uxl_strip_play_name(uint32_t area,uint32_t g,int full)
         if(!g)return full?"LFO LIVE":"LFO";
         return g<UXL_AREA[area].ng?UXL_AREA[area].g[g].name:"?";
     }
-    if(area==UXL_SHAPE)return g?"MACRO":"ENV";
+    if(area==UXL_SHAPE)return g?(full?"MACRO 1-4":"MAC 1-4"):"ENV";   /* (guess test 2026-12-18: says what the four knobs are) */
     return UXL_AREA[area].g[g<UXL_AREA[area].ng?g:0u].name;
 }
 /* PLAY's compact pages have the strip unless the area has one page or the held
@@ -5337,20 +5422,28 @@ static void uxl_eng_sym(int32_t x, int32_t y, const char *name)
 }
 /* PLAY head: the sound of the selected track by name, engine over preset, as BUILD's head names it (owner 2026-12-06: a preset chosen in PLAY showed its name nowhere).
  * Between the four track symbols (to x116) and the tempo (from x183). Whole words, then letters: the head never ellipsises */
+static uint8_t uxl_head_no_name;                        /* the PLAY layers' header: their name takes the slot */
+static uint8_t uxl_head_no_track;                       /* BUILD: a message too wide for x106..174 takes the track's place */
 static void uxl_head_play_name(void)
-{
+{                                                       /* (60 cm rule 2026-12-18: one row in M, the sound's name) */
     char pn[16];
-    if (str_eq(cur_page()->title, "MIXER"))         /* its rows name every track's engine and preset: the lint rule against a name twice on one frame */
+    if (uxl_head_no_name || str_eq(cur_page()->title, "MIXER"))         /* its rows name every track's engine and preset: the lint rule against a name twice on one frame */
         return;
     sound_name(TSEL, pn);
-    for (uint32_t k = str_len(pn); text_w(&AF_S, pn) > 57 && k; k--) {
+    for (uint32_t k = str_len(pn); text_w(&AF_M, pn) > 57 && k; k--) {
         uint32_t c = k;
         while (c && pn[c - 1u] != ' ') c--;
         pn[c > 1u ? c - 1u : k - 1u] = 0;
         k = str_len(pn) + 1u;
     }
-    cv_free_text(120, 0, &AF_S, ENGINES[TSEL->eng_req % NENGINES]->name, T_MID, T_BG, 57);
-    cv_free_text(120, 12, &AF_S, pn, T_TEXT, T_BG, 57);
+    cv_free_text(120, 4, &AF_M, pn, T_TEXT, T_BG, 57);
+}
+/* BUILD's cue for the track knob (UX 2026-12-17, novices turned SELECT for a track): the ALGO keycap right of the
+ * header's track (x 83, uxl_set_head), where nothing else sits: the layers' headers and TRACKS, no message showing */
+static void uxl_algo_cue(void)
+{
+    char track[3] = {'T', (char)('1' + song.sel), 0};
+    cv_keycap(83 + text_w(&AF_M, track) + 5, 7, KC_ALGO, T_KEY, T_INK, T_BG);
 }
 static void uxl_set_head(int build)
 {
@@ -5375,7 +5468,7 @@ static void uxl_set_head(int build)
             if (mu)
                 cv_rect(cx + 2, 20, 11, 2, sel && rec ? T_INK : T_TEXT);
         }
-    } else {
+    } else if (!uxl_head_no_track) {
         if (rec)
             cv_rrect(x - 3, 3, 24, 19, 4, T_REC, T_BG);
         cv_text_on(x, 5, &AF_M, track, rec ? T_INK : mute ? T_MID : T_TEXT, rec ? T_REC : T_BG);
@@ -5497,9 +5590,11 @@ static int uxl_layer_head_draw(void)
     if (!uxl.play || !ui.layer || ui.layer > LAYER_SCL) return 0;
     cv_begin(240,24,T_BG); cv_bg=T_BG;
 #if UXL_SPACE_PLAY_B
+    uxl_head_no_name = 1;                               /* 60 cm rule 2026-12-18: the layer's name in M where the sound's
+                                                         * name was; HOLD/LOCK went (the footer says RELEASE KEY or TAP KEY) */
     uxl_set_head(0);
-    cv_free_text(180, 0, &AF_S, LABEL[ui.layer], T_TEXT, T_BG, 56);
-    cv_text(180, 12, &AF_S, layer_locked() ? "LOCK" : "HOLD", T_TEXT);
+    uxl_head_no_name = 0;
+    uxl_text_r(236, 4, &AF_M, LABEL[ui.layer], T_TEXT);
 #else
     cv_rrect(4,3,50,19,5,T_ACCENT,T_BG);
     cv_text_on(11,4,&AF_M,"PLAY",T_INK,T_ACCENT);
@@ -6672,7 +6767,7 @@ static void uxl_chorus_play_footer(void)
     /* Globals G_CRATE/G_CDEPTH are excluded by hp_rm_safe and by the
      * track-only ELASTIC path. Do not suggest they are being modulated. */
     if(ui.msg_t && uxl_chorus_notice(ui.msg))
-        cv_free_text(4,UXL_CHO_MESSAGE_Y,&AF_S,ui.msg,T_TEXT,T_BG,232);
+        cv_free_text(4,UXL_CHO_MESSAGE_Y - 5,&AF_M,ui.msg,T_TEXT,T_BG,232);   /* (60 cm rule: M) */
     else if(!ui.msg_t && uxl_start_help())
         cv_free_text(4,UXL_CHO_MESSAGE_Y,&AF_S,uxl_start_help()==1u?"HOME 1s: BUILD / REC+K1: LEN":UXL_LOOP_PAGE ? "SEQ: LOOP / FX HOLD: STASIS" : "SEQ700: CLEAR / FX HOLD: STASIS",T_TEXT,T_BG,232);
     else if(!ui.msg_t){
@@ -6683,6 +6778,7 @@ static void uxl_chorus_play_footer(void)
 /* PLAY: the status row (HARM, REVERB) sits right under the K tags, where the NO EFFECT frame is: the frame takes the row while it is
  * shown, as a message does (set by uxl_pcp_foot, checked and cleared by the status line at the end of the frame) */
 static uint8_t uxl_noeff_row;
+static uint32_t uxl_build_family(uint32_t fam, uint8_t list[NPAGES]);   /* (ui_play_pages.h: the EDIT page's FILTER hint) */
 #include "ui_play_pages.h"
 #if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
 /* A PLAY page outside the shared bodies has the strip too, unless the STASIS
@@ -7094,9 +7190,10 @@ static void uxl_paint(void)
 #endif
     uxl_text_c(120, 108, &AF_S, "NO CAPTURE", T_DIM);
 #endif
+    int strip=0;
 #if CARAVEL_UX_SHARED_PAGES && CARAVEL_UX_EVOLVE
     /* PLAY ring pages (owner): the strip between the status row and the track list, nothing dropped */
-    int strip=uxl_strip_play_ring();
+    strip=uxl_strip_play_ring();
     if(strip){uxl_strip_play(UXL_STRIP_PLAY_Y);cv_oy-=UXL_STRIP_STATUS_UP;}
 #endif
     /* F9: messages never paint over MUTE/LOOP/REC. Free text is bounded. */
@@ -7105,7 +7202,8 @@ static void uxl_paint(void)
     if (stviz_enabled()) footer_shift=5;
 #endif
     if (ui.msg_t)
-        cv_free_text(4 + UXL_RING_INSET, 198+footer_shift, &AF_S, ui.msg, T_TEXT, T_BG, 232 - 2 * UXL_RING_INSET);
+        cv_free_text(4 + UXL_RING_INSET, (strip ? 192 : 196)+footer_shift, &AF_M, ui.msg, T_TEXT, T_BG, 232 - 2 * UXL_RING_INSET);   /* (60 cm rule: M;
+                                                         * its 19 rows end over the page strip's row) */
     else if (uxl_noeff_row) uxl_noeff_row = 0;                  /* a NO EFFECT frame is drawn in this row (uxl_pcp_foot) */
     else if (uxl_start_help())
         cv_free_text(4,198+footer_shift,&AF_S,uxl_start_help()==1u ? "HOME 1s: BUILD / REC+K1: LEN" :
@@ -7671,6 +7769,10 @@ static const param_desc_t *uxl_c_card(const dual_t *dd, const page_t *rp, uint32
 {
     int16_t *vp = 0;
     const param_desc_t *d;
+#if UXL_BUILD_PAGE_SETS
+    if (dd && dd->kind == DK_LINK && !row && uxl_chords_view())
+        return uxl_chords_card(col, v);
+#endif
     if (dd)
         return dual_card(dd, rp, row, col, v);
 #if CARAVEL_FX_ARCH_V2 && CARAVEL_UX_SHARED_PAGES
@@ -8129,13 +8231,16 @@ static uint32_t uxl_strip_scl(uint8_t step[8],uint32_t *at)
 {
     const page_t *pg=cur_page();
     uint32_t n=0, mode=harm_role(TSEL);
+#if UXL_BUILD_PAGE_SETS
+    if(!uxl.play)step[n++]=6;   /* BUILD: CHORDS first (PLAY's is its own group A, not an extra) */
+#endif
     step[n++]=0;
     if(harm_has_key(TSEL))step[n++]=1;
     if(mode==HROLE_CHORD && TSEL->p[P_CHRD]!=CH_BUS)step[n++]=2;
     if(mode==HROLE_EXT)step[n++]=3;
     if(harm_retrig_bits(TSEL))step[n++]=7;
     step[n++]=4;step[n++]=5;
-    uint32_t now=pg->graph==GR_LINK?(link_setup_row?7u:0u):pg->graph==GR_SCALE?1u:
+    uint32_t now=pg->graph==GR_LINK?(link_setup_row?7u:link_chords_row?6u:0u):pg->graph==GR_SCALE?1u:
         pg->graph==GR_CHORD?(chord_ext_row?3u:2u):
         pg->graph==GR_HARMONY?4u+(uint32_t)clamp(harmony_edit_dur,0,1):0u;
     *at=n;                 /* not a step of this role: no strip, the title stays */
@@ -8151,7 +8256,7 @@ static uint32_t uxl_build_group(uint32_t area, uint32_t i)
     uint32_t group;
     const uxl_shared_t *shared = uxl_shared_for_page(pg, &group);
     if (shared) return group;
-    if (area == UXL_SPACE || area == UXL_SHAPE || area == UXL_ARP) {
+    if (area == UXL_SPACE || area == UXL_SHAPE || area == UXL_ARP || area == UXL_MIX) {   /* (MIX: CLOCK) */
         for (group = 0; group < uxl_legacy_area_ng(area); group++)
             if (uxl_play_page_at(area, group) == i) return group;
     }
@@ -8193,6 +8298,7 @@ static int uxl_build_member(uint32_t area, uint32_t i)
     if (area >= UXL_N || area == UXL_SEQ) return 0;     /* PLAY has no key to the step pages (SEQ there pauses the loop) */
     uint32_t group = uxl_build_group(area, i);
     if (group == UXL_VIEW_EMPTY) {
+        if (area == UXL_MOVE) return 0;                 /* (the setup pages: BUILD only, uxl_extra_order) */
         if (area >= UXL_SEQ && pls_active(&play_sets) == 1u)
             return i == page_first(UXL_FAM[area]);
         return pls_active(&play_sets) != 1u && page_visible(i);
@@ -8230,13 +8336,16 @@ static int uxl_pin_key(uint32_t oct) { (void)oct; return 0; }
 static uint32_t uxl_build_rank(uint32_t area, uint32_t i)
 {
     uint32_t group = uxl_build_group(area, i);
-    if (group != UXL_VIEW_EMPTY) return uxl_group_rank(area, group);
-    if (area == UXL_MOVE) {
-        if (str_eq(PAGES[i].title, "RANDOM")) return 1u;
-        if (str_eq(PAGES[i].title, "JOURNEY")) return 2u;
-        if (str_eq(PAGES[i].title, "SPRING")) return 3u;
-        if (PAGES[i].graph == GR_PAIR) return 4u;
+    if (area == UXL_MOVE) {                    /* after the LFO's and MOD's pages the verbs in PLAY's order, the setup of one
+                                                 * right behind its page (owner 2026-12-19): RANDOM, JOURNEY, SPRINGS and
+                                                 * SPRING, PAIR. Tapping LFO again and SELECT reach them alike */
+        if (str_eq(PAGES[i].title, "RANDOM")) return 250u;
+        if (str_eq(PAGES[i].title, "JOURNEY")) return 251u;
+        if (str_eq(PAGES[i].title, "SPRINGS")) return 252u;
+        if (str_eq(PAGES[i].title, "SPRING")) return 253u;
+        if (PAGES[i].graph == GR_PAIR) return 254u;
     }
+    if (group != UXL_VIEW_EMPTY) return uxl_group_rank(area, group);
     return UXL_VIEW_EMPTY;
 }
 /* All available BUILD pages, ordered by the PLAY catalog before BUILD-only
@@ -8265,7 +8374,7 @@ static uint32_t uxl_build_family(uint32_t fam, uint8_t list[NPAGES])
 }
 static unsigned uxl_extra_order(unsigned area, uint8_t *out)
 {
-    if (area >= UXL_N) return 0;
+    if (area >= UXL_N || area == UXL_MOVE) return 0;   /* (the setups of RANDOM, JOURNEY, SPRING, PAIR: BUILD only, owner 2026-12-19) */
     int compact = uxl.play && pls_active(&play_sets) == 1u;
     /* LEAN keeps every engine-specific page of SOUND (owner 2026-12-05) and every harmony page: without them harmony cannot be
      * switched on in PLAY (owner 2026-12-07) */
@@ -8273,9 +8382,10 @@ static unsigned uxl_extra_order(unsigned area, uint8_t *out)
     if (compact && area < UXL_SEQ && !lean_all) return 0;
     if (area == UXL_HARM) {
         uint8_t steps[8]; unsigned at;
-        unsigned n = uxl_strip_scl(steps, &at);
-        for (unsigned i = 0; i < n; i++) out[i] = (uint8_t)(UXL_EXTRA_HARM + steps[i]);
-        return n;
+        unsigned n = uxl_strip_scl(steps, &at), count = 0;
+        for (unsigned i = 0; i < n; i++)
+            if (steps[i] != 6u) out[count++] = (uint8_t)(UXL_EXTRA_HARM + steps[i]);   /* (CHORDS: PLAY's group A) */
+        return count;
     }
     uint8_t pages[NPAGES];
     unsigned n = uxl_build_family(UXL_FAM[area], pages), count = 0;
@@ -8296,7 +8406,7 @@ static unsigned uxl_extra_page(unsigned group)
 {
     if (group >= UXL_EXTRA_HARM && group < UXL_EXTRA_HARM + 8u) {
         unsigned step = group - UXL_EXTRA_HARM;
-        unsigned graph = step == 0u || step == 7u ? GR_LINK : step == 1u ? GR_SCALE :
+        unsigned graph = step == 0u || step == 6u || step == 7u ? GR_LINK : step == 1u ? GR_SCALE :
                          step == 2u || step == 3u ? GR_CHORD : GR_HARMONY;
         for (unsigned i = 0; i < NPAGES; i++)
             if (PAGES[i].fam == FAM_SCL && PAGES[i].graph == graph) return i;
@@ -8307,18 +8417,11 @@ static unsigned uxl_extra_page(unsigned group)
 static const char *uxl_extra_name(unsigned group)
 {
     static const char *const harm[] = {"HARM", "KEY", "CHORD SHAPE", "EXT DETAILS",
-        "GLOBAL HARMONY", "PROGRESSION", "PROGRESSION", "RETRIG"};
+        "GLOBAL HARMONY", "PROGRESSION", "CHORDS", "RETRIG"};
     if (group >= UXL_EXTRA_HARM && group < UXL_EXTRA_HARM + 8u) return harm[group - UXL_EXTRA_HARM];
     unsigned page = uxl_extra_page(group);
     if (page >= NPAGES) return "";
-    if (PAGES[page].graph == GR_EVOLVE) {
-        if (str_eq(PAGES[page].title, "RANDOM")) return "RAND SETUP";
-        if (str_eq(PAGES[page].title, "JOURNEY")) return "JOURNEY SETUP";
-        if (str_eq(PAGES[page].title, "SPRING")) return "SPRING SETUP";
-        return "ALL SPRINGS";
-    }
     if (PAGES[page].fam == FAM_EDIT && str_eq(PAGES[page].title, "EDIT 2")) return "ENGINE 2";
-    if (PAGES[page].graph == GR_PAIR) return "PAIR SETUP";
     return PAGES[page].title;
 }
 static void uxl_extra_enter(unsigned group)
@@ -8334,6 +8437,7 @@ static void uxl_extra_enter(unsigned group)
     if (group >= UXL_EXTRA_HARM && group < UXL_EXTRA_HARM + 8u) {
         unsigned step = group - UXL_EXTRA_HARM;
         link_setup_row = step == 7u;
+        link_chords_row = step == 6u;
         chord_ext_row = step == 3u;
         if (harmony_edit_dur != (step == 5u)) harmony_del = 0;   /* (every knob turn in PLAY comes through here) */
         harmony_edit_dur = step == 5u;
@@ -8388,7 +8492,7 @@ static const char *uxl_strip_page_name(uint32_t i,int full)
 {
     static const char *const T[][2]={{"SHM ROUTE","ROUTE"},{"SHIMMER","SHIM"},{"FX MODE","MODE"},
         {"LFO SYNC","SYNC"},{"LFO2 SYNC","SYNC2"},{"LFO DEST","DEST"},{"ENV DEST","DEST"},
-        {"MACRO MAP","MAP"},{"AUTOMATION","AUTO"},{"INSERT 2","INS 2"},{"EDIT 1","EDIT1"},{"EDIT 2","EDIT2"},
+        {"MACRO MAP","MAP"},{"MACRO 1-4","MAC 1-4"},{"AUTOMATION","AUTO"},{"INSERT 2","INS 2"},{"EDIT 1","EDIT1"},{"EDIT 2","EDIT2"},
         {"VOICE 2","VOICE2"},{"LANES 2","LANE2"},{"OPERATOR","OPER"},{"OPERATOR 2","OPER 2"},{"SEM MODE","SEM"}};
     uint8_t body=uxl_compact_page(&PAGES[i]);
     const char *s=body?uxl_compact_name(body):PAGES[i].title;
@@ -8403,7 +8507,7 @@ static uint32_t uxl_strip_build_names(const char *name[UXL_STRIP_NAMES],uint32_t
 #endif
 {
     static const char *const SCL[8][2]={{"HARM","HARM"},{"KEY","KEY"},{"CHORD SHAPE","SHAPE"},{"EXT DETAILS","EXT"},
-        {"GLOBAL HARMONY","GLOBAL"},{"PROGRESSION","PROG"},{"PROGRESSION","PROG"},{"RETRIG","RETRIG"}};
+        {"GLOBAL HARMONY","GLOBAL"},{"PROGRESSION","PROG"},{"CHORDS","CHORDS"},{"RETRIG","RETRIG"}};
     uint8_t list[NPAGES], step[8];
     int scl=cur_page()->fam==FAM_SCL;
     uint32_t n=scl?uxl_strip_scl(step,at):uxl_strip_family(list,at);
@@ -8594,11 +8698,20 @@ static void uxl_build_columns(const dual_t *dd, unsigned act, const page_t *cons
             if (knobs[k].id != cur_page()->id[k]) engine_graphic = 0;
     }
     uxl_eng_style = (uint8_t)uxl_eng_style_of(TSEL->engine);   /* every BUILD page's panel (owner 2026-12-05), not only EDIT's */
+#if UXL_BUILD_PAGE_SETS
+    if (uxl_chords_view()) {                           /* CHORDS: PLAY's page, its painter (no D-G verbs: hold SEL is SEL SET here) */
+        uxl_tg_t tg[4];
+        uxl_legacy_group(UXL_HARM, 0, tg);
+        uxl_pcp_harm(tg, 4, hot);
+    } else
+#endif
+    {
     if (engine_graphic && uxl_pcp_engine_case(TSEL->engine) >= 0)
         uxl_pcp_engine(uxl_pcp_engine_case(TSEL->engine), &visible, hot);
     else
         uxl_pcp_graphics(kind, &visible, hot);
     uxl_pcp_foot(&o, hot, ui.hot_t != 0);
+    }
     for (unsigned k = 0; k < 4u; k++) {
         hp_ref_t r;
         if (!uxl_inter_ref(k, &r)) continue;
@@ -8608,7 +8721,10 @@ static void uxl_build_columns(const dual_t *dd, unsigned act, const page_t *cons
             else cv_frame(x - 3, 184, 7, 7, T_TEXT);
         } else if (uxl_morph_has(r)) cv_rect(x - 2, 185, 5, 5, T_THEME);
     }
-    if (ui.msg_t) cv_free_text(8, 186, &AF_S, ui.msg, T_TEXT, T_BG, 224);
+    if (ui.msg_t) {                                    /* (60 cm rule 2026-12-18: in M, over the marks' row while it shows) */
+        cv_rect(4, 183, 232, 16, T_BG);
+        cv_free_text(8, 184, &AF_M, ui.msg, T_TEXT, T_BG, 224);
+    }
     if (uxl_in_extra) uxl_strip_play(UXL_STRIP_PLAY_Y);   /* a BUILD body inside PLAY: PLAY's strip in the same blit (the BUILD strip, put right over by PLAY's, flickered rows 218-219) */
     else uxl_strip_build(UXL_STRIP_PLAY_Y);
 #if UXL_B_RAILS
@@ -8656,7 +8772,7 @@ static void uxl_ring_build_paint(const dual_t *dd, uint32_t act, const page_t *c
 #if UXL_SPACE_PLAY_B && UXL_B_RAILS
         if(uxl_rails_page())uxl_b_rails_paint();      /* BUILD draws the same lanes as PLAY on the shared bodies */
 #endif
-        if(ui.msg_t && uxl_chorus_notice(ui.msg))cv_free_text(4,UXL_CHO_MESSAGE_Y,&AF_S,ui.msg,T_TEXT,T_BG,232);
+        if(ui.msg_t && uxl_chorus_notice(ui.msg))cv_free_text(4,UXL_CHO_MESSAGE_Y - 5,&AF_M,ui.msg,T_TEXT,T_BG,232);
         else if(!ui.msg_t){char writer[32];if(uxl_writer_line(0,writer))cv_free_text(4,UXL_CHO_MESSAGE_Y,&AF_S,writer,T_TEXT,T_BG,232);}
         return; /* the compact BUILD header owns page title and position */
     }
@@ -9278,8 +9394,8 @@ static void uxl_save_model(uxl_save_t *m)
         if (cur >= total)
             str_cpy(m->pos, "--", sizeof m->pos);
         uxl_sv_cell(m, 0, 1, "No.", m->pos);
-        uxl_sv_cell(m, 1, 1, "ENG", ENGINES[TSEL->eng_req % NENGINES]->name);
-        uxl_sv_cell(m, 2, 1, "FAV", preset_favorite() ? "ON" : "OFF");
+        uxl_sv_cell(m, 1, 1, "ENGINE", ENGINES[TSEL->eng_req % NENGINES]->name);   /* the knobs' names over K1-K4 (guess test 2026-12-18): */
+        uxl_sv_cell(m, 2, 1, "FAV", preset_favorite() ? "ON" : "OFF");                /* the values were drawn alone (ANALOG OFF ALL) */
         uxl_sv_cell(m, 3, 1, "LIST", list_name(list_mode()));
         if (!total) {
             str_cpy(m->r[1].name, list_mode() == 1u ? "NO FAVORITES" : "NO SOUNDS", sizeof m->r[1].name);
@@ -9352,11 +9468,11 @@ static void uxl_save_model(uxl_save_t *m)
         }
 #if CARAVEL_UX_LAYERS
         if (!play_project_save_only) {
-            uxl_sv_cell(m, 1, 2, ui.proj_erase ? "ERASE" : "INIT", 0);
+            uxl_sv_cell(m, 1, 2, ui.proj_erase ? "ERASE" : "NEW", 0);   /* NEW: an empty project (guess test 2026-12-18: INIT read as a sound's) */
             uxl_sv_cell(m, 2, 2, "LOAD", 0);
         }
 #else
-        uxl_sv_cell(m, 1, 2, ui.proj_erase ? "ERASE" : "INIT", 0);
+        uxl_sv_cell(m, 1, 2, ui.proj_erase ? "ERASE" : "NEW", 0);
         uxl_sv_cell(m, 2, 2, "LOAD", 0);
 #endif
         uxl_sv_cell(m, 3, 2, "SAVE", 0);
@@ -9425,19 +9541,31 @@ static void uxl_sv_tabs(void)                          /* the family's pages as 
         return; /* no USER / PRESETS / PHRASES / TOOLS shortcut */
     }
 #endif
-    uint32_t k, cnt = 0;
+    uint32_t k, i, cnt = 0, no = 0;
     int32_t sum = 0, gap, x = 9;
     char nm[12];
-    for (k = 0; k < NPAGES; k++)
-        if (PAGES[k].fam == cur_page()->fam && page_visible(k) && !dual_bottom(&PAGES[k])) {
+    uint8_t ord[NPAGES];
+#if FELUCCA_HOME_PERF
+    if (cur_page()->fam == FAM_GLO) {                   /* (GLO: the order [GLO] and SELECT go, CLOCK MIXER SONG) */
+        k = hp_global_page(ui.page, -8);
+        ord[no++] = (uint8_t)k;
+        while (no < 4u && hp_global_page(k, 1) != k)
+            ord[no++] = (uint8_t)(k = hp_global_page(k, 1));
+    } else
+#endif
+        for (k = 0; k < NPAGES; k++)
+            ord[no++] = (uint8_t)k;
+    for (i = 0; i < no; i++)
+        if (k = ord[i], PAGES[k].fam == cur_page()->fam && page_visible(k) && !dual_bottom(&PAGES[k])) {
             uxl_sv_tab_name(PAGES[k].title, nm, sizeof nm);
             sum += text_w(&AF_S, nm);
             cnt++;
         }
     gap = cnt > 1u ? (240 - 18 - sum - 2) / (int32_t)(cnt - 1u) : 8;
     if (gap > 14) gap = 14;
-    for (k = 0; k < NPAGES; k++) {
+    for (i = 0; i < no; i++) {
         int32_t w;
+        k = ord[i];
         if (PAGES[k].fam != cur_page()->fam || !page_visible(k) || dual_bottom(&PAGES[k]))
             continue;
         uxl_sv_tab_name(PAGES[k].title, nm, sizeof nm);
@@ -9457,8 +9585,8 @@ static void uxl_sv_tabs(void)                          /* the family's pages as 
  * rows is K tag + name (a choice as a chip), the number of a knob only while it is turned. MIXER: three tracks (guide 1 px,
  * data 2 px, a pearl on the value; PAN from its centre) per row in the order of the legend. Rows stay in x8..231. ---- */
 #define UXL_SV_LY 185                                    /* the legend: chip / name, K tag at +18 */
-static int uxl_sv_danger(const char *w){return !strcmp(w,"INIT")||!strcmp(w,"ERASE")||!strcmp(w,"CLEAR")||!strcmp(w,"DELETE")||!strcmp(w,"CLEAN");}  /* guarded: muted frame, not equal to SAVE */
-static int uxl_sv_choice(const char *label){return !strcmp(label,"ENG")||!strcmp(label,"FAV")||!strcmp(label,"LIST")||!strcmp(label,"MUTE")||!strcmp(label,"PARAM");}
+static int uxl_sv_danger(const char *w){return !strcmp(w,"INIT")||!strcmp(w,"NEW")||!strcmp(w,"ERASE")||!strcmp(w,"CLEAR")||!strcmp(w,"DELETE")||!strcmp(w,"CLEAN");}  /* guarded: muted frame, not equal to SAVE */
+static int uxl_sv_choice(const char *label){return !strcmp(label,"MUTE")||!strcmp(label,"PARAM");}
 static void uxl_sv_num(const char *src,char *o,uint32_t n)   /* "-4.0 dB" -> "-4.0": the unit goes, the legend names it */
 {
     uint32_t i=0;
@@ -9573,6 +9701,13 @@ static void uxl_save_paint_c(const uxl_save_t *m)
                 if(pk)uxl_dc_choice(cx,ly,52,15,m->cl[c][0],1,m->ready?kc:T_LINE);
                 else if(uxl_sv_danger(m->cl[c][0]))uxl_dc_choice(cx,ly,52,15,m->cl[c][0],0,T_MID);
                 else uxl_b_text(cx,ly-1,m->cl[c][0],T_TEXT);
+            }else if(!strcmp(m->cl[c][0],"FAV"))                     /* PRESETS: the name in a chip, filled: a favourite */
+                uxl_dc_choice(cx,ly,52,15,"FAV",!strcmp(m->cl[c][1],"ON"),kc);
+            else if(!strcmp(m->cl[c][0],"LIST")&&strcmp(m->cl[c][1],"ALL")){   /* a list other than ALL: its name in the filled chip */
+                char ls[16];
+                str_cpy(ls,"LIST ",sizeof ls);
+                str_cpy(ls+5,m->cl[c][1],sizeof ls-5u);
+                uxl_dc_choice(cx,ly,52,15,ls,1,kc);
             }else if(uxl_sv_choice(m->cl[c][0]))
                 uxl_dc_choice(cx,ly,52,15,m->cl[c][1],!strcmp(m->cl[c][0],"MUTE")?!strcmp(m->cl[c][1],"ON"):1,kc);
             else{
@@ -9736,13 +9871,10 @@ static void uxl_save_build(void)
     cv_oy = 0;
     cv_blit(0, 148);
 }
-/* ---- BUILD in PLAY's manner: the SEL (SCL) and GLO layers, held ----
- * A layer is the map of the keys while its button is held. Here: the layer's header (BUILD band, its name), the four knobs round a small
- * ring (SEL: ROOT SCL CHRD VOIC; GLO: the four tracks' LEVEL on the arcs, the tempo in the middle), the keys as fields below
- * (SEL: the sixteen scales, the one now chosen lit; GLO: SOLO 1-4, ALL LEARN FILL TAP, MUTE 1-4), and the footer the layer always had. */
-static const page_t UXL_LY_SCL = {"SCL", FAM_SCL, SC_TRACK, GR_SCALE, {P_ROOT, P_SCALE, P_CHRD, P_VOIC} UXL_PAGE_TAG(UXL_PAGE_NONE)};
+/* ---- BUILD's layers, held: PLAY's key cells in both modes since round 3 (2026-12-18, ui_layer.c draw_layer); here only the
+ * header (BUILD band, its name). UXL_LY_SCL: SCL SET's four knobs (ROOT SCL CHRD VOIC), kept for the host tests ---- */
+static __attribute__((unused)) const page_t UXL_LY_SCL = {"SCL", FAM_SCL, SC_TRACK, GR_SCALE, {P_ROOT, P_SCALE, P_CHRD, P_VOIC} UXL_PAGE_TAG(UXL_PAGE_NONE)};
 static int uxl_eu_on(void);
-static void uxl_layer_body_more(uint32_t l);
 static int uxl_layer_page(void)
 {
     if (uxl.play || ui.menu || ui.confirm || name_on() || ui.uboot || !ui.layer)
@@ -9771,19 +9903,21 @@ static int32_t uxl_chip(uint16_t band)                   /* returns the chip's w
  * before restoring the BUILD image: the FM-1 exposes each LCD transfer. */
 static uint32_t uxl_build_head_hash;
 static uint8_t uxl_build_head_owner;              /* 0: other screen, 1: BUILD page, 2: BUILD key layer */
-static void uxl_hazard_rows(void)
+static void uxl_hazard_at(uint32_t row)               /* the hazard rule: canvas rows row .. row + 3 */
 {
     uint32_t px, py;
     for (py = 0; py < 4u; py++)
         for (px = 0; px < 240u; px++)
-            cv_px[(24u + py) * 240u + px] = ((px + py) / 6u) & 1u ? swap16(T_BG) : swap16(T_THEME);
+            cv_px[(row + py) * 240u + px] = ((px + py) / 6u) & 1u ? swap16(T_BG) : swap16(T_THEME);
 }
-/* a page name that does not fit the header row: the first word ("MACRO MAP" -> "MACRO"), or a short form for a long single word */
+static void uxl_hazard_rows(void) { uxl_hazard_at(24u); }
+/* a page name that does not fit the header row: a short form ("MACRO MAP" -> "MAC MAP"), else the first word */
 static const char *uxl_head_short(const char *title, char *buf, uint32_t n, int w)
 {
-    static const char *const LONG[][2] = { {"AUTOMATION", "AUTO"}, {"HARMONY", "HARM"} };
+    static const char *const LONG[][2] = { {"AUTOMATION", "AUTO"}, {"HARMONY", "HARM"},
+                                            {"MACRO MAP", "MAC MAP"} };   /* (not "MACRO": that is MACRO 1-4) */
     uint32_t i, k;
-    if (text_w(&AF_S, title) <= w) return title;
+    if (text_w(&AF_M, title) <= w) return title;
     for (i = 0; i < NELEM(LONG); i++)
         if (str_eq(title, LONG[i][0])) return LONG[i][1];
     for (k = 0; title[k] && title[k] != ' ' && k + 1u < n; k++) buf[k] = title[k];
@@ -9798,33 +9932,31 @@ static int32_t uxl_head_x(int32_t px, int32_t x0, int32_t x1, int32_t w)
     return px + w <= x1 ? px : x1 - w >= x0 ? x1 - w : x0;
 }
 static void uxl_head_rows(int32_t px, int32_t x0, int32_t x1, const char *a, uint16_t ia, const char *b, uint16_t ib)
+{                                                       /* (60 cm rule 2026-12-18: one row in M; b, the longer name, */
+    const char *t = b[0] ? b : a;                       /* says a too: FX HOLD, SEQ TOOLS) */
+    int32_t w = text_w(&AF_M, t), x = uxl_head_x(px, x0, x1, w);
+    (void)ib;
+    cv_free_text(x, 4, &AF_M, t, b[0] ? T_TEXT : ia, T_BG, x1 - x);
+}
+/* a message in the header (60 cm rule 2026-12-18): one row in M where its slot x0..x1 holds it whole; else it takes the
+ * whole header row for its time (uxl_head_msg_over, before the header is sent): never cut, never two rows */
+static uint8_t uxl_msg_over;
+static void uxl_head_msg_over(void)
 {
-    int32_t wa = text_w(&AF_S, a), wb = text_w(&AF_S, b), x = uxl_head_x(px, x0, x1, wa > wb ? wa : wb);
-    cv_free_text(x, 0, &AF_S, a, ia, T_BG, x1 - x);
-    cv_free_text(x, 13, &AF_S, b, ib, T_BG, x1 - x);
+    if (!uxl_msg_over || !ui.msg_t) { uxl_msg_over = 0; return; }
+    uxl_msg_over = 0;
+    cv_begin(240, 28, cv_bg);                           /* (a new canvas: what the header held is gone, for the probe too) */
+    cv_free_text(120 - text_w(&AF_M, ui.msg) / 2, 4, &AF_M, ui.msg, T_TEXT, cv_bg, 236);
 }
 static void uxl_head_msg(int32_t px, int32_t x0, int32_t x1, const char *m)
 {
-    char a[24];
-    uint32_t k, cut = 0;
-    int32_t w = text_w(&AF_S, m);
+    int32_t w = text_w(&AF_M, m);
     if (w <= x1 - x0) {
         int32_t x = uxl_head_x(px, x0, x1, w);
-        cv_free_text(x, 5, &AF_S, m, T_TEXT, T_BG, x1 - x);
+        cv_free_text(x, 4, &AF_M, m, T_TEXT, T_BG, x1 - x);
         return;
     }
-    for (k = 0; m[k] && k + 1u < sizeof a; k++) {      /* the last space whose first part fits */
-        a[k] = 0;
-        if (m[k] == ' ' && k && text_w(&AF_S, a) <= x1 - x0)
-            cut = k;
-        a[k] = m[k];
-    }
-    if (!cut) {
-        cv_free_text(x0, 5, &AF_S, m, T_TEXT, T_BG, x1 - x0);
-        return;
-    }
-    a[cut] = 0;
-    uxl_head_rows(px, x0, x1, a, T_TEXT, m + cut + 1u, T_TEXT);
+    uxl_msg_over = 1;                                   /* (too wide for the slot: the whole row, uxl_head_msg_over) */
 }
 /* BUILD pages without the classic foot (the ring, C, SAVE and EVOLVE pages) showed no engine and no preset anywhere (owner 2026-12-05):
  * the header's free slot x106..174 carries them: two rows where the page's name is in the strip (engine, sound), else one row under the title */
@@ -9837,25 +9969,17 @@ static int uxl_head_names_sound(void)                    /* the header names the
     return uxl.play || (!ui.home && !uxl.inter && !str_eq(cur_page()->title, "MIXER") && (uxl_c_page() || uxl_ring_page() || uxl_save_page() || cur_page()->graph == GR_EVOLVE));
 }
 static void uxl_head_sound(int two_rows)
-{
-    char pn[16], one[32];
-    const char *en = ENGINES[TSEL->eng_req % NENGINES]->name;
+{                                                       /* (60 cm rule 2026-12-18: one row in M, the sound's name; the */
+    char pn[16];                                        /* engine is on the EDIT and SOUND pages) */
+    (void)two_rows;
     sound_name(TSEL, pn);
-    for (uint32_t k = str_len(pn); text_w(&AF_S, pn) > 68 && k; k--) {   /* the header never ellipsises: whole words, then letters */
+    for (uint32_t k = str_len(pn); text_w(&AF_M, pn) > 68 && k; k--) {   /* the header never ellipsises: whole words, then letters */
         uint32_t c = k;
         while (c && pn[c - 1u] != ' ') c--;
         pn[c > 1u ? c - 1u : k - 1u] = 0;
         k = str_len(pn) + 1u;
     }
-    if (two_rows) {
-        cv_free_text(106, 0, &AF_S, en, T_MID, T_BG, 68);
-        cv_free_text(106, 12, &AF_S, pn, T_TEXT, T_BG, 68);
-        return;
-    }
-    str_cpy(one, eng_abbr(en), sizeof one);
-    str_cpy(one + str_len(one), " ", sizeof one - str_len(one));
-    str_cpy(one + str_len(one), pn, sizeof one - str_len(one));
-    cv_free_text(106, 12, &AF_S, one, T_MID, T_BG, 68);
+    cv_free_text(106, 4, &AF_M, pn, T_TEXT, T_BG, 68);
 }
 static void uxl_build_head_flush(uint8_t owner)
 {
@@ -9863,6 +9987,7 @@ static void uxl_build_head_flush(uint8_t owner)
 #if !UXL_SPACE_PLAY_B
     uxl_hazard_rows();
 #endif
+    uxl_head_msg_over();
     for (k = 0; k < 240u * 28u; k++)
         hash = (hash ^ cv_px[k]) * 16777619u;
     /* Redraw on content or screen ownership changes, not every 15-ms frame. */
@@ -9876,7 +10001,7 @@ static int uxl_menu_style(void) { return !uxl.play; }
 static int uxl_build_now(void) { return !uxl.play; }
 static void uxl_layer_header(void)
 {
-    static const char *const FAM[LAYER_N] = {"", "FX", "GLO", "SEL", "EDIT", "SEQ", "REC"}, *const TITLE[LAYER_N] = {"", "FX HOLD", "GLOBAL SET", "SCALE SET", "EDIT SET", "SEQ TOOLS", "REC SET"};
+    static const char *const FAM[LAYER_N] = {"", "FX", "GLO", "SEL", "EDIT", "SEQ", "REC"}, *const TITLE[LAYER_N] = {"", "FX HOLD", "GLO SET", "SEL SET", "EDIT SET", "SEQ TOOLS", "REC SET"};
     const char *fam = FAM[ui.layer % LAYER_N], *title = TITLE[ui.layer % LAYER_N];
 #if UXL_SPACE_PLAY_B
     cv_begin(240, 28, T_BG);
@@ -9884,8 +10009,11 @@ static void uxl_layer_header(void)
     uxl_set_head(1);
     if (ui.msg_t)                                       /* x108..236 free right of the track (uxl_set_head) */
         uxl_head_msg(179, 108, 236, ui.msg);
-    else
-        uxl_head_rows(179, 108, 236, fam, T_TEXT, title, T_MID);
+    else {
+        if (ui.layer % LAYER_N != LAYER_EDIT)          /* (EDIT SET: ALGO next to the engines read as "the engine knob") */
+            uxl_algo_cue();
+        uxl_head_rows(179, 144, 236, fam, T_TEXT, title, T_MID);
+    }
 #else
     uint16_t band = ux_mix(T_SURF, T_ACCENT, 20);
     int32_t cw;
@@ -9900,130 +10028,6 @@ static void uxl_layer_header(void)
     }
 #endif
     uxl_build_head_flush(2u);
-}
-static void uxl_layer_field(int32_t x, int32_t y, int32_t w, const char *t, int on, int dim)
-{
-    uint16_t fill = on ? T_THEME : T_RAISE, ink = on ? T_INK : dim ? T_DIM : T_MID;
-    cv_rrect(x, y, w, 15, 4, fill, T_BG);
-    cv_text_on(x + (w - text_w(&AF_S, t)) / 2, y + 1, &AF_S, t, ink, fill);
-}
-static void uxl_layer_paint(uint32_t l)
-{
-    static const int16_t START[4] = {277, 7, 187, 97};
-    uint32_t k;
-    int32_t cx = 120, cy = 76;
-    char val[24], big[16], small[16];
-    const char *unit;
-    cv_rect(0, 0, 240, 240, T_BG);
-    for (k = 0; k < 4u; k++) {                                         /* the four knobs: an arc each, the name and the value at its corner */
-        int32_t v = 0, ratio = 0, x = (k & 1u) == 0u ? 4 : 236, y = k < 2u ? 34 : 78;
-        const param_desc_t *d;
-        int16_t *vp = 0;
-        char tag[4];
-        const char *label;
-        int dim = 0;
-        if (l == LAYER_GLO) {
-            tag[0] = 'T';
-            tag[1] = (char)('1' + k);
-            tag[2] = 0;
-            label = tag;
-            d = &TP[P_LEVEL];
-            v = trk[k].p[P_LEVEL];
-            dim = trk[k].p[P_MUTE] || (perf_solo && !((perf_solo >> k) & 1u));
-        } else {
-            d = page_desc(&UXL_LY_SCL, k, &vp);
-            if (d && vp)
-                v = *vp;
-            label = d ? d->label : "";
-            if (k < 2u && sel_key_shared()) {           /* the HARMONY key, as PLAY's cards say it */
-                v = (int32_t)(k ? sel_key_scale() : sel_key_root());
-                label = k ? "H SCL" : "H ROOT";
-            }
-        }
-        if (!d)
-            continue;
-        param_format(d, v, val, &unit);
-        ratio = d->max > d->min ? (v - d->min) * 1000 / (d->max - d->min) : 0;
-        if (unit && unit[0]) {
-            str_cpy(val + str_len(val), " ", sizeof val - str_len(val));
-            str_cpy(val + str_len(val), unit, sizeof val - str_len(val));
-        }
-        uxl_ring(cx, cy, 38, 49, START[k], START[k] + 76, START[k], START[k] + ratio * 76 / 1000, T_LINE, dim ? T_DIM : T_THEME);
-        if (x < 120) {
-            cv_text(x, y, &AF_M, label, dim ? T_MID : T_TEXT);
-            cv_text(x, y + 20, &AF_S, val, T_MID);
-        } else {
-            uxl_text_r(x, y, &AF_M, label, dim ? T_MID : T_TEXT);
-            uxl_text_r(x, y + 20, &AF_S, val, T_MID);
-        }
-    }
-    if (l == LAYER_SCL) {                                              /* the scale in the middle, its root under it */
-        const param_desc_t *dr = page_desc(&UXL_LY_SCL, 0, 0);
-        int16_t *vr = 0;
-        uint32_t sc = sel_key_scale();
-        str_cpy(big, TP[P_SCALE].names[sc <= (uint32_t)TP[P_SCALE].max ? sc : 0u], sizeof big);
-        dr = page_desc(&UXL_LY_SCL, 0, &vr);
-        str_cpy(small, "ROOT ", sizeof small);
-        if (dr && vr) {
-            param_format(dr, (int32_t)sel_key_root(), val, &unit);
-            str_cpy(small + 5, val, sizeof small - 5u);
-        }
-    } else {                                                           /* the tempo, the transport's state */
-        fmt_int(big, song.g[G_BPM]);
-        str_cpy(small, song.playing ? "PLAYING" : "STOPPED", sizeof small);
-    }
-    uxl_text_c(cx, cy - 14, &AF_M, big, l == LAYER_GLO ? T_THEME : T_TEXT);
-    uxl_text_c(cx, cy + 6, &AF_S, small, T_MID);
-    if (l == LAYER_SCL) {                                              /* the sixteen scales, four a row */
-        uint32_t i, sc = sel_key_scale();
-        for (i = 0; i < 16u && i <= (uint32_t)TP[P_SCALE].max; i++)
-            uxl_layer_field(6 + (int32_t)(i % 4u) * 58, 126 + (int32_t)(i / 4u) * 19, 54, TP[P_SCALE].names[i], i == sc, 0);
-    } else {
-        static const char *const SOLO[4] = {"SOLO 1", "SOLO 2", "SOLO 3", "SOLO 4"}, *const MUTE[4] = {"MUTE 1", "MUTE 2", "MUTE 3", "MUTE 4"};
-        uint32_t i;
-        for (i = 0; i < 4u; i++) {
-            uxl_layer_field(6 + (int32_t)i * 58, 126, 54, SOLO[i], (perf_solo >> i) & 1u, 0);
-            uxl_layer_field(6 + (int32_t)i * 58, 164, 54, MUTE[i], trk[i].p[P_MUTE] != 0, 0);
-        }
-        uxl_layer_field(6, 145, 54, "ALL", 0, 0);
-        uxl_layer_field(64, 145, 54, "LEARN", ui.ml.on != 0, 0);
-        uxl_layer_field(122, 145, 54, "FILL", seq_fill != 0, 0);
-        uxl_layer_field(180, 145, 54, song.g[G_CLOCK] ? "SYNC" : "TAP", 0, 0);
-    }
-}
-static void uxl_layer_body(uint32_t l)
-{
-    static uint32_t last;
-    uint32_t h = 2166136261u, k, e;
-    if (l != LAYER_SCL && l != LAYER_GLO) {
-        uxl_layer_body_more(l);
-        return;
-    }
-    for (k = 0; k < 4u; k++) {
-        int16_t *vp = 0;
-        const param_desc_t *d = l == LAYER_SCL ? page_desc(&UXL_LY_SCL, k, &vp) : 0;
-        h = (h ^ (uint32_t)(l == LAYER_GLO ? trk[k].p[P_LEVEL] : (d && vp ? *vp : 0)) ^ ((uint32_t)trk[k].p[P_MUTE] << 12)) * 16777619u;
-    }
-    e = l == LAYER_SCL ? sel_key_scale() + sel_key_root() * 64u + (uint32_t)sel_key_shared() * 1024u : perf_solo * 31u + (uint32_t)song.g[G_BPM] * 7u + (uint32_t)song.playing * 5u + (uint32_t)ui.ml.on * 3u +
-        (uint32_t)seq_fill * 11u + (uint32_t)song.g[G_CLOCK] * 13u;
-    h = (h ^ e ^ (l << 24) ^ (uint32_t)song.sel << 8) * 16777619u;
-    if (!ui.force && h == last)
-        return;
-    last = h;
-    cv_begin(240, 120, T_BG);
-    cv_bg = T_BG;
-    cv_oy = -28;
-    uxl_y0 = 28;
-    uxl_layer_paint(l);
-    cv_oy = 0;
-    cv_blit(0, 28);
-    cv_begin(240, 54, T_BG);
-    cv_bg = T_BG;
-    cv_oy = -148;
-    uxl_y0 = 148;
-    uxl_layer_paint(l);
-    cv_oy = 0;
-    cv_blit(0, 148);
 }
 /* a BUILD page that is not rebuilt yet (STEP, DETAIL, AUTOMATION, MIXER, INSERT, SLICER, HARMONY, LINK ...): drawn flat, its boxes' fill gone */
 static int uxl_flat_page(void)
@@ -10061,9 +10065,18 @@ static void uxl_build_mark(void)
         const char *title = ui.home ? "TRACKS" : pg->title;
         cv_begin(240, 28, T_BG);
         cv_bg = T_BG;
-        uxl_set_head(1);
         const int pin = uxl_pin_bit() != 255u;          /* an editable set: the chip is the button (OCT+) */
-        const int sym = !uxl_head_sound_wanted() && !ui.home && !ui.msg_t && !uxl.inter && !str_eq(pg->title, "MIXER");   /* no preset text in this header: the engine's symbol takes the left of the title slot */
+        /* 60 cm rule 2026-12-18: a message in M wider than x106..174 (left of the chip) takes the track's place too */
+        const int wide = ui.msg_t && !uxl.inter && (member || pin) && text_w(&AF_M, ui.msg) > 68;
+        const int32_t mx0 = wide ? 82 : 106;
+        uxl_head_no_track = (uint8_t)wide;
+        uxl_set_head(1);
+        uxl_head_no_track = 0;
+        if (ui.home && !ui.msg_t && !uxl.inter)
+            uxl_algo_cue();
+        /* the setup of a verb (RANDOM, JOURNEY, SPRING, PAIR: no PLAY page of their own): the whole right side names it */
+        const int setup = !ui.home && !ui.msg_t && !uxl.inter && pg->fam == FAM_LFO && uxl_build_group(UXL_MOVE, ui.page) == UXL_VIEW_EMPTY;
+        const int sym = !setup && !uxl_head_sound_wanted() && !ui.home && !ui.msg_t && !uxl.inter && !str_eq(pg->title, "MIXER");   /* no preset text in this header: the engine's symbol takes the left of the title slot */
         const int32_t tx = sym ? 124 : 106, tw = sym ? 50 : 68;
         if (member) {
             if (!uxl.inter && !ui.msg_t && (uxl_strip_build_names_page() || uxl_save_tab_names_page())) {      /* rule 3: the strip names the page, the header only says IN PLAY */
@@ -10073,32 +10086,35 @@ static void uxl_build_mark(void)
                 /* one row (UI-18): the name left of the chip, x104..174 is free now that the set pills are gone */
                 char hb[20];
                 const int sw = uxl_head_sound_wanted();
-                if (ui.msg_t && !uxl.inter)             /* (sw and sym are off with a message: x106..174 free left of the chip) */
-                    uxl_head_msg(106, 106, 174, ui.msg);
-                else
-                    cv_free_text(tx, sw ? 1 : 5, &AF_S, uxl.inter ? "INTERACT" : uxl_head_short(title, hb, sizeof hb, (int)tw), T_TEXT, T_BG, tw);
-                if (sw) uxl_head_sound(0);
+                (void)sw;                               /* (60 cm rule 2026-12-18: one row in M; the strip does not name */
+                if (ui.msg_t && !uxl.inter)             /* the page here, so the row is the page's name, not the sound) */
+                    uxl_head_msg(mx0, mx0, 174, ui.msg);
+                else cv_free_text(tx, 4, &AF_M, uxl.inter ? "INTERACT" : uxl_head_short(title, hb, sizeof hb, (int)tw), T_TEXT, T_BG, tw);
                 if (pin) uxl_pc_in_play_btn(175, 5, 1); else uxl_pc_in_play(175, 5);
             }
         } else if (pin && !uxl.inter) {                 /* not in this set: the muted frame says so and that OCT+ adds it */
             const int sw = uxl_head_sound_wanted();
             if (!ui.msg_t && !(uxl_strip_build_names_page() || uxl_save_tab_names_page())) {
-                char hb[20];
-                cv_free_text(tx, sw ? 1 : 5, &AF_S, uxl_head_short(title, hb, sizeof hb, (int)tw), T_TEXT, T_BG, tw);
-                if (sw) uxl_head_sound(0);
+                char hb[20];                            /* (the page's name: the strip does not say it) */
+                cv_free_text(tx, 4, &AF_M, uxl_head_short(title, hb, sizeof hb, (int)tw), T_TEXT, T_BG, tw);
             } else if (ui.msg_t) {
-                uxl_head_msg(106, 106, 174, ui.msg);
+                uxl_head_msg(mx0, mx0, 174, ui.msg);
             } else if (sw) {
                 uxl_head_sound(1);
             }
             uxl_pc_in_play_btn(175, 5, 0);
+        } else if (setup) {
+            char sb[16];
+            str_cpy(sb, title, 9);
+            str_cpy(sb + str_len(sb), " SETUP", 7);
+            cv_free_text(106, 4, &AF_M, sb, T_TEXT, T_BG, 132);
         } else if (uxl.inter || ui.msg_t || !(uxl_strip_build_names_page() || uxl_save_tab_names_page())) {
             {
                 char hb[20];
                 if (ui.msg_t && !uxl.inter)             /* (no sound rows with a message: x106..236 free) */
                     uxl_head_msg(178, 106, 236, ui.msg);
                 else
-                    cv_free_text(178, 5, &AF_S, uxl.inter ? "INTERACT" : uxl_head_short(title, hb, sizeof hb, 62), T_TEXT, T_BG, 62);
+                    cv_free_text(178, 4, &AF_M, uxl.inter ? "INTERACT" : uxl_head_short(title, hb, sizeof hb, 62), T_TEXT, T_BG, 62);
             }
             if (uxl_head_sound_wanted()) uxl_head_sound(1);
         } else {
@@ -10293,13 +10309,24 @@ static void uxl_extra_draw(void)
     uxl.sig = sig;
     if (ui.menu || ui.confirm || name_on() || ui.uboot || ui.layer) return;
     cv_begin(240, 28, T_BG); cv_bg = T_BG;
+    /* 60 cm rule 2026-12-18: a page name wider than x178..236 in M takes the sound's place (it is never cut) */
+    const int wide_t = own && !ui.msg_t && text_w(&AF_M, cur_page()->title) > 58;
+    uxl_head_no_name = (uint8_t)wide_t;
     uxl_set_head(0);
+    uxl_head_no_name = 0;
     if (own) {
         if (ui.msg_t) {                                  /* a message takes the place of the sound's and the page's names, as in BUILD */
-            cv_rect(120, 0, 120, 28, T_BG);
-            cv_free_text(120, 5, &AF_S, ui.msg, T_TEXT, T_BG, 118);
-        } else
-            cv_free_text(178, 5, &AF_S, cur_page()->title, T_TEXT, T_BG, 58);
+            if (text_w(&AF_M, ui.msg) <= 118) {       /* (60 cm rule 2026-12-18: in M; too wide: the whole row) */
+                cv_rect(120, 0, 120, 28, T_BG);
+                cv_free_text(120, 4, &AF_M, ui.msg, T_TEXT, T_BG, 118);
+            } else {
+                cv_begin(240, 28, T_BG);
+                cv_free_text(120 - text_w(&AF_M, ui.msg) / 2, 4, &AF_M, ui.msg, T_TEXT, T_BG, 236);
+            }
+        } else if (wide_t)
+            uxl_text_r(236, 4, &AF_M, cur_page()->title, T_TEXT);
+        else
+            cv_free_text(178, 4, &AF_M, cur_page()->title, T_TEXT, T_BG, 58);
         cv_blit(0, 0);
         return;
     }

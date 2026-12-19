@@ -21,14 +21,14 @@ Image *edit-1*: `in BUILD, tap EDIT, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 3 |
 | Body | 2 |
 | Body | 4 |
-| Body | SAW |
+| Body | SAW · CUT: SELECT +4 K2 |
 | Body | WAVE · DTN · MIX · NOIS |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · EDIT 1 · EDIT2 |
+| Body | ALL · EDIT 1 · EDIT2 |
 | Footer |  |
 
 ### Knobs

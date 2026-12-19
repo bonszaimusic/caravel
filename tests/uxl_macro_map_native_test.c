@@ -329,11 +329,11 @@ static void frames(void)
     build_draw(map);
     assert(mid_pixels(128, 58 + 30 + 4, 200, 58 + 30 + 24) > 40u);                       /* the muted frame and its word are there (row 2) */
     dump_ppm("map");
-    /* the header is one row (rule 4): "MACRO MAP" does not fit the 62 px, it shows "MACRO" without a "..." cut */
+    /* the header is one row (rule 4): "MACRO MAP" does not fit the 62 px, it shows "MAC MAP" without a "..." cut */
     {
         unsigned row = 0;
         for (unsigned y = 5; y < 20u; y++) for (unsigned x = 178; x < 240u; x++) row += web_screen()[y * 240 + x] != __builtin_bswap16(T_BG);
-        assert(text_w(&AF_S, "MACRO MAP") > 62 && text_w(&AF_S, "MACRO") <= 62);
+        assert(text_w(&AF_S, "MACRO MAP") > 62 && text_w(&AF_S, "MAC MAP") <= 62);
         assert(row > 20u);
     }
     /* MACRO: macro 1 has routes but none moves (marker over K1), macro 2 a live one, macro 3 and 4 nothing */

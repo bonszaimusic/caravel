@@ -17,7 +17,7 @@ static const char H_FMOP[] = "[K1]OPERATOR[SAVE]HOLD: UNDO";
 static const struct { const char *title, *hint; } HELP_PAGE[] = {
 #if FELUCCA_HOME_PERF
     {"PAIR", "[K1]PARTNER[K2]ON[K3]MORPH"},
-    {"MACRO", "[K1-4]PLAY[OCT+]MAP"},
+    {"MACRO 1-4", "[K1-4]PLAY[OCT+]MAP"},
     {"MACRO MAP", "[K2]SLOT[K3]PARAM[K4]AMOUNT"},
     {"HOME EDIT", "[K1]ROW[K2]CELL[OCT+]DO"},
 #endif
@@ -150,8 +150,13 @@ static int help_row(const char *s, int32_t y)
     khint_t kh[3];
     char b[48];
     uint32_t n = help_parse(s, kh, b, sizeof b);
-    if (n)
+    if (n) {                                          /* (HELP ON's rows keep the small face of 2.2.0: their three
+                                                         * hints and words do not fit a row in M; the 60 cm rule of
+                                                         * 2026-12-18 made the other key hints M) */
+        kh_face = &AF_S;
         cv_key_row(8, 232, y, kh, n, 7u, T_BG);
+        kh_face = &AF_M;
+    }
     return n != 0u;
 }
 

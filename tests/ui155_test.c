@@ -111,10 +111,12 @@ static int help_fits(const char *s)
     uint32_t n = help_parse(s, kh, b, sizeof b), i;
     int32_t w = 6 * ((int32_t)n - 1);
     int ok = n >= 2u && n <= 3u;
+    kh_face = &AF_S;                                  /* (the HELP row's face, ui_help.c help_row) */
     for (i = 0; i < n; i++) {
         ok &= kh[i].key < KC_COUNT && kh[i].act[0] != 0;
         w += kh_w(kh[i].key, kh[i].act);
     }
+    kh_face = &AF_M;
     if (!ok || w > 224) printf("  help: \"%s\" %u hints, %d px of 224\n", s, n, w);
     return ok && w <= 224;
 }
@@ -290,7 +292,7 @@ static int project_erase_ui(void)
     project_save_as(2, "KEEP ME");
     song.g[G_SLOT] = 2;                                 /* B */
     go_page(GR_SLOTS); frame();
-    ok = act_cols() == 14u && str_eq(act_name(1), "INIT") && str_eq(act_name(2), "LOAD") && str_eq(act_name(3), "SAVE");
+    ok = act_cols() == 14u && str_eq(act_name(1), "NEW") && str_eq(act_name(2), "LOAD") && str_eq(act_name(3), "SAVE");
     turn(EN_K2, 1); turn(EN_K2, 1);
     ok &= ui.act == 2u && act_ready();
     press(B_OCTUP);

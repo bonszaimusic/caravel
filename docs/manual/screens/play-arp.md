@@ -21,12 +21,12 @@ Image *arp*: `in PLAY, tap ARP`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · icon · PLAY · 120 · ACID |
+| Header | PLAY · ACID · 120 · icon |
 | Body | ARP |
 | Body | OFF · 1/16 |
 | Body | MODE · RATE · OCT · GATE |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · ARP · MORE · ARP 2 |
+| Body | ALL · ARP · MORE · ARP 2 |
 | Footer |  |
 
 ### Knobs

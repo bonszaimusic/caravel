@@ -21,24 +21,25 @@ Image *texture*: `in BUILD, tap FX, turn SELECT +3`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | HOLD [FX] · BUILD · T1 · IN PLAY · QUICK |
-| Body | GRN · MOTN |
+| Header | HOLD [FX] QUICK |
+| Body | GRAIN · MOTN |
 | Body | 186ms · 3 |
 | Body | LIVE |
 | Body | K1 · K3 |
+| Body | STR · TONE |
 | Body | 2 · 4 |
 | Body | K2 · K4 |
-| Body | 1 ALL · TEXTURE · REVERB |
-| Footer |  |
+| Body | ALL · TEXTURE · REVERB |
+| Footer | HOLD [FX] QUICK |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
 | K1 |  | nothing |
-| K2 |  | nothing |
+| K2 | ? | STR → 72 % |
 | K3 | ? | MOTN → 36 % |
-| K4 |  | nothing |
+| K4 | ? | TONE → 65 |
 
 ### Keys
 

@@ -21,24 +21,26 @@ Image *open*: `in BUILD, hold EDIT`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | EDIT · BUILD · T1 · EDIT SET |
-| Body | ENG · No. |
-| Body | ANALOG · 5 /12 |
-| Body | 05 |
-| Body | FAV · ACID |
-| Body | OFF |
-| Body | ANALOG · PHYS · SEM · HADES |
-| Body | DRONE · ENSEMB · NOISE · INIT |
+| Header | BUILD · T1 · EDIT SET |
+| Body | icon · ENG · No. · icon · FAV |
+| Body | ANALOG · 5 · /12 · OFF |
+| Body | F3 · G3 · A3 · B3 |
+| Body | ANLG · PHYS · SEM · HADES |
+| Body | C4 · D4 · E4 · F4 |
+| Body | DRONE · ENSEM · NOISE · INIT |
+| Body | G4 |
 | Body | CLEAN |
-| Footer | `KEYS` ENGINE · `OCT-` UNDO · `EDIT` DONE |
+| Body | 05 · ACID |
+| Body | KEYS · ENGINE · OCT- · UNDO |
+| Footer | `EDIT` DONE |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | No. | 5 /12, ANALOG, 05, ACID → 1 /9, PHYS, 01, BELL TREE |
-| K2 | No. | 5 /12, 05, ACID → 6 /12, 06, SINE KEY |
-| K3 | FAV | OFF → ON |
+| K1 | No. | 5, /12, ANALOG, 05, ACID → PHYS, 1, /9, 01, BELL TREE |
+| K2 | No. | 5, 05, ACID → 6, 06, SINE KEY |
+| K3 | icon | OFF → icon, ON |
 | K4 |  | nothing |
 
 ### Keys
@@ -47,12 +49,12 @@ Each key pressed once from the screen above (the factory project, track 1):
 
 | Key | Message | Screen change |
 | --- | --- | --- |
-| G3 | ENGINE PHYS | another screen (26 texts) |
-| A3 | ENGINE SEM | another screen (26 texts) |
-| B3 | ENGINE HADES | another screen (26 texts) |
-| C4 | ENGINE DRONE | another screen (26 texts) |
-| D4 | ENGINE ENSEMB | another screen (26 texts) |
-| E4 | ENGINE NOISE | another screen (26 texts) |
+| G3 | ENGINE PHYS | another screen (38 texts) |
+| A3 | ENGINE SEM | another screen (38 texts) |
+| B3 | ENGINE HADES | another screen (38 texts) |
+| C4 | ENGINE DRONE | another screen (38 texts) |
+| D4 | ENGINE ENSEMB | another screen (38 texts) |
+| E4 | ENGINE NOISE | another screen (38 texts) |
 | F4 |  | another screen (11 texts) |
 | G4 |  | another screen (12 texts) |
 
@@ -66,5 +68,5 @@ No message and no change: F3, F#3, G#3, A#3, C#4, D#4, F#4, G#4, A4, A#4, B4, C5
 
 ### Messages seen
 
-`ENGINE PHYS`, `ENGINE SEM`, `ENGINE HADES`, `ENGINE DRONE`, `ENGINE ENSEMB`, `ENGINE NOISE`
+`ENGINE PHYS`, `HOLD [SAVE] UNDO`, `ENGINE SEM`, `ENGINE HADES`, `ENGINE DRONE`, `ENGINE ENSEMB`, `ENGINE NOISE`
 <!-- /manual:generated -->

@@ -13,15 +13,15 @@ Explained in [7 LFO: modulation, 7.5 PAIR: two tracks, one sound between them](.
 
 ### Screen
 
-Reached with: `in BUILD, tap LFO, turn SELECT -2, wait 2000` (from power-on).
+Reached with: `in BUILD, tap LFO, turn SELECT +10, wait 2000` (from power-on).
 
 ![page-pair, pair](../img/page-pair-pair.png)
 
-Image *pair*: `in BUILD, tap LFO, turn SELECT -2, wait 2000`
+Image *pair*: `in BUILD, tap LFO, turn SELECT +10, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | BUILD · T1 · PAIR · IN PLAY |
+| Header | BUILD · T1 · PAIR SETUP |
 | Body | WITH · PAIR · MORPH · MOTION |
 | Body | T3 · OFF · % |
 | Body | - · - |

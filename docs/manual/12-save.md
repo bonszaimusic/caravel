@@ -23,7 +23,7 @@ PHRASE and TOOLS, loading a project.
 
 ## 12.1 The save pages
 
-<!-- manual:task "save a project" "load a project" -->
+<!-- manual:task "save a project" "load a project" "new project" -->
 <!-- manual:page SAVE PROJECT -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
 **Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [SAVE], page 1 of 5; in BUILD: tap [SAVE] · applies to: all tracks
@@ -32,8 +32,8 @@ PHRASE and TOOLS, loading a project.
 Tap [SAVE] in BUILD or in PLAY: the save pages open on `PROJECT`. A **project** keeps all four tracks, their sounds and
 sequences. There are four project slots, A to D. Turn SELECT for the other save pages.
 
-<!-- manual:covers play-save 092a1343f41a -->
-<!-- manual:covers page-project aafef75fb807 -->
+<!-- manual:covers play-save 8fde644e44fe -->
+<!-- manual:covers page-project 2cfa14b90126 -->
 
 **For:** saving, loading and starting over with the whole project.
 
@@ -63,12 +63,16 @@ OCT- CANCEL | ... and OCT- cancels.
 | Knob | On the screen | What it does |
 | --- | --- | --- |
 | K1 | `SLOT` | The slot: `A` to `D`. |
-| K2 | `INIT` / `ERASE` | `INIT`: [OCT+] asks `INITIALIZE PROJECT?` (the saved slots are kept); [OCT+] again is YES, [OCT-] NO. Further right, `ERASE` empties the slot. |
+| K2 | `NEW` / `ERASE` | `NEW`: a fresh, empty project; [OCT+] asks `NEW EMPTY PROJECT?` (the saved slots are kept); [OCT+] again is YES, [OCT-] NO. Further right, `ERASE` empties the slot. |
 | K3 | `LOAD` | [OCT+] loads the slot (`LOADED: …`); an empty slot says `EMPTY SLOT`. |
 | K4 | `SAVE` | [OCT+] opens the name screen, [OCT+] again saves (`SAVED: …`). |
 
 To save: turn KNOB 4 to `SAVE`, tap [OCT+] for the name screen, tap [OCT+] again. Chapter [3 First steps](03-first-steps.md)
 walks through it.
+
+To rename a used slot: tap [EDIT] (the foot's `EDIT NAME`), in PLAY as in BUILD. The name screen opens (`NAME PROJECT A`);
+[OCT+] keeps the new name, [OCT-] cancels, and you are back on PROJECT. An empty slot says `EMPTY SLOT`. On USER [EDIT]
+renames the user sound the same way.
 
 <!-- manual:example
 in BUILD, tap SAVE -> "PROJECT" and "USER" and "PRESET" and "PHRASE" and "TOOLS"
@@ -78,9 +82,15 @@ in BUILD, tap SAVE, turn K4 +1, tap OCT+ -> "SAVE PROJECT A"
 in BUILD, tap SAVE, turn K4 +1, tap OCT+, tap OCT+ -> "SAVED: SOUND+HOME+PAIR" and "USED"
 in BUILD, tap SAVE, turn K4 +1, tap OCT+, tap OCT+, wait 3000, turn K3 +1, tap OCT+ -> "LOADED: SOUND + HOME +"
 in BUILD, tap SAVE, turn K3 +1, tap OCT+ -> "EMPTY SLOT"
-in BUILD, tap SAVE, turn K2 +1, tap OCT+ -> "INITIALIZE PROJECT?" and "SAVED SLOTS KEPT" and "YES"
+in BUILD, tap SAVE, turn K2 +1, tap OCT+ -> "NEW EMPTY PROJECT?" and "SAVED SLOTS KEPT" and "YES"
+in PLAY, tap SAVE, turn K2 +1, tap OCT+ -> "NEW EMPTY PROJECT?" and "YES"
+in BUILD, tap SAVE -> "NEW" and "LOAD" and "SAVE"
 in BUILD, tap SAVE, turn K2 +5 -> "ERASE"
 in BUILD, tap SAVE, turn K1 +5 -> "D"
+in PLAY, tap SAVE, tap EDIT -> "EMPTY SLOT"
+in PLAY, tap SAVE, turn K4 +1, tap OCT+, tap OCT+, wait 1500, tap EDIT -> "NAME PROJECT A" and "RENAME"
+in PLAY, tap SAVE, turn K4 +1, tap OCT+, tap OCT+, wait 1500, tap EDIT, tap OCT+, wait 1500 -> "PROJECT" and "USED"
+in BUILD, tap SAVE, turn K4 +1, tap OCT+, tap OCT+, wait 1500, tap EDIT -> "NAME PROJECT A" and "RENAME"
 -->
 
 ## 12.2 USER: your own sounds
@@ -91,7 +101,7 @@ in BUILD, tap SAVE, turn K1 +5 -> "D"
 **Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [SAVE], page 2 of 5; in BUILD: tap [SAVE], turn SELECT +1 · applies to: all tracks
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-user 81fb040af4dd -->
+<!-- manual:covers page-user 4f86fec35fd3 -->
 
 **For:** keeping the sound of the selected track in one of 32 slots, to load it on any track later.
 
@@ -121,27 +131,28 @@ in PLAY, tap SAVE, tap SAVE -> "USER" and "U01"
 **Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [SAVE], page 3 of 5; in BUILD: tap [SAVE], turn SELECT +2 · applies to: all tracks
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-presets a705004b87b6 -->
+<!-- manual:covers page-presets 610620d774dd -->
 
-**For:** finding a factory sound for the selected track; it plays at once, while you browse.
+**For:** finding a factory sound for the selected track; it plays at once, while you browse. After a load the header says `HOLD [SAVE] UNDO`: hold [SAVE] for the sound from before the browsing.
 
 | Knob | On the screen | What it does |
 | --- | --- | --- |
 | K1 | `No.` | The next or previous preset (`SINE KEY`), loaded onto the track straight away. |
-| K2 | the engine | Jumps to the first preset of another engine: `ANALOG`, `PHYS`, `SEM`, `HADES`, `DRONE`, `ENSEMB`. |
-| K3 | `OFF` / `ON` | Marks the preset as a favourite. |
-| K4 | `ALL` | Which presets the list shows: `ALL`, `FAV` (your favourites; `NO FAVORITES` when there are none), `BASS`, `LEAD`, `PAD`. |
+| K2 | `ENGINE` | Jumps to the first preset of another engine: `ANALOG`, `PHYS`, `SEM`, `HADES`, `DRONE`, `ENSEMB` (the list names it, for example `ANLG`). |
+| K3 | `FAV` | Marks the preset as a favourite: the `FAV` chip is filled while it is one. |
+| K4 | `LIST` | Which presets the list shows: all of them, or `LIST FAV` (your favourites; `NO FAVORITES` when there are none), `LIST BASS`, `LIST LEAD`, `LIST PAD` in a filled chip. |
 
 <!-- manual:example
-in BUILD, tap SAVE, turn SELECT +2, wait 2000 -> "ANALOG" and "ACID" and "ALL" and "No."
+in BUILD, tap SAVE, turn SELECT +2, wait 2000 -> "ANLG" and "ACID" and "No." and "ENGINE" and "FAV" and "LIST"
+in PLAY, tap SAVE, turn SELECT +2 -> "No." and "ENGINE" and "FAV" and "LIST"
 in BUILD, tap SAVE, turn SELECT +2, turn K1 +1 -> "SINE KEY"
 in BUILD, tap SAVE, turn SELECT +2, turn K1 +1, wait 2000, tap HOME -> "TRACKS" and "SINE KEY"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +1 -> "PHYS" and "BELL TREE"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +3 -> "HADES" and "DEEP SUB"
-in BUILD, tap SAVE, turn SELECT +2, turn K3 +1 -> "ON"
-in BUILD, tap SAVE, turn SELECT +2, turn K4 +1 -> "FAV" and "NO FAVORITES"
-in BUILD, tap SAVE, turn SELECT +2, turn K4 +2 -> "BASS" and "SQR BASS"
-in BUILD, tap SAVE, turn SELECT +2, turn K4 +4 -> "PAD" and "GRIT DRONE"
+in BUILD, tap SAVE, turn SELECT +2, turn K3 +1 -> "FAV"
+in BUILD, tap SAVE, turn SELECT +2, turn K4 +1 -> "LIST FAV" and "NO FAVORITES"
+in BUILD, tap SAVE, turn SELECT +2, turn K4 +2 -> "LIST BASS" and "SQR BASS"
+in BUILD, tap SAVE, turn SELECT +2, turn K4 +4 -> "LIST PAD" and "GRIT DRONE"
 -->
 
 ## 12.4 PHRASES: ready-made sequences
@@ -152,19 +163,23 @@ in BUILD, tap SAVE, turn SELECT +2, turn K4 +4 -> "PAD" and "GRIT DRONE"
 **Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [SAVE], page 4 of 5; in BUILD: tap [SAVE], turn SELECT +3 · applies to: all tracks
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-phrases bdc8835dda52 -->
+<!-- manual:covers page-phrases fe16bc8159e6 -->
 
 **For:** loading a ready-made sequence onto the selected track, as a start.
 
 | Knob | On the screen | What it does |
 | --- | --- | --- |
 | K1 | `PAT` | The phrase: `01 ACID` to `13` (`2/13`). [OCT+] loads it (`LOADED 02 OFFBEAT`). |
+| K2 | `LOAD` | The action [OCT+] does, as on USER and PROJECT: picked when the page opens (the chip filled, the foot `OCT+ LOAD`); K2 left drops it (`OCT- BACK`), right picks it again. Turning K2 loads nothing by itself. |
 
 <!-- manual:example
 in BUILD, tap SAVE, turn SELECT +3, wait 2000 -> "01" and "ACID" and "OFFBEAT" and "PAT" and "LOAD"
 in BUILD, tap SAVE, turn SELECT +3, turn K1 +5 -> "PAD" and "6/13"
 in BUILD, tap SAVE, turn SELECT +3, turn K1 +1, tap OCT+ -> "LOADED 02 OFFBEAT"
 in BUILD, tap SAVE, turn SELECT +3, tap OCT+, wait 3000, tap SEQ -> "A2" and "ACC"
+in BUILD, tap SAVE, turn SELECT +3, turn K2 +1, tap OCT+ -> "LOADED 01 ACID"
+in BUILD, tap SAVE, turn SELECT +3, turn K2 -1 -> "OCT-" and "BACK"
+in PLAY, tap SAVE, turn SELECT +3, turn K1 +1, tap OCT+ -> "LOADED 02 OFFBEAT"
 -->
 
 ## 12.5 TOOLS: clear and start over
@@ -175,7 +190,7 @@ in BUILD, tap SAVE, turn SELECT +3, tap OCT+, wait 3000, tap SEQ -> "A2" and "AC
 **Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [SAVE], page 5 of 5; in BUILD: tap [SAVE], turn SELECT +4 · applies to: all tracks
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-tools a0be7e8d435e -->
+<!-- manual:covers page-tools a334ceb82b64 -->
 
 **For:** emptying the track's sequence, resetting its sound, or clearing the song. Turn a knob, then [OCT+] does it.
 

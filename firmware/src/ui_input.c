@@ -3,6 +3,8 @@
 /* Felucca UI input: LEDs, knobs and buttons, SEQ step entry, panel setup. */
 #include "ui_name.c"                                    /* NAME: naming user presets and projects */
 uint8_t link_setup_row;                              /* LINK page: 0 LINK, 1 HARMONY SETUP */
+uint8_t link_chords_row;                             /* LINK page in BUILD: 1 CHORDS, PLAY's first SEL page (K1 ROOT K2 CHORD K3 LEFT
+                                                      * K4 LATCH; guess test 2026-12-18), before HARM */
 uint8_t chord_ext_row;                               /* CHORD page: 0 CHORD KEYS, 1 CHORD EXT (a virtual row: no page of its own) */
 #define CHORD_EXT_UI 1                               /* (tests: the row exists) */
 /* ----------------------------------------------------------- LEDs --- */
@@ -209,7 +211,6 @@ static uint32_t oct_leds(void)
 #endif
     if (ui.menu && !ui.confirm)
         return ui.menu >= 2u ? 1u :                    /* (INFO, ABOUT: OCT- back, lit) */
-               menu_voice_row() ? (menu_get(MI_VMODE) ? OCT_BREATH_DN : OCT_BREATH) :
                ui.menu_sel == MI_LCLEAR ? (ml_count() ? OCT_BREATH : 0u) :   /* LEARN CLEAR: while CCs are learned */
                ui.menu_sel >= MI_VALUES ? OCT_BREATH :  /* CALIBRATION / INFO / ABOUT: OCT+ opens */
                (menu_step(ui.menu_sel, -1) != menu_get(ui.menu_sel) ? OCT_BREATH_DN : 0u) |   /* a value: each */
@@ -1041,8 +1042,15 @@ static void step_edit(uint32_t slot, int32_t steps)
             step_undo_take(TSEL, 0x2000u);                /* (a knob turned on: one undo, SAVE held) */
             n = note_set_len(TSEL, ui.cursor, (uint32_t)clamp((int32_t)was + steps, 1, NSTEP));
             motion_undo_done(TSEL);
-            if (steps > 0 && n == was)
-                ui_message(ui.cursor + n < (uint32_t)clamp(TSEL->p[P_SLEN], 1, NSTEP) ? "NOTE AHEAD" : "END OF PATTERN");
+            if (steps > 0 && n == was) {
+                if (ui.cursor + n < (uint32_t)clamp(TSEL->p[P_SLEN], 1, NSTEP)) {   /* the step that stops it, by its number:
+                                                          * every ARP note recorded is a note of its own (seq.c rec_note) */
+                    char b[8] = "STEP ";
+                    fmt_int(b + 5, (int32_t)(ui.cursor + n + 1u));
+                    ui_say(b, " HAS A NOTE");
+                } else
+                    ui_message("END OF PATTERN");
+            }
             break;
         }
         st->time = (uint8_t)clamp((int32_t)st->time + (steps > 0 ? 1 : -1), ST_NOTE, ST_REST);
@@ -1225,6 +1233,12 @@ static void edit_param(uint32_t slot, int32_t steps)
             return;
         }
     }
+#if UXL_BUILD_PAGE_SETS
+    if (pg->graph == GR_LINK && link_chords_row && !link_setup_row) {   /* BUILD's CHORDS: PLAY's knobs */
+        uxl_chords_turn(slot, steps);
+        return;
+    }
+#endif
     if (pg->graph == GR_LINK) { /* HARM: one effective role per track */
         uint32_t role = harm_role(TSEL), bit = link_setup_row ? harm_retrig_bits(TSEL) : role == HROLE_FOLLOW;
         if (slot == 3u && bit) {     /* RETRIG off / on; the other bit is kept for the track's other modes */
@@ -1357,9 +1371,8 @@ static void edit_param(uint32_t slot, int32_t steps)
         return;
     }
     if ((act_cols() >> slot) & 1u) {                      /* an action's knob picks it (right) or drops it (left); */
-        if (pg->graph != GR_PATS)                         /* OCT+ does it (act_do) */
-            ui.act = steps > 0 ? (uint8_t)(slot + 1u) : ui.act == slot + 1u ? 0u : ui.act;
-        return;
+        ui.act = steps > 0 ? (uint8_t)(slot + 1u) : ui.act == slot + 1u ? 0u : ui.act;   /* OCT+ does it (act_do); PHRASES' */
+        return;                                           /* LOAD too (guess test 2026-12-18: K2 LOAD did nothing) */
     }
     if (pg->graph == GR_USER) {                           /* KNOB 1 the slot */
         if (slot == 0u)
@@ -1709,12 +1722,15 @@ static void presets_turn(int32_t s)
     }
     if (ui.home || g == GR_BROWSE) {
         preset_step(s);
+        if (ui.home)
+            strip_show();
     } else if (g == GR_ROLL || g == GR_USER || g == GR_SLOTS || g == GR_PATS || g == GR_SONG || g == GR_EVENTS) {
         edit_param(0, s);                                 /* KNOB 1's (STEP: STOP TO EDIT while a song plays) */
         ui.hot_col = 0;
         ui.hot_t = 40;
     } else if (g != GR_TOOLS && g != GR_SLICES) {
         preset_step(s);
+        strip_show();
     }
 }
 
@@ -2144,6 +2160,14 @@ static void ui_input(void)
             notes = 0;
         fm1_irq_on();
     }
+    {   /* a move recorded into the armed track's automation (motion.c motion_capture: a knob, a MIDI CC, an FX key while REC
+         * is armed and the music plays) is said, in PLAY too, where REC is the capture and the arming is BUILD's */
+        static uint8_t mc_seen;
+        if (motion.count > mc_seen && rec_on(TSEL))
+            ui_message("AUTOMATION RECORDED");
+        mc_seen = motion.count;
+    }
+    strip_poll(pressed);                                       /* the PRESETS strip ends (ui.c) */
 #if CARAVEL_ACTION_BANKS
     action_refresh();
 #if FELUCCA_RANDOM_MORPH
@@ -2427,6 +2451,7 @@ static void ui_input(void)
                                 dest == FAM_EDIT ? UXL_SOUND :
                                 dest == FAM_GLO ? UXL_MIX : UXL_ARP;
                 uxl.area = (uint8_t)area; /* no re-tap/group cycling */
+                uxl.start = 0;
                 uxl.lvl = 0;
                 uxl.hot_t = 0;
                 uxl.pv = 0;
@@ -2518,7 +2543,7 @@ static void ui_input(void)
                 (void)project_erase(ui.confirm_trk & 3u);
             } else if (kind == CF_LOAD_PAT) {
                 pat_load_ui(&trk[ui.confirm_trk % NTRK], pat_pick());
-                str_cpy(ui.msg2, "[SAVE] HOLD TO UNDO", sizeof ui.msg2);
+                str_cpy(ui.msg2, UNDO_CUE, sizeof ui.msg2);
             } else if (kind == CF_CLEAR_MOTION) {
                 track_t *t = &trk[ui.confirm_trk % NTRK];
                 if (!0) {
@@ -2657,7 +2682,7 @@ static void ui_input(void)
     if (act_cols() && (oct & 2u)) {                     /* action pages: OCT+ does the picked action, */
         act_do();
     } else if (act_cols() && (oct & 1u)) {              /* OCT- drops it, or (none picked) goes HOME */
-        if (cur_page()->graph != GR_PATS && ui.act)
+        if (ui.act)
             ui.act = 0;
         else
             go_home();

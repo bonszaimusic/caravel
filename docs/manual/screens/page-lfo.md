@@ -21,19 +21,19 @@ Image *lfo*: `in BUILD, tap LFO, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
-| Body | 1 · SIN · 3 · 4 |
-| Body | RATE · WAVE · PHS · FADE |
+| Header | BUILD · T1 · ACID · IN PLAY |
+| Body | 1 · 2 · 3 · 4 |
+| Body | PIT · FLT · SHP · AMP |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · DEST · LFO · SYNC |
+| Body | ALL · LFO DEST · LFO |
 | Footer |  |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | ? | RATE → 1.24Hz |
-| K2 | ? | SIN → TRI |
-| K3 | ? | PHS → 1 |
-| K4 | ? | FADE → FADE IN: NEW PHRASE, 1.1ms |
+| K1 | ? | PIT → +1% |
+| K2 | ? | FLT → +1% |
+| K3 | ? | SHP → +1% |
+| K4 | ? | AMP → 1% |
 <!-- /manual:generated -->

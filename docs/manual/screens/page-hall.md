@@ -21,14 +21,14 @@ Image *hall*: `in BUILD, tap FX, turn SELECT +4`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | HOLD [FX] · BUILD · T1 · IN PLAY · QUICK |
+| Header | HOLD [FX] QUICK |
 | Body | 1 |
 | Body | 3 |
 | Body | 2 |
 | Body | SIZE · DAMP · RTRN |
 | Body | K1 · K2 · K3 |
-| Body | 1 ALL · REVERB · CHORUS |
-| Footer |  |
+| Body | ALL · REVERB · CHORUS |
+| Footer | HOLD [FX] QUICK |
 
 ### Knobs
 

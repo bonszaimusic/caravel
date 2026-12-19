@@ -58,7 +58,7 @@ static void pt_hold(int v)
 }
 static void pt_header(int v)
 {
-    static const char *const SET[4]={"1 ALL","2 LEAN","3 MY 1","4 MY 2*"};
+    static const char *const SET[4]={"ALL","LEAN","MY 1","MY 2*"};
     uxl_pc_mode_tag(v&1);
     uxl_pc_chip(104,5,44,"2 BARS",T_ACCENT,T_ACCENT,0);        /* the capture chip where the set pills were (UI rule 7) */
     uxl_pc_set_chip(3,200,40,SET[v>>1]);                         /* the set chip of the page strip */

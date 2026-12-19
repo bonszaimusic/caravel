@@ -13,20 +13,20 @@ Explained in [5 SEL: harmony and scales, KEY and CHORD](../05-sel.md#key-and-cho
 
 ### Screen
 
-Reached with: `in BUILD, tap SEL, turn K1 +1, turn SELECT +1, wait 2000` (from power-on).
+Reached with: `in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +1, wait 2000` (from power-on).
 
 ![page-key, key](../img/page-key-key.png)
 
-Image *key*: `in BUILD, tap SEL, turn K1 +1, turn SELECT +1, wait 2000`
+Image *key*: `in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +1, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 2 |
 | Body | OWN · CHR · OFF |
-| Body | KEY FROM · ROOT · SCL · QNT |
+| Body | FROM · ROOT · SCL · QNT |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · HARM · KEY · SHAPE |
+| Body | ALL · HARM · KEY · SHAPE |
 | Footer |  |
 
 ### Knobs

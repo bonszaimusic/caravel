@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-19
+
+Finding your way: an easier screen, PLAY and BUILD alike in more places, and a strip that shows the list while PRESETS turns. The sound and the project format are unchanged; projects of 2.2.0 and 2.3.0 open on both.
+
+- **New: PRESETS shows the list while you turn.** In PLAY and BUILD the lower half of the screen shows the engines as symbols, the sound before (`PREV`), the sound loaded (engine, kind, place, name, a star for a favourite) and the next one (`NEXT`). It follows every detent and goes 2.5 s after the last, or at once with a button or another knob; keys keep playing. With a LIST (FAV, a category) it shows that list. Manual 2.3.
+- **Readable from playing distance.** Labels, key hints, messages, headers and the quick layers use the larger face at full contrast. DRONE's SPREAD and DETUNE read WIDTH and DTUNE. The action keys name the key with its octave and say HOLD.
+- **Menu: every row on its own knob.** All seven tabs are named; a tab shows pages of at most four rows on K1 to K4. SELECT turns the pages, ALGO the tabs; a knob turned right opens or runs an action row. Changing a T1 to T4 CHANNEL row sets MIDI IN to TRACK. Manual 21.
+- **PLAY and BUILD alike.** The quick layers of GLO, FX, SEQ, REC, SEL and EDIT show the same key cells in both modes. GLO opens CLOCK first; tapping GLO again turns to its next page in BUILD too. In BUILD, SEL opens CHORDS first and LFO opens LFO DEST. BUILD's header shows the ALGO keycap beside the track.
+- **LFO: the setup pages of RANDOM, JOURNEY, SPRING and PAIR are in BUILD only.** PLAY's LFO area has 12 pages instead of 16. In BUILD they follow MOD, SPRING SETUP right behind SPRINGS. HOME held for one second goes from RANDOM, JOURNEY, ELASTIC and PAIR in PLAY to their setup and back. Manual 7.
+- **Undo says so:** HOLD [SAVE] UNDO after every change that holding SAVE takes back.
+- **STEP names the step that stops a note's LEN** (STEP n HAS A NOTE instead of NOTE AHEAD); reported by a viewer. Manual 11.
+- **AUTOMATION RECORDED** when an armed track records a knob move, in PLAY too; reported by a viewer. Recording is unchanged.
+- **New words:** STS/RV instead of MIX on FX SENDS K4 (DLY/RV with the delay), MACRO 1-4 for the macro page, NEW instead of INIT on PROJECT, NEXT BAR instead of RESET in GLO SET, DEL STP instead of CLR STP, IN REC for the click while recording.
+- **PLAY:** the first tap on FX opens SENDS, as in BUILD; EDIT on the SAVE pages names the slot, as in BUILD.
+
+Project format: unchanged. In an own page set (MY 1, MY 2) that had TEMPO switched off, LEVEL is off after the update: CLOCK is now the first page of GLO and always shown.
+
 ## [2.2.0] - 2026-12-12
 
 Three new things to play (NOISE, ELASTIC SYNC, LOOP VARY), two fixes for playing with LFO held and ELASTIC, and the web tools for seven engines. **Read the project format note at the end before you save with 2.2.0.**

@@ -11,7 +11,7 @@ Every screen of the firmware, from its own tables. Where a screen has facts, the
 | --- | --- | --- |
 | [FX HOLD](fx-hold.md) | [4 FX: SPACE and effects](../04-fx.md) | yes |
 | [GLO SET](glo-set.md) | [9 GLO: mix and tempo](../09-glo.md) | yes |
-| [SCL SET](scl-set.md) | [5 SEL: harmony and scales](../05-sel.md) | yes |
+| [SEL SET](sel-set.md) | [5 SEL: harmony and scales](../05-sel.md) | yes |
 | [EDIT SET](edit-set.md) | [8 EDIT: sounds and engines](../08-edit.md) | yes |
 | [SEQ TOOLS](seq-tools.md) | [11 SEQ and REC: loops and sequences](../11-seq.md) | yes |
 | [REC SET](rec-set.md) | [11 SEQ and REC: loops and sequences](../11-seq.md) | yes |
@@ -42,7 +42,7 @@ Every screen of the firmware, from its own tables. Where a screen has facts, the
 | --- | --- | --- |
 | [ENV](page-env.md) | [6 ENV: envelopes and macros](../06-env.md) | yes |
 | [ENV DEST](page-env-dest.md) | [6 ENV: envelopes and macros](../06-env.md) | yes |
-| [MACRO](page-macro.md) | [6 ENV: envelopes and macros](../06-env.md) | yes |
+| [MACRO 1-4](page-macro-1-4.md) | [6 ENV: envelopes and macros](../06-env.md) | yes |
 | [MACRO MAP](page-macro-map.md) | [6 ENV: envelopes and macros](../06-env.md) | yes |
 | [LFO](page-lfo.md) | [7 LFO: modulation](../07-lfo.md) | yes |
 | [LFO SYNC](page-lfo-sync.md) | [7 LFO: modulation](../07-lfo.md) | yes |

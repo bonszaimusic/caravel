@@ -221,7 +221,7 @@ static void uxl_lp_empty_body(const uxl_lp_t *l)
     uint32_t k;
     int32_t lo, hi;
     if (!song.playing) {
-        uxl_text_c(120, UXL_LP_Y + 6, &AF_M, "PRESS PLAY", T_TEXT);
+        uxl_text_c(120, UXL_LP_Y + 6, &AF_M, "PLAY, THEN REC", T_TEXT);   /* (round 3: the take needs both) */
         uxl_text_c(120, UXL_LP_Y + 27, &AF_S, "STEP SEQ: HOLD HOME", T_TEXT);
         return;
     }
@@ -280,7 +280,7 @@ static void uxl_lp_knob(uint32_t k, const char *label, const char *val, int off)
     const aafont_t *f = text_w(&AF_M, val) > 58 ? &AF_S : &AF_M;
     const uint16_t c = off ? T_MID : T_ACCENT;
     uxl_text_c(cx, 150, f, val, off ? T_MID : T_TEXT);
-    uxl_text_c(cx, 168, &AF_S, label, c);
+    uxl_text_c(cx, 164, text_w(&AF_M, label) <= 58 ? &AF_M : &AF_S, label, c);   /* (round 5: EUCLID VARY LENGTH ... in M) */
     cv_frame(cx - 13, 182, 26, 14, c);
     uxl_text_c(cx, 183, &AF_S, key, c);
 }
@@ -340,7 +340,7 @@ static void uxl_lp_low(const uxl_lp_t *l, int fresh)
     cv_text_on(UXL_STRIP_CHIP_W + 37 - text_w(&AF_M, "LOOP") / 2, 200 + CAP_IN(M, 18), &AF_M, "LOOP", T_INK, T_TEXT);
     cv_text(234 - text_w(&AF_S, hint), 202, &AF_S, hint, T_MID);
     if (ui.msg_t)
-        cv_free_text(4, 222, &AF_S, ui.msg, T_TEXT, T_BG, 232);
+        cv_free_text(4, 220, &AF_M, ui.msg, T_TEXT, T_BG, 232);   /* (60 cm rule: M) */
     cv_oy = 0;
     cv_blit(0, UXL_LP_LOW);
 }

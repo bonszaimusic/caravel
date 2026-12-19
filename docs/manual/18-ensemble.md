@@ -100,10 +100,10 @@ VINTAGE STRINGS, `GLASS CHOIR`, DUSK ORCHESTRA, `ABYSS PAD`, `PROFILE A`, STRING
 Long names are cut on the screen (`VINTAGE STRI…`).
 
 <!-- manual:example
-in BUILD, hold EDIT, D4 -> "1 /14" and "ENGINE ENSEMB"
-in BUILD, hold EDIT, D4, turn K2 +6 -> "7 /14" and "BREATH CHOIR"
-in BUILD, hold EDIT, D4, turn K2 +13 -> "14 /14" and "RUNNING PAD"
-in BUILD, hold EDIT, D4, turn K2 +11 -> "12 /14" and "SOLO DRIFT"
+in BUILD, hold EDIT, D4 -> "1" and "/14" and "ENGINE ENSEMB"
+in BUILD, hold EDIT, D4, turn K2 +6 -> "7" and "/14" and "BREATH CHOIR"
+in BUILD, hold EDIT, D4, turn K2 +13 -> "14" and "/14" and "RUNNING PAD"
+in BUILD, hold EDIT, D4, turn K2 +11 -> "12" and "/14" and "SOLO DRIFT"
 -->
 
 <!-- manual:screens -->

@@ -22,7 +22,7 @@ Image *detail*: `in BUILD, tap SEQ, turn K2 +1, turn SELECT +1, wait 2000`
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
 | Header | BUILD · T1 · DETAIL |
-| Body | CHANCE · RATCH · NUDGE · icon · VEL |
+| Body | PROB · RATCH · NUDGE · icon · VEL |
 | Body | 2 |
 | Body | 3 |
 | Body | 4 |
@@ -32,12 +32,12 @@ Image *detail*: `in BUILD, tap SEQ, turn K2 +1, turn SELECT +1, wait 2000`
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | ? | CHANCE → icon, COND, 1:2, 1 |
+| K1 | BUILD | PROB → COND, 1:2, 1 |
 | K2 |  |  → x2 |
 | K3 |  |  → +1, /16 |
 | K4 |  |  → 97 |
 
 ### Messages seen
 
-`QUANTIZE IS ON`
+`HOLD [SAVE] UNDO`, `QUANTIZE IS ON`
 <!-- /manual:generated -->

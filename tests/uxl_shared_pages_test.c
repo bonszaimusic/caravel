@@ -85,7 +85,7 @@ static struct {uint8_t btn[2];} panel={{0,1}};
 static struct {volatile uint8_t live_pending,live_notice;uint8_t live_full;} launch;
 #define LAUNCH_STATE launch
 static struct {uint8_t page,home,fam_last[UXL_N],force,msg_t,layer;} ui;
-static struct {uint8_t play,area,grp[UXL_N],pl_area,pl_grp,hot_t,lvl,inter,ev_init,ev_a,ev_g,pv,cap_view,cap_auto,mom;
+static struct {uint8_t play,area,grp[UXL_N],pl_area,pl_grp,hot_t,lvl,inter,ev_init,ev_a,ev_g,pv,cap_view,cap_auto,mom,start;
  uint16_t shared_id[UXL_N],pl_shared_id;uint32_t hint_until;hp_ref_t mom_r[4];int16_t mom_v[4];
 #if CARAVEL_UX_SHARED_PAGES
  uint8_t return_hidden,return_page,return_home;

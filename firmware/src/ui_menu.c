@@ -152,6 +152,7 @@ static int mn_flat(void) { return uxl_menu_style(); }
 #else
 static int mn_flat(void) { return 0; }
 static void uxl_hazard_rows(void) {} /* no flat-menu overlays without UX layers */
+static void uxl_hazard_at(uint32_t row) { (void)row; }
 #endif
 static uint16_t mn_surf(void) { return mn_flat() ? T_BG : T_SURF; }
 static void menu_dots(uint16_t under);
@@ -203,54 +204,70 @@ static void menu_head(void)
 /* The page (1.0.5): the tabs across the top, the rows of the one shown below, the key hints at the bottom.
  *   header   0..24  the cog and MENU, the REC mark, HOME CLOSE, the tabs as dots at the right (the one shown a THEME
  *                   pill)
- *   tabs    29..53  a 24 px cushion per tab: its icon alone (SURF, MID); the one shown wider, with its name (ACCENT,
- *                   INK; S, LARGE M), MT_GAP between any two. With ANIM ON the cushions grow and shrink into place
- *                   (mt_follow), the gaps kept
- *   rows    59..    one SURF panel (FLAT; LINE: none, a rule under the tabs), a row a label and its value, 1 px rules
- *                   between them; the selected row THEME with INK, as the browser's. A value THEME (M) at the right,
- *                   ON / OFF as a switch, COLOR its palette's five colours, CALIBRATION and ABOUT a chevron (OCT+
- *                   opens them); the labels in M too (a list's rows). LARGE: 28 px rows (a tab of up to 5)
- *   keys   224      ALGO TAB, PRESETS ROW, OCT-/+ VALUE (any of KNOB 1..4 too; CALIBRATION, ABOUT: OCT+ OPEN). HOME
- *                   CLOSE is in the header: the four would not fit in S (cv_key_row drops words, from the last)
+ *   tabs    26..52  every tab's name in two rows of cushions, in order (DISPLAY CONTROL AUDIO MIDI / SYSTEM VOICES
+ *                   HOME; LARGE M: three, then four), each row spread over the width (SURF, TEXT); the one shown ACCENT,
+ *                   INK (guess test 2026-12-18: the icons alone did not say which tab holds MIDI, AUDIO, SYSTEM).
+ *                   With ANIM ON the ACCENT cushion slides along its row (mt_follow); between rows it moves at once.
+ *                   FLAT: the hazard rule under them at 54..57, LINE: a rule at 56
+ *   rows    64..    one page of the tab shown: at most four rows (MPG), row k on KNOB k+1, its "K1".."K4" pill (M, the
+ *                   keycap's colours, as MENU > LARGE's cards) at the row's left (guess test 2026-12-18: first-time
+ *                   users pick the tab and turn a knob; nobody chose the row with PRESETS). One SURF panel (FLAT; LINE:
+ *                   none, a rule under the tabs), a row its pill, its label and its value, 28 px, 1 px rules between
+ *                   them; the selected row (the knob last turned) THEME with INK. A value THEME (M) at the right, ON /
+ *                   OFF as a switch, COLOR its palette's five colours, CALIBRATION INFO ABOUT a chevron (OCT+ opens
+ *                   them). A tab of more than four rows: PAGE 1/2 (M) under the panel
+ *   keys   224      SELECT PAGE (the pages in a row, on through the tabs; ALGO the tabs), K1-4 SET (OCT-/+ too, on the
+ *                   selected row; PRESETS walks the rows), on CALIBRATION INFO ABOUT OCT+ OPEN, LEARN CLEAR OCT+ CLEAR.
+ *                   HOME CLOSE is in the header
  * Drawn in two bands (the canvas holds 124 rows) split in a gap between two rows; while the tabs slide only their
  * strip (24..58) is drawn again */
-static const uint16_t MTAB_ICON[MTAB_COUNT] = {ICON_X_EYE, ICON_X_KNOB, ICON_X_SPEAKER, ICON_MIDI, ICON_X_COG, ICON_X_SPEAKER
-#if FELUCCA_HOME_PERF
- ,ICON_X_KNOB
-#endif
-};
-#define MT_Y 29                                        /* the tab bar */
-#define MT_H 24
-#define MT_IW 20                                       /* six tabs: 16 px icon with 2 px padding on each side */
-#define MT_NX 24                                       /* the name's pen in the one shown; 10 px after it */
+#define MT_Y 25                                        /* the tab rows: the first's top, each MT_H, MT_GAP apart */
+#define MT_H 16                                        /* (M: its capitals 11 rows, 60 cm rule 2026-12-18) */
 #define MT_X0 6
 #define MT_X1 234
-#define MT_GAP 4                                       /* constant gap while the six tabs slide */
+#define MT_GAP 2                                       /* between the two rows; MT_GAP + 2 between two cushions */
 #define MT_ONE 64                                      /* mt.pos per tab */
-#define MP_Y 59                                        /* the rows' panel */
+#define MP_Y 64                                        /* the rows' panel (under the two M tab rows) */
 #define MP_PAD 3
 #define MR_X 8                                         /* a row */
 #define MR_W 224
-#define MR_LX 16                                       /* its label */
+#define MR_LX 16                                       /* its label (INFO's rows) */
+#define MR_KX 14                                       /* a menu row's knob pill, MR_KH tall */
+#define MR_KH 18
+#define MR_KLX 46                                      /* .. and its label after the pill */
+#define MPG 4u                                         /* the rows of one page: KNOB 1..4 */
+#define MPAGE_Y 193                                    /* PAGE 1/2: its line under the panel (M) */
 #define MR_VR 224                                      /* its value's right edge */
 #define MK_Y 224                                       /* the key hints */
 static int menu_large(void) { return (ui_prefs & PREF_LARGE) != 0u; }
 static uint32_t menu_tab(void) { return MI_TAB[ui.menu_sel % MI_COUNT]; }
-/* the VOICES tab's own keys (OCT+ / OCT- MODE, a knob its track's voices) belong to its voice rows; FX HOLD, the tab's last row, is
- * an ordinary two-valued row */
-static int menu_voice_row(void) { return menu_tab() == MTAB_VOICES && ui.menu_sel != MI_FXHOLD; }
-/* the shown tab's rows: 24 px (LARGE 28, a tab of up to 5 rows), 2 px apart (a tab of 6: 1 px, its panel then ends
- * 6 px above the key hints as the others do; the rule between two rows is that gap row; 1.2, a tab of 7: 21 px rows
- * 1 px apart, its panel then ends 4 px lower, LARGE too; 1.3, a tab of 8: 18 px rows 1 px apart, the same end) */
-static int32_t mr_h(void)
+/* a row's place in its tab: page * MPG + its knob. In MI order, but VOICES: T1..T4 VOICES on KNOB 1..4 first (each
+ * track on its own knob, as before), MODE and FX HOLD on its second page */
+static uint32_t mrow_slot(uint32_t row)
 {
-    uint32_t n = mtab_rows(menu_tab());
-#if CARAVEL_PROFILE_MENU
-    if(n>8u)return 16;
-#endif
-    return n > 7u ? 18 : n > 6u ? 21 : menu_large() && n <= 5u ? 28 : 24;
+    uint32_t t = MI_TAB[row];
+    if (t == MTAB_VOICES)
+        return row == MI_VMODE ? MPG : row == MI_FXHOLD ? MPG + 1u : row - MI_V1;
+    return row - mtab_first(t);
 }
-static int32_t mr_gap(void) { return mtab_rows(menu_tab()) <= 5u ? 2 : 1; }
+static uint32_t mpage_row(uint32_t t, uint32_t slot)   /* tab t's row at `slot`, MI_COUNT for none */
+{
+    uint32_t r, f = mtab_first(t), n = mtab_rows(t);
+    for (r = f; r < f + n; r++)
+        if (mrow_slot(r) == slot)
+            return r;
+    return MI_COUNT;
+}
+static uint32_t mtab_pages(uint32_t t) { return (mtab_rows(t) + MPG - 1u) / MPG; }
+static uint32_t menu_page(void) { return mrow_slot(ui.menu_sel % MI_COUNT) / MPG; }
+static uint32_t mpage_rows(void)                       /* the rows of the page shown */
+{
+    uint32_t n = mtab_rows(menu_tab()) - menu_page() * MPG;
+    return n < MPG ? n : MPG;
+}
+/* a page's rows: 28 px, 2 px apart (the rule between two rows is that gap) */
+static int32_t mr_h(void) { return 28; }
+static int32_t mr_gap(void) { return 2; }
 static int32_t mr_y(uint32_t k) { return MP_Y + MP_PAD + (int32_t)k * (mr_h() + mr_gap()); }
 
 /* the tab bar's place: the tab shown at pos tab * MT_ONE; with ANIM ON it follows in halving steps, a frame each
@@ -265,43 +282,55 @@ static void mt_follow(void)
         mt.pos = (int16_t)(mt.pos + d / 2);
     mt.frame = ui.frame;
 }
-static const aafont_t *mt_font(void) { return menu_large() ? &AF_M : &AF_S; }
-/* the tabs at the place mt.pos, MT_GAP apart, centred: each one's share of the shown look (0 .. MT_ONE), x, width */
-static void mt_layout(int32_t *a, int32_t *x, int32_t *w)
+static const aafont_t *mt_font(void) { return &AF_M; }   /* (60 cm rule 2026-12-18: every tab's name in M) */
+/* the tabs' fixed places: row r of the tab, x, width (each row spread over MT_X0..MT_X1, the spare width shared
+ * out to the cushions' sides) */
+static uint32_t mt_split(void) { return 3u; }          /* the tabs in the first row (M: DISPLAY CONTROL AUDIO) */
+static void mt_layout(int32_t *x, int32_t *w)
 {
-    uint32_t k;
-    int32_t tot = 0, cum = 0;
-    for (k = 0; k < MTAB_COUNT; k++) {
-        int32_t d = mt.pos - (int32_t)k * MT_ONE;
-        a[k] = MT_ONE - (d < 0 ? -d : d);
-        if (a[k] < 0) a[k] = 0;
-        w[k] = MT_IW + (MT_NX - MT_IW + text_w(mt_font(), MTAB_NAME[k]) + 10) * a[k] / MT_ONE;
-        tot += w[k];
-    }
-    cum = MT_X0 + HALF_UP(MT_X1 - MT_X0 - tot - (int32_t)(MTAB_COUNT - 1u) * MT_GAP);   /* (the bar centred) */
-    for (k = 0; k < MTAB_COUNT; k++) {                 /* the same gap between every two, sliding too */
-        x[k] = cum;
-        cum += w[k] + MT_GAP;
+    uint32_t k, r, k0, k1;
+    for (r = 0; r < 2u; r++) {
+        int32_t tot = 0, spare, cum = MT_X0, n;
+        k0 = r ? mt_split() : 0u;
+        k1 = r ? MTAB_COUNT : mt_split();
+        n = (int32_t)(k1 - k0);
+        for (k = k0; k < k1; k++)
+            tot += w[k] = text_w(mt_font(), MTAB_NAME[k]);
+        spare = MT_X1 - MT_X0 - tot - (n - 1) * (MT_GAP + 2);
+        for (k = k0; k < k1; k++) {
+            int32_t add = spare / (int32_t)(k1 - k);            /* (the remainder spread too, no gap at the right) */
+            spare -= add;
+            x[k] = cum;
+            w[k] += add;
+            cum += w[k] + MT_GAP + 2;
+        }
     }
 }
+static int32_t mt_row_y(uint32_t k) { return MT_Y + (k >= mt_split() ? MT_H + MT_GAP : 0); }
 static void menu_tabs(void)                            /* (in screen rows: cv_oy set by the caller) */
 {
-    int32_t a[MTAB_COUNT], x[MTAB_COUNT], w[MTAB_COUNT];
-    uint32_t k;
-    mt_layout(a, x, w);
+    int32_t x[MTAB_COUNT], w[MTAB_COUNT], hx, hw;
+    uint32_t k, at = (uint32_t)((mt.pos + MT_ONE / 2) / MT_ONE), i = (uint32_t)mt.pos / MT_ONE;
+    int32_t f = mt.pos - (int32_t)i * MT_ONE;
+    uint16_t surf = mn_flat() ? T_RAISE : T_SURF;
+    mt_layout(x, w);
     if (ux.style)                                      /* LINE: a rule under the tabs */
         cv_rule(4, MP_Y - 3, 232, 1);
+    hx = x[at];
+    hw = w[at];
+    if (f && i + 1u < MTAB_COUNT && mt_row_y(i) == mt_row_y(i + 1u)) {   /* (sliding along a row) */
+        hx = x[i] + (x[i + 1u] - x[i]) * f / MT_ONE;
+        hw = w[i] + (w[i + 1u] - w[i]) * f / MT_ONE;
+    }
+    for (k = 0; k < MTAB_COUNT; k++)
+        cv_rrect(x[k], mt_row_y(k), w[k], MT_H, 4, surf, T_BG);
+    cv_rrect(hx, mt_row_y(at), hw, MT_H, 4, T_ACCENT, T_BG);
     for (k = 0; k < MTAB_COUNT; k++) {
-        int on = k == (uint32_t)((mt.pos + MT_ONE / 2) / MT_ONE);   /* (half way, the shown look moves over) */
-        uint16_t bg = on ? T_ACCENT : mn_flat() ? T_RAISE : T_SURF;
-        cv_rrect(x[k], MT_Y, w[k], MT_H, -8, bg, T_BG);
-        GFX_HOOK_ALIGN(x[k], MT_Y, x[k] + MT_IW, MT_Y + MT_H, AL_HV, "menu tab icon centred in its cushion");
-        cv_icon_in(x[k], MT_Y, MT_IW, MT_H, 16, MTAB_ICON[k], on ? T_INK : T_MID, bg);
-        if (a[k] == MT_ONE) {                          /* (settled: its name) */
-            GFX_HOOK_ALIGN(0, MT_Y, 0, MT_Y + MT_H, AL_V, "menu tab name centred up/down");
-            cv_text_on(x[k] + MT_NX, MT_Y + (menu_large() ? CAP_IN(M, MT_H) : CAP_IN(S, MT_H)), mt_font(), MTAB_NAME[k],
-                       T_INK, T_ACCENT);
-        }
+        int32_t c = x[k] + w[k] / 2;
+        int on = mt_row_y(k) == mt_row_y(at) && c >= hx && c < hx + hw;
+        GFX_HOOK_ALIGN(x[k], mt_row_y(k), x[k] + w[k], mt_row_y(k) + MT_H, AL_HV, "menu tab name centred in its cushion");
+        cv_text_on(x[k] + HALF_UP(w[k] - text_w(mt_font(), MTAB_NAME[k])), mt_row_y(k) + CAP_IN(M, MT_H), mt_font(),
+                   MTAB_NAME[k], on ? T_INK : T_TEXT, on ? T_ACCENT : surf);
     }
 }
 /* the header's tab dots at the right, the shown tab's a THEME pill */
@@ -325,22 +354,27 @@ static void menu_switch(int32_t xr, int32_t y, int32_t h, int on, int sel)
     cv_rrect(x, ty, 26, 14, -7, track, under);
     cv_rrect(on ? x + 14 : x + 2, ty + 2, 10, 10, -5, knob, track);
 }
-/* the tab's row k (menu_items.c row `row`) */
-static void menu_row(uint32_t k, uint32_t row)
+/* the page's row k (menu_items.c row `row`; above_sel: the row above it is the selected one) */
+static void menu_row(uint32_t k, uint32_t row, int above_sel)
 {
     int32_t y = mr_y(k), h = mr_h(), vy = y + CAP_IN(M, h);   /* the label and its value: M (a list's rows) */
     int sel = row == ui.menu_sel;
     uint16_t bg = sel ? T_THEME : mn_surf(), fg = sel ? T_INK : T_TEXT, val = sel ? T_INK : T_THEME;
     const char *v;
+    char kn[3] = {'K', (char)('1' + k), 0};
+    int32_t kw = ink_w(&AF_M, kn) + 10, ky = y + HALF_UP(h - MR_KH);
     if (!sel && MI_TCH(row) && song.g[G_ROUTE] != ROUTE_TRACK)
         val = T_MID;                                   /* (1.5.5: T1..T4 CHANNEL, unused but with MIDI IN TRACK) */
     v = menu_valued(row) ? menu_vname(row, menu_get(row)) : "";
     if (sel)
         cv_rrect(MR_X, y, MR_W, h, 6, T_THEME, mn_surf());
-    else if (k && row - 1u != ui.menu_sel)             /* a rule from the row above (none beside the selected one) */
+    else if (k && !above_sel)                          /* a rule from the row above (none beside the selected one) */
         cv_rect(MR_X + 6, y - 1, MR_W - 12, 1, ux.style ? T_RULE : T_LINE);
+    cv_rrect(MR_KX, ky, kw, MR_KH, 5, T_KEY, bg);      /* the row's knob: "K1" .. "K4" on a pill */
+    GFX_HOOK_ALIGN(MR_KX, ky, MR_KX + kw, ky + MR_KH, AL_HV, "menu row knob pill");
+    cv_text_in(MR_KX, ky + CAP_IN(M, MR_KH), kw, &AF_M, kn, T_INK, T_KEY);
     GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "menu row name centred up/down");
-    cv_text_on(MR_LX, vy, &AF_M, MI_NAME[row], fg, bg);
+    cv_text_on(MR_KLX, vy, &AF_M, MI_NAME[row], fg, bg);
     if (row == MI_LCLEAR) {                            /* LEARN CLEAR (1.5): how many CCs are learned, "NONE" */
         char b[8] = "NONE";
         if (ml_count()) {
@@ -377,11 +411,11 @@ static void menu_row(uint32_t k, uint32_t row)
     {   /* COLOR: the palette's name and its five colours (BG SURF TEXT THEME ACCENT), live */
         uint32_t c;
         const uint16_t *tok = &T_BG;
-        int32_t x0 = MR_VR - 74, sy = y + HALF_UP(h - 12);
-        cv_text_r(x0 - 6, vy, &AF_M, v, val, bg);
+        int32_t x0 = MR_VR - 59, sy = y + HALF_UP(h - 11);   /* (12 px apart: the knob pill took the room) */
+        cv_text_r(x0 - 5, vy, &AF_M, v, val, bg);
         for (c = 0; c < 5u; c++) {
-            cv_rrect(x0 + (int32_t)c * 15, sy, 12, 12, -3, T_RAISE, bg);       /* a rim for the dark ones */
-            cv_rrect(x0 + 1 + (int32_t)c * 15, sy + 1, 10, 10, -2, tok[c], T_RAISE);
+            cv_rrect(x0 + (int32_t)c * 12, sy, 11, 11, -3, T_RAISE, bg);       /* a rim for the dark ones */
+            cv_rrect(x0 + 1 + (int32_t)c * 12, sy + 1, 9, 9, -2, tok[c], T_RAISE);
         }
     }
 }
@@ -586,13 +620,13 @@ static void draw_menu(void)
     if(ui.menu==4u){pl_draw_menu();return;}
 #endif
 #if FELUCCA_HOME_PERF
-    static const khint_t HP_KEYS[3]={{KC_ALGO,"TAB"},{KC_PRESETS,"ROW"},{KC_OCTUP,"APPLY"}};
+    static const khint_t HP_KEYS[2]={{KC_SELECT,"PAGE"},{KC_OCTUP,"APPLY"}};
 #endif
-    static const khint_t VOICE_KEYS[3] = {{KC_ALGO, "TAB"}, {KC_K14, "TRACKS"}, {KC_OCTPM, "MODE"}};
-    static const khint_t KEYS[3][3] = {{{KC_ALGO, "TAB"}, {KC_PRESETS, "ROW"}, {KC_OCTPM, "VALUE"}},
-                                       {{KC_ALGO, "TAB"}, {KC_PRESETS, "ROW"}, {KC_OCTUP, "OPEN"}},
-                                       {{KC_ALGO, "TAB"}, {KC_PRESETS, "ROW"}, {KC_OCTUP, "CLEAR"}}};
-    uint32_t pass, k, first, n, split, sig;
+    /* (a row with a value: its knob sets it, OCT-/+ too; a row that opens or does: OCT+) */
+    static const khint_t KEYS[3][2] = {{{KC_SELECT, "PAGE"}, {KC_K14, "SET"}},
+                                       {{KC_SELECT, "PAGE"}, {KC_OCTUP, "OPEN"}},
+                                       {{KC_SELECT, "PAGE"}, {KC_OCTUP, "CLEAR"}}};
+    uint32_t pass, k, t, pg, n, split, sig, row, prev;
     int32_t pos0 = mt.pos;
     if (ui.menu == 1)
         mt_follow();
@@ -614,7 +648,7 @@ static void draw_menu(void)
             cv_oy = -H_HEAD;
             menu_tabs();
             if (mn_flat())
-                uxl_hazard_rows();
+                uxl_hazard_at(36u);                 /* (the canvas from row 24: under the tab rows) */
             cv_oy = 0;
             cv_blit(0, H_HEAD);
         }
@@ -661,8 +695,9 @@ static void draw_menu(void)
         cv_blit(0, H_HEAD + MENU_DOC_H);
         return;
     }
-    first = mtab_first(menu_tab());
-    n = mtab_rows(menu_tab());
+    t = menu_tab();
+    pg = menu_page();
+    n = mpage_rows();
     split = menu_split(n);
     for (pass = 0; pass < 2u; pass++) {
         int32_t top_y = pass ? (int32_t)split : H_HEAD;
@@ -671,13 +706,21 @@ static void draw_menu(void)
         if (!pass) {
             menu_tabs();
             if (mn_flat())
-                uxl_hazard_rows();
+                uxl_hazard_at(36u);                 /* (the canvas from row 24: under the tab rows) */
         }
         if (!ux.style && !mn_flat())                  /* FLAT: the rows' panel */
             cv_rrect(4, MP_Y, 232, mr_y(n) - mr_gap() + MP_PAD - MP_Y, 8, T_SURF, T_BG);
-        for (k = 0; k < n; k++)
-            if (mr_y(k) + mr_h() > top_y && mr_y(k) - 1 < top_y + (int32_t)cv_h)
-                menu_row(k, first + k);
+        for (k = 0, prev = MI_COUNT; k < n; prev = row, k++) {
+            row = mpage_row(t, pg * MPG + k);
+            if (row < MI_COUNT && mr_y(k) + mr_h() > top_y && mr_y(k) - 1 < top_y + (int32_t)cv_h)
+                menu_row(k, row, prev == ui.menu_sel);
+        }
+        if (pass && mtab_pages(t) > 1u) {              /* PAGE 1/2: more of this tab under SELECT */
+            char b[12] = "PAGE 1/2";
+            b[5] = (char)('1' + pg);
+            b[7] = (char)('0' + mtab_pages(t));
+            cv_text_on(MR_X + 6, MPAGE_Y, &AF_M, b, T_TEXT, T_BG);
+        }
 #if FELUCCA_HOME_PERF
         if(pass && menu_tab()==MTAB_HP){
             char b[48];perf_format(b,sizeof b,"HOME T%u / %s",song.sel+1,menu_vname(MI_HPDEFAULT,hp_default));
@@ -686,13 +729,13 @@ static void draw_menu(void)
             cv_text(8,193,&AF_S,hp_apply_armed?"OCT+ REPLACE / OCT- CANCEL":"APPLY REPLACES THIS TRACK ONLY",hp_apply_armed?T_ACCENT:T_MID);
         }
 #endif
+        kh_face = &AF_M;                               /* (60 cm rule 2026-12-18: the key hints' words in M) */
         if (pass)
-            cv_key_row(8, 232, MK_Y,
+            cv_key_row(4, 236, MK_Y,
 #if FELUCCA_HOME_PERF
                        ui.menu_sel==MI_HPAPPLY ? HP_KEYS :
 #endif
-                       menu_voice_row() ? VOICE_KEYS :
-                       KEYS[ui.menu_sel == MI_LCLEAR ? 2 : !menu_valued(ui.menu_sel)], 3, 7u, T_BG);
+                       KEYS[ui.menu_sel == MI_LCLEAR ? 2 : !menu_valued(ui.menu_sel)], 2u, 3u, T_BG);
         cv_oy = 0;
         cv_blit(0, (uint32_t)top_y);
     }
@@ -715,54 +758,54 @@ static void menu_close(void)
     go_home();
 }
 
-/* menu: ALGORITHM steps between the tabs, PRESETS between the rows of one (both wrap; a tab comes back at the row
- * last picked in it), any of KNOB 1..4 or OCT+ / OCT- change a value (menu_items.c menu_step), OCT+ opens CALIBRATION /
- * INFO / ABOUT (OCT- nothing there); OCT- in INFO and ABOUT goes back to the tabs. HOME closes it, from them too
- * (ui_input.c). Custom: with SELECT on PAGE, SELECT walks the rows a detent each and on into the next tab. */
+/* menu: SELECT (on PAGE, the default) walks the pages, on into the next tab after a tab's last (both ways, round);
+ * ALGORITHM steps between the tabs (at a tab's first page), PRESETS between the rows of one (both wrap); KNOB k picks
+ * the page's row k and changes its value (a row that opens or does: picks it, and turned right runs it as OCT+ does,
+ * but CALIBRATION), OCT+ / OCT- change the selected row's value (menu_items.c menu_step), OCT+ opens CALIBRATION / INFO / ABOUT (OCT- nothing
+ * there); OCT- in INFO and ABOUT goes back to the tabs. HOME closes it, from them too (ui_input.c).
+ * (UX round 7, 2026-12-18: rows on their own knob; SELECT turned the tabs since round 5, the rows before) */
+static void menu_pick(uint32_t row)                    /* the selected row */
+{
+#if FELUCCA_HOME_PERF
+    if (row != ui.menu_sel) hp_apply_armed = 0;
+#endif
+    ui.menu_sel = (uint8_t)row;
+}
+/* a row's new value; T1..T4 CHANNEL work with MIDI IN TRACK only: changing one sets MIDI IN to TRACK (guess test
+ * 2026-12-18: guessers turned T1 CHANNEL to route a track, which did nothing under CH1-4) */
+static void menu_change(uint32_t row, uint32_t v)
+{
+    if (MI_TCH(row) && song.g[G_ROUTE] != ROUTE_TRACK && v != menu_get(row)) {
+        menu_put(MI_MIDIIN, ROUTE_TRACK);
+        ui_message("MIDI IN: TRACK");
+    }
+    menu_put(row, v);
+}
 static void menu_move(int32_t s)                       /* PRESETS: the next / previous row of the tab */
 {
+    uint32_t t=menu_tab(),n=mtab_rows(t),k=mrow_slot(ui.menu_sel);
 #if FELUCCA_HOME_PERF
- hp_apply_armed=0;
-#endif
-    uint32_t t=menu_tab(),f=mtab_first(t),n=mtab_rows(t);
-#if FELUCCA_HOME_PERF
-    uint32_t k=clamp((int32_t)(ui.menu_sel-f)+s,0,(int32_t)n-1);
+    k=(uint32_t)clamp((int32_t)k+s,0,(int32_t)n-1);
 #else
-    uint32_t k=(ui.menu_sel-f+(s>0?1u:n-1u))%n;
+    k=(k+(s>0?1u:n-1u))%n;
 #endif
-    ui.menu_sel = (uint8_t)(f + k);
-    ui.menu_row[t] = (uint8_t)k;
+    menu_pick(mpage_row(t, k));
 }
-static void menu_tab_go(int32_t s)                     /* ALGORITHM: the next / previous tab, at its last row */
+static void menu_page_go(int32_t s)                    /* SELECT: the next / previous page, at its first row */
 {
-#if FELUCCA_HOME_PERF
-    hp_apply_armed=0;
-#endif
-    uint32_t t = menu_tab(), k;
-    ui.menu_row[t] = (uint8_t)(ui.menu_sel - mtab_first(t));
-    t = (t + (s > 0 ? 1u : MTAB_COUNT - 1u)) % MTAB_COUNT;
-    k = ui.menu_row[t] < mtab_rows(t) ? ui.menu_row[t] : 0u;
-    ui.menu_sel = (uint8_t)(mtab_first(t) + k);
-}
-static void menu_walk(int32_t s)                       /* SELECT (MENU > SELECT PAGE): a detent a row, on into the next tab */
-{
-#if FELUCCA_HOME_PERF
-    hp_apply_armed=0;
-#endif
-    uint32_t t = menu_tab(), f = mtab_first(t), n = mtab_rows(t), k = ui.menu_sel - f;
-    for (int32_t i = s > 0 ? s : -s; i > 0; i--) {
-        if (s > 0 ? k + 1u < n : k > 0u) {
-            k = s > 0 ? k + 1u : k - 1u;
-            continue;
-        }
-        ui.menu_row[t] = (uint8_t)k;                    /* the tab keeps the row it was left at */
-        t = (t + (s > 0 ? 1u : MTAB_COUNT - 1u)) % MTAB_COUNT;
-        f = mtab_first(t);
-        n = mtab_rows(t);
-        k = s > 0 ? 0u : n - 1u;
+    uint32_t t = menu_tab(), p = menu_page(), i;
+    for (i = 0; i < (uint32_t)(s < 0 ? -s : s) && i < 16u; i++) {
+        if (s > 0 && ++p >= mtab_pages(t))
+            p = 0, t = (t + 1u) % MTAB_COUNT;
+        else if (s < 0 && !p--)
+            t = (t + MTAB_COUNT - 1u) % MTAB_COUNT, p = mtab_pages(t) - 1u;
     }
-    ui.menu_row[t] = (uint8_t)k;
-    ui.menu_sel = (uint8_t)(f + k);
+    menu_pick(mpage_row(t, p * MPG));
+}
+static void menu_tab_go(int32_t s)                     /* ALGORITHM: the next / previous tab, at its first page's first row */
+{
+    uint32_t t = (menu_tab() + (s > 0 ? 1u : MTAB_COUNT - 1u)) % MTAB_COUNT;
+    menu_pick(mpage_row(t, 0u));
 }
 #if CARAVEL_PROFILE_MENU
 static void pl_menu_input(uint32_t oct)
@@ -810,33 +853,32 @@ static void menu_input(uint32_t oct)                  /* oct: ui_input.c oct_tap
     if ((s = panel_enc(EN_ALGO)) != 0)
         menu_tab_go(s);
     if ((s=panel_enc(EN_SELECT))!=0&&sel_mode()==SEL_PAGE)
-#if FELUCCA_HOME_PERF
-        menu_move(s);
-#else
-        menu_walk(s);
-#endif
-    if (menu_voice_row() && (up || dn)) {
-        menu_put(MI_VMODE, up ? 1u : 0u);              /* OCT+ FIXED, OCT- AUTO; knobs stay assigned to tracks */
-        up = dn = 0;
-    }
-    for (s = 0, k = 0; k < 4u; k++) {
-        int32_t d = panel_enc(EN_K1 + k);
-        if (menu_voice_row()) {
-            if (d) {                                 /* each knob always edits its own track */
-                ui.menu_sel = (uint8_t)(MI_V1 + k);
-                menu_put(ui.menu_sel, menu_step(ui.menu_sel, d));
-            }
-        } else s += d;
+        menu_page_go(s);                               /* (as SELECT turns the pages everywhere else) */
+    {
+        uint32_t t = menu_tab(), p0 = menu_page() * MPG, r;
+        for (k = 0; k < MPG; k++) {                    /* KNOB k: the page's row k, picked, its value stepped (COLOR
+                                                        * previews the palette, STYLE is drawn so from the next frame);
+                                                        * a row that opens or does: turned right, as OCT+ (guess test
+                                                        * 2026-12-18: all turned INFO's knob), but CALIBRATION (its own
+                                                        * loop: OCT+ only) */
+            int32_t d = panel_enc(EN_K1 + k);
+            if (!d || (r = mpage_row(t, p0 + k)) >= MI_COUNT)
+                continue;
+            menu_pick(r);
+            if (menu_valued(r))
+                menu_change(r, menu_step(r, d));
+            else if (d > 0 && r != MI_PANEL)
+                up = 1u;
+        }
     }
 #if FELUCCA_HOME_PERF
     if(dn){hp_apply_armed=0;ui.force=1;}
 #endif
     if (menu_valued(ui.menu_sel)) {
-        /* a step (OCT+ the next value, OCT- the previous); COLOR previews the palette, STYLE is drawn so from the next
-         * frame (FX LATCH: the latched effects are off while the menu is up) */
-        s += (int32_t)up - (int32_t)dn;
+        /* a step (OCT+ the next value, OCT- the previous; FX LATCH: the latched effects are off while the menu is up) */
+        s = (int32_t)up - (int32_t)dn;
         if (s)
-            menu_put(ui.menu_sel, menu_step(ui.menu_sel, s));
+            menu_change(ui.menu_sel, menu_step(ui.menu_sel, s));
     } else if (up) {
 #if FELUCCA_HOME_PERF
         if(ui.menu_sel==MI_HPAPPLY) {

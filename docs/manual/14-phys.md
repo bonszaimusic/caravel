@@ -101,9 +101,9 @@ in BUILD, tap SAVE, turn SELECT +2, turn K2 +1, wait 2000, tap EDIT, turn SELECT
 `BELL TREE`, `MARIMBA`, `PLUCK`, `BOWED METAL`, `KALIMBA`, `HAND DRUM`, `TOMS`, `DRONE STRING`, `HARP`.
 
 <!-- manual:example
-in BUILD, hold EDIT, G3 -> "1 /9" and "BELL TREE"
-in BUILD, hold EDIT, G3, turn K2 +3 -> "4 /9" and "BOWED METAL"
-in BUILD, hold EDIT, G3, turn K2 +8 -> "9 /9" and "HARP"
+in BUILD, hold EDIT, G3 -> "1" and "/9" and "BELL TREE"
+in BUILD, hold EDIT, G3, turn K2 +3 -> "4" and "/9" and "BOWED METAL"
+in BUILD, hold EDIT, G3, turn K2 +8 -> "9" and "/9" and "HARP"
 -->
 
 <!-- manual:screens -->

@@ -1120,8 +1120,18 @@ static void strip_l2_geometry(void)
     static const char *const tags[]={"32B FULL","32B PEND","32B LOOP","32B WAIT","32B CAP"};
     assert(UXL_STRIP_H==19&&UXL_STRIP_MAX==3);
     assert(UXL_STRIP_Y+UXL_STRIP_H==UXL_CHO_CAPTURE_Y);
-    assert(UXL_CHO_CAPTURE_Y+UXL_CHO_CAPTURE_H==UXL_CHO_MESSAGE_Y);
-    assert(UXL_CHO_MESSAGE_Y+12<=240);
+    {   /* the message row's real ink (brackets reach rows 2..13 of the line): under the CAPTURE row, above the
+         * screen's foot (guess test 2026-12-18: at 228 HOLD [SAVE] UNDO was cut, the old check assumed 12 rows) */
+        int32_t top=99,bot=0;
+        for(const char *c="HOLD [SAVE] UNDO";*c;c++){
+            const aag_t *g=&AF_S.g[glyph(&AF_S,(uint8_t)*c)];
+            if(!g->bw)continue;
+            if(g->by<top)top=g->by;
+            if(g->by+g->bh>bot)bot=g->by+g->bh;
+        }
+        assert(UXL_CHO_MESSAGE_Y+top>=UXL_CHO_CAPTURE_Y+UXL_CHO_CAPTURE_H);
+        assert(UXL_CHO_MESSAGE_Y+bot<=240);
+    }
     assert(UXL_STRIP_PLAY_Y+UXL_STRIP_H<=216+UXL_STRIP_TRACKS_DOWN);
     assert(228+UXL_STRIP_TRACKS_DOWN<240);
     assert(uxl_strip_w(names[3])+uxl_strip_w(names[4])+uxl_strip_w(names[5])<=UXL_STRIP_SPAN);
@@ -1146,7 +1156,7 @@ static void strip_l2_geometry(void)
             unsigned ink=0;
             for(unsigned y=148;y<240;y++)for(unsigned x=0;x<240;x++){
                 int painted=neg_pixel(x,y)!=__builtin_bswap16(T_BG);
-                if(y<UXL_CHO_CAPTURE_Y||y>=UXL_CHO_MESSAGE_Y)assert(!painted);
+                if(y<UXL_CHO_CAPTURE_Y||y>=UXL_CHO_CAPTURE_Y+UXL_CHO_CAPTURE_H)assert(!painted);   /* (its own row; the message's ink starts below it) */
                 else ink+=painted;
             }
             assert(ink>0);

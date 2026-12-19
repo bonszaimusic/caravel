@@ -65,11 +65,12 @@ loops (see LOOP below).
 **Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [SEQ]
 <!-- /manual:where-out -->
 
-<!-- manual:covers play-seq c1e4cc584deb -->
+<!-- manual:covers play-seq 25f18f3b0006 -->
 
 A **loop** is a short phrase that Caravel records while you play and then repeats. Caravel listens all the
 time: tap [REC] and it keeps what you just played. Chapter [3 First steps](03-first-steps.md) walks through it step by
-step. In PLAY, tap [SEQ] to open the LOOP area; tap [PLAY] to start the clock, play, then tap [REC].
+step. In PLAY, tap [SEQ] to open the LOOP area; tap [PLAY] to start the clock, play, then tap [REC]. Stopped, the empty
+area says so: `PLAY, THEN REC`.
 
 This is the LOOP area after a capture:
 
@@ -77,7 +78,7 @@ This is the LOOP area after a capture:
 in PLAY, tap SEQ, tap PLAY, C4, E4, G4, wait 1000, tap REC, wait 4000
 LOOP | The area: LOOP.
 2 BARS | The length of the loop.
-SEQ | The pads above the keys: what the keys do in this area.
+SEQ | The pads above the keys: HOLD [SEQ], then the key named on a pad (D5 to G5).
 PLAY@2 | The four knobs: KNOB 1 is PLAY ...
 QUANT | ... KNOB 2 is QUANT ...
 FROM | ... KNOB 3 is FROM ...
@@ -91,7 +92,7 @@ ROTATE | ... and KNOB 4 is ROTATE.
 | --- | --- | --- |
 | **1** | `LOOP` | The area: LOOP. |
 | **2** | `2 BARS` | The length of the loop. |
-| **3** | `SEQ` | The pads above the keys: what the keys do in this area. |
+| **3** | `SEQ` | The pads above the keys: HOLD [SEQ], then the key named on a pad (D5 to G5). |
 | **4** | `PLAY` | The four knobs: KNOB 1 is PLAY ... |
 | **5** | `QUANT` | ... KNOB 2 is QUANT ... |
 | **6** | `FROM` | ... KNOB 3 is FROM ... |
@@ -118,7 +119,8 @@ loop. With nothing new played, it says `NOTHING TO ADD`.
 
 ### Pause, undo and clear
 
-Hold [SEQ] in the LOOP area. The pads above the keys show three actions:
+Hold [SEQ] in the LOOP area. The pads above the keys show three actions; left of them the row says `HOLD` over the
+`SEQ` chip, and each pad names its key (`D5`, `E5`, `G5`):
 
 | Shortcut | Pad | What it does |
 | --- | --- | --- |
@@ -217,10 +219,11 @@ in PLAY, tap SEQ, tap PLAY, C4, E4, G4, wait 1000, tap REC, wait 4000, tap PLAY 
 **Where:** PLAY·ALL ○ · PLAY·LEAN ○ · BUILD ● — in BUILD: tap [SEQ] · applies to: this track
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-step 8ffd922f5c75 -->
+<!-- manual:covers page-step <!-- manual:covers page-step d950a4c0739b --> -->
 
 In BUILD, tap [SEQ]. The **STEP** page opens and shows one step of the selected track's sequence. The header reminds you
-that holding [SEQ] opens the SEQ TOOLS (see SEQ TOOLS below).
+that holding [SEQ] opens the SEQ TOOLS (see SEQ TOOLS below). The locks (a knob setting that changes on chosen steps)
+are two pages on: the AUTOMATION page. A note is taken away with the SEQ TOOLS key `DEL` (11.5).
 
 <!-- manual:figure step-page
 in BUILD, tap SEQ
@@ -249,7 +252,7 @@ T1 ANLG | The track and its engine.
 | --- | --- | --- |
 | KNOB 1 | STEP | Selects the step, 1 to 16. After step 16 it goes round to step 1. |
 | KNOB 2 | NOTE | Sets the note. On an empty step, the first turn writes a note. |
-| KNOB 3 | TIME / LEN | Shows `REST` for an empty step, and the note's length (`LEN`) for a step with a note. |
+| KNOB 3 | TIME / LEN | Shows `REST` for an empty step, and the note's length (`LEN`) for a step with a note. A note grows only into empty steps: the next note stops it, and the header names that step (`STEP 2 HAS A NOTE`). |
 | KNOB 4 | FLAG | `-` (none), `ACC` (accent), `SLD` (slide) or `A+S` (both). |
 
 ## 11.4 Enter a note
@@ -265,6 +268,10 @@ T1 ANLG | The track and its engine.
 3. Turn **KNOB 2**. The empty step gets a note: one step to the right writes `F3`. Keep turning to choose the note.
    KNOB 3 now reads `LEN`: the note's length.
 
+<!-- manual:example
+in BUILD, tap SEQ, turn K1 +1, turn K2 +1, turn K1 -1, turn K2 +1, turn K3 +1 -> "STEP 2 HAS A NOTE"
+-->
+
 ## 11.5 Remove a note from a step
 
 <!-- manual:task "remove a note" "delete a step" "clear a step" "remove step" -->
@@ -277,13 +284,14 @@ To clear a step, so that it plays nothing (a rest):
 
 1. In BUILD, tap [SEQ]. The STEP page opens.
 2. Turn **KNOB 1** to the step you want to clear.
-3. Hold [SEQ] and press **F5** (the tool `CLR STP`). The header says `STEP CLEARED`.
+3. Hold [SEQ] and press **F5** (the tool `DEL`). The header says
+   `STEP CLEARED`.
 4. Let go of [SEQ]. The step now shows `--` and `REST`, and the STEP page has moved on to the next step.
 
 If the step has no note, F5 says `STEP IS EMPTY`. Turning KNOB 2 down does not remove a note: it only chooses a lower
 note. To clear the **whole** sequence, hold [SEQ] and press **F3** (`SEQUENCE CLEARED`).
 
-Changed your mind? Hold [SAVE]: the header says `UNDO/REDO T1`, and the last change of track 1 is undone.
+Changed your mind? Hold [SAVE]: the header says `UNDO/REDO T1`, and the last change of track 1 is undone. After every change that [SAVE] held can take back (a new preset or engine, a pattern, a tool, a lock), the header says `HOLD [SAVE] UNDO` (in PLAY: the line under the keys) once the change's own message is over.
 
 ## 11.6 Step flags
 
@@ -306,13 +314,13 @@ Turned back to the left, the flag is `-` again.
 **Where:** PLAY·ALL ○ · PLAY·LEAN ○ · BUILD ● — in BUILD: tap [SEQ], turn SELECT +1 · applies to: this track
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-detail af2771253855 -->
+<!-- manual:covers page-detail 2c7a9ae0fc6c -->
 
-**For:** making one step play sometimes, repeat, sit early or late, or play softer.
+**For:** making one step play sometimes, repeat, sit early or late, or play softer. When a change here can be taken back, the header says `HOLD [SAVE] UNDO`.
 
 | Knob | On the screen | What it does |
 | --- | --- | --- |
-| K1 | `CHANCE` | How often the step plays, in `%`. Turned right past 100 % it becomes `COND`: a pattern such as `1:2` (the first of every two plays). |
+| K1 | `PROB` | The chance that the step plays, in `%` (the automation list calls it CHANCE). Turned right past 100 % it becomes `COND`: a pattern such as `1:2` (the first of every two plays). |
 | K2 | `RATCH` | The step repeats inside its time: `x1` to `x4`. |
 | K3 | `NUDGE` | Moves the step early or late, in 1/16 parts (`+1` `/16`). |
 | K4 | `VEL` | How hard the step plays (velocity). |
@@ -320,7 +328,7 @@ Turned back to the left, the flag is `-` again.
 The step is the one selected on the STEP page; on an empty step the header says `NO NOTE`.
 
 <!-- manual:example
-in BUILD, tap SEQ, turn K2 +1, turn SELECT +1, wait 2000 -> "DETAIL" and "CHANCE" and "RATCH" and "NUDGE" and "VEL"
+in BUILD, tap SEQ, turn K2 +1, turn SELECT +1, wait 2000 -> "DETAIL" and "PROB" and "RATCH" and "NUDGE" and "VEL"
 in BUILD, tap SEQ, turn SELECT +1, turn K2 +1 -> "NO NOTE"
 in BUILD, tap SEQ, turn K2 +1, turn SELECT +1, turn K1 +1 -> "COND" and "1:2"
 in BUILD, tap SEQ, turn K2 +1, turn SELECT +1, turn K1 -1 -> "99"
@@ -336,7 +344,7 @@ in BUILD, tap SEQ, turn K2 +1, turn SELECT +1, turn K4 +1 -> "97"
 **Where:** PLAY·ALL ○ · PLAY·LEAN ○ · BUILD ● — in BUILD: tap [SEQ], turn SELECT +2 · applies to: this track
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-automation 52307915a3f7 -->
+<!-- manual:covers page-automation 4b459d5aa19a -->
 
 **For:** giving single steps their own value of a sound setting (a lock), for example a brighter filter on step 1.
 
@@ -350,7 +358,7 @@ in BUILD, tap SEQ, turn K2 +1, turn SELECT +1, turn K4 +1 -> "97"
 | Button | Footer | What it does |
 | --- | --- | --- |
 | [OCT+] | `CLEAR` / `ADD` / `AUTO` | On `ALL`: clears the locks (`NOTHING TO CLEAR` when there are none). On `ADD`: adds the lock at the sound's own value (`LOCK ADDED`, the row `LOCK` `01`) and goes to it. On a lock: makes it automation (`NOW AUTOMATION`): it holds its value until the next one, where a lock sounds on its step only. |
-| [EDIT] | `DELETE` | Deletes the lock the row shows (`DELETED`). |
+| [EDIT] | `DEL` | Deletes the lock the row shows (`DELETED`). |
 | [OCT-] | `BACK` | Back to the HOME page. |
 
 A new lock starts at the sound's own value: turn K4 on its row to change it.
@@ -387,7 +395,7 @@ in BUILD, tap SEQ, turn K2 +1, hold SEQ, F5, let go, wait 3000, hold SAVE -> "UN
 in BUILD, tap SEQ, turn K4 +1 -> "ACC"
 in BUILD, tap SEQ, turn K4 +2 -> "SLD"
 in BUILD, tap SEQ, turn K4 +3 -> "A+S"
-in BUILD, tap SEQ, turn SELECT +1 -> "CHANCE" and "RATCH" and "NUDGE" and "VEL" and "2/3"
+in BUILD, tap SEQ, turn SELECT +1 -> "PROB" and "RATCH" and "NUDGE" and "VEL" and "2/3"
 in BUILD, tap SEQ, turn SELECT +2 -> "LOCK" and "+ ADD LOCK" and "3/3"
 -->
 
@@ -398,11 +406,11 @@ in BUILD, tap SEQ, turn SELECT +2 -> "LOCK" and "+ ADD LOCK" and "3/3"
 **Where:** PLAY·ALL ○ · PLAY·LEAN ○ · BUILD ● — in BUILD: hold [SEQ]
 <!-- /manual:where-out -->
 
-<!-- manual:covers seq-tools 9c720cf5ac50 -->
+<!-- manual:covers seq-tools b68a6acb33e3 -->
 
 Hold [SEQ] in BUILD, and the white keys become tools for the selected track's sequence: clear, reverse, shift,
 random notes, EUCLID, double, halve and generate. KNOB 1 to 4 set the length, the step division, the swing and the
-gate.
+gate. In BUILD the header shows the track (`T1`) with the `ALGO` keycap, the knob that selects the track (2.4).
 
 ### Opening and closing
 
@@ -416,8 +424,8 @@ there as long as SEQ is held. Let go of [SEQ] and you are back on the page you c
 
 ### The screen
 
-The header shows `SEQ`, `BUILD` and the track the tools work on (`T1`: the selected track). In the middle the four
-corners are KNOB 1-4 of the layer: **LEN** (the sequence length in steps), **DIV** (the step division, `1/16`),
+The header shows `SEQ`, `BUILD` and the track the tools work on (`T1`: the selected track). Under it four cards are
+KNOB 1-4 of the layer: **LEN** (the sequence length in steps), **DIV** (the step division, `1/16`),
 **SWG** (swing) and **GATE**. Turning them changes the selected track's sequence at once.
 
 <!-- manual:figure seq-tools
@@ -428,7 +436,7 @@ LEN | KNOB 1: the length in steps.
 DIV | KNOB 2: the step division.
 SWG | KNOB 3: swing.
 GATE | KNOB 4: gate.
-CLEAR | The tool cells. CLEAR is key F3 (table below).
+CLEAR | The tool cells: each names its key (F3) over its tool.
 G5 GEN | The footer: G5 runs GEN ...
 OCT- UNDO | ... and OCT- puts the sequence back.
 -->
@@ -444,26 +452,27 @@ OCT- UNDO | ... and OCT- puts the sequence back.
 | **4** | `DIV` | KNOB 2: the step division. |
 | **5** | `SWG` | KNOB 3: swing. |
 | **6** | `GATE` | KNOB 4: gate. |
-| **7** | `CLEAR` | The tool cells. CLEAR is key F3 (table below). |
+| **7** | `CLEAR` | The tool cells: each names its key (F3) over its tool. |
 | **8** | `G5 GEN` | The footer: G5 runs GEN ... |
 | **9** | `OCT- UNDO` | ... and OCT- puts the sequence back. |
 <!-- /manual:figure-out -->
 
-Below them are the tool cells. **The cells are not laid out like the keys**: the first two rows are the white keys
-F3 to F4 in order (E4 has no cell), but CLR STP, x2, /2 and GEN sit on keys further right. Use this table:
+Below them are the tool cells, in the keyboard's order. **Every cell names its key** over its tool (`F3` over `CLEAR`)
+and lights while you hold that key. The first row is F3 to B3, the second C4 to F4 (E4 has no cell), the third D5 to
+G5:
 
 | Key | Cell | What the header says |
 | --- | --- | --- |
 | F3 | CLEAR | `SEQUENCE CLEARED` |
-| G3 | REVERSE | `REVERSED` |
-| A3 | < SHIFT | `SHIFTED LEFT` |
-| B3 | SHIFT > | `SHIFTED RIGHT` |
-| C4 | RANDO… (cut short on the screen) | `RANDOM NOTES` |
+| G3 | REV | `REVERSED` |
+| A3 | <SHIFT | `SHIFTED LEFT` |
+| B3 | SHIFT> | `SHIFTED RIGHT` |
+| C4 | RAND | `RANDOM NOTES` |
 | D4 | COOK | `COOKED 1`, `COOKED 2`, ... or `NOTHING TO COOK` |
 | F4 | EUCLID | opens the EUCLID editor (below) |
 | D5 | x2 | `DOUBLED: 32 STEPS` (from 16 steps) |
 | E5 | /2 | `HALVED: 8 STEPS` (from 16 steps) |
-| F5 | CLR STP | `STEP CLEARED`, or `STEP IS EMPTY` when there is nothing to clear |
+| F5 | DEL | `STEP CLEARED`, or `STEP IS EMPTY` when there is nothing to clear |
 | G5 | GEN | `GENERATED` |
 
 The cells are paired with the keys by the message each key shows. The other white keys (E4, G4, A4, B4, C5) and the
@@ -474,7 +483,7 @@ A few things seen on the emulator that are worth knowing:
 
 - **COOK** needs notes to work on. On the factory sequence it says `NOTHING TO COOK`; after RANDOM (C4) it says
   `COOKED 1`, and `COOKED 2` when pressed again. What it changes in the notes is not described here yet.
-- **CLR STP** clears one step: after RANDOM it says `STEP CLEARED`, pressed again `STEP IS EMPTY`. Which step it
+- **DEL** clears (deletes) one step: after RANDOM it says `STEP CLEARED`, pressed again `STEP IS EMPTY`. Which step it
   clears is not shown on this screen and is not described here yet.
 - **x2 and /2** change the length: LEN reads `32 STEP` or `8 STEP` afterwards.
 
@@ -515,12 +524,13 @@ OCT- CANCEL | OCT- cancels.
 
 - **While the tools are open, OCT- puts everything back** as it was when you opened them: the header says
   `SEQUENCE PUT BACK`. This covers the knobs too: LEN turned from 16 down to 8 reads 16 again.
-- **After you let go of [SEQ]** the header says `[SAVE] HOLD TO UNDO`. Holding [SAVE] then shows `UNDO/REDO T1`.
+- **After you let go of [SEQ]** the header says `HOLD [SAVE] UNDO`. Holding [SAVE] then shows `UNDO/REDO T1`.
 
 ### On the screen
 
 Since firmware 2.1.1 the header shows a message whole, for example `SEQUENCE CLEARED`, and the layer's name reads
-`SEQ TOOLS`. Only the cell for RANDOM is cut short: it reads `RANDO…`.
+`SEQ TOOLS`. The cells' names are short enough for the large letters: `REV` for REVERSE, `RAND` for RANDOM, `DEL` for
+DELETE STEP.
 
 <!-- manual:example
 in BUILD, hold SEQ -> "LEN" and "DIV" and "SWG" and "GATE"
@@ -531,23 +541,24 @@ in BUILD, hold SEQ, B3 -> "SHIFTED RIGHT"
 in BUILD, hold SEQ, C4 -> "RANDOM NOTES"
 in BUILD, hold SEQ, D4 -> "NOTHING TO COOK"
 in BUILD, hold SEQ, C4, D4 -> "COOKED 1"
-in BUILD, hold SEQ, D5 -> "DOUBLED: 32 STEPS" and "32 STEP"
-in BUILD, hold SEQ, E5 -> "HALVED: 8 STEPS" and "8 STEP"
+in BUILD, hold SEQ, D5 -> "DOUBLED: 32 STEPS" and "32"
+in BUILD, hold SEQ, E5 -> "HALVED: 8 STEPS" and "8"
 in BUILD, hold SEQ, C4, F5 -> "STEP CLEARED"
 in BUILD, hold SEQ, C4, F5, F5 -> "STEP IS EMPTY"
 in BUILD, hold SEQ, G5 -> "GENERATED"
 in BUILD, hold SEQ, C#4 -> no message
-in BUILD, hold SEQ, turn K1 -8 -> "8 STEP"
-in BUILD, hold SEQ, turn K1 -8, tap OCT- -> "SEQUENCE PUT BACK" and "16 STEP"
+in BUILD, hold SEQ, turn K1 -8 -> "8" and "STEP"
+in BUILD, hold SEQ, turn K1 -8, tap OCT- -> "SEQUENCE PUT BACK" and "16"
 in BUILD, hold SEQ, F4 -> "EUCLID 4/16" and "HITS" and "STEPS" and "ROT"
 in BUILD, hold SEQ, F4, turn K1 +2 -> "EUCLID 6/16"
 in BUILD, hold SEQ, F4, turn K3 +1 -> "EUCLID 4/16 +1"
 in BUILD, hold SEQ, F4, turn K1 +2, tap OCT+ -> "EUCLID APPLIED"
 in BUILD, hold SEQ, F4, tap OCT- -> "EUCLID CANCELLED"
-in BUILD, hold SEQ, C4, let go -> "[SAVE] HOLD TO UNDO"
+in BUILD, hold SEQ, C4, let go -> "HOLD [SAVE] UNDO"
 in BUILD, hold SEQ, C4, let go, hold SAVE -> "UNDO/REDO T1"
 in BUILD, tap SEQ -> "HOLD [SEQ] QUICK"
-in BUILD, tap SEQ, tap SEQ, F3 -> "SEQUENCE CLEARED" and "CLR STP"
+in BUILD, tap SEQ, tap SEQ, F3 -> "SEQUENCE CLEARED" and "DEL"
+in BUILD, hold SEQ -> "F3" and "RAND" and "D5" and "G5"
 in PLAY, hold SEQ -> "STEP SEQ: HOLD HOME"
 -->
 
@@ -559,25 +570,29 @@ in PLAY, hold SEQ -> "STEP SEQ: HOLD HOME"
 **Where:** PLAY·ALL ○ · PLAY·LEAN ○ · BUILD ● — in BUILD: hold [REC]
 <!-- /manual:where-out -->
 
-<!-- manual:covers rec-set 29521e1838ff -->
+<!-- manual:covers rec-set 36e623fc3a93 -->
 
 **For:** the click and count-in for recording, and clearing the track's sequence.
 
+Each row starts with its key's cell, the key over the row's name (`F3` over `CLEAR`, `G3` `CLICK`, `A3` `COUNT`, `B3`
+`LEVEL`), lit while the key is held; the values follow, the one now set filled. KNOB 1-3 sit on the cards above. In BUILD the header shows the track (`T1`) with the `ALGO` keycap, the knob that selects the track (2.4).
+
 | Knob or key | On the screen | What it does |
 | --- | --- | --- |
-| K1, G3 | `CLICK` | The click: `OFF`, `REC` (only while recording) or `ON`. |
+| K1, G3 | `CLICK` | The click: `OFF`, `IN REC` (only while recording) or `ON`. |
 | K2, A3 | `COUNT` | Count-in before recording: `OFF`, `1 BAR` or `2 BARS`. |
 | K3, B3 | `LEVEL` | How loud the click is: `LOW`, `MID`, `HIGH`. |
 | F3 | `CLEAR` | Clears the sequence of the track (`SEQUENCE CLEARED`); the pad says what is there (`T1 SEQUENCE`, `T1 EMPTY`). |
 | [OCT-] | `UNDO` | Puts back what you changed since you held [REC]: `REC PUT BACK`. |
 
-<!-- maintainer: CLICK REC = "click only while recording" is from the source (click.c CLICK_REC), not checked on the
+<!-- maintainer: CLICK IN REC = "click only while recording" is from the source (click.c CLICK_REC), not checked on the
      emulator (no sound in the probe). -->
 
 <!-- manual:example
 in BUILD, hold REC -> header "REC SET" and "CLICK" and "COUNT" and "LEVEL" and "CLEAR" and "T1 EMPTY"
-in BUILD, hold REC, turn K1 +1 -> "REC"
-in BUILD, hold REC, G3 -> "CLICK REC"
+in BUILD, hold REC -> "F3" and "G3" and "A3" and "B3"
+in BUILD, hold REC, turn K1 +1 -> "IN REC"
+in BUILD, hold REC, G3 -> "CLICK IN REC"
 in BUILD, hold REC, turn K2 +5 -> "2 BARS"
 in BUILD, hold REC, A3 -> "COUNT-IN 1 BAR"
 in BUILD, hold REC, B3 -> "CLICK LEVEL HIGH"
@@ -600,6 +615,10 @@ it again to stop. The REC light is on while a track is armed.
 | STEP page, music stopped | `KEYS WRITE STEPS` | Step recording: each key writes the step under the cursor and moves on; the music stays stopped. With `CHORD ENTRY` `ADD` ([21.3](21-system.md#213-control-how-buttons-and-knobs-react)): `KEYS ADD TO STEP`. |
 | STEP page, music playing | `KEYS RECORD LIVE` | The keys record at the play head. |
 | [SEQ] held + [REC] on the STEP page | `STEP REC` | Step recording on or off without starting the music. |
+
+While a track is armed and the music plays, the knobs you turn for that track are recorded too, into its automation
+(the AUTOMATION page, [11.7](#117-more-step-pages)): the header says `AUTOMATION RECORDED`. The arming stays when you go to PLAY (the REC mark in
+the header, the track's symbol on red), where [REC] is the capture: to stop recording into the sequence, tap [REC] in BUILD.
 
 Click and count-in for recording: REC SET ([11.9](#119-rec-set-click-count-in-and-clearing)).
 

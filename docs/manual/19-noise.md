@@ -96,9 +96,9 @@ move the filter with the LFO.
 <!-- maintainer: the LFO on the filter of SLOW SWEEP / BROWN TIDE: ui.c noise_motion_values (matrix slot 1, LFO -> CUT). -->
 
 <!-- manual:example
-in BUILD, hold EDIT, E4 -> "1 /12" and "ENGINE NOISE" and "OPEN WIND"
-in BUILD, hold EDIT, E4, turn K2 +1 -> "2 /12" and "NOISE CHORD"
-in BUILD, hold EDIT, E4, turn K2 +9 -> "10 /12" and "SCREAM"
+in BUILD, hold EDIT, E4 -> "1" and "/12" and "ENGINE NOISE" and "OPEN WIND"
+in BUILD, hold EDIT, E4, turn K2 +1 -> "2" and "/12" and "NOISE CHORD"
+in BUILD, hold EDIT, E4, turn K2 +9 -> "10" and "/12" and "SCREAM"
 -->
 
 <!-- manual:screens -->

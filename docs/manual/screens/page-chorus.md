@@ -21,13 +21,13 @@ Image *chorus*: `in BUILD, tap FX, turn SELECT +5`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | HOLD [FX] · BUILD · T1 · IN PLAY · QUICK |
+| Header | HOLD [FX] QUICK |
 | Body | 2 |
 | Body | 1 |
 | Body | RATE · DEPTH |
 | Body | K1 · K2 |
-| Body | 1 ALL · CHORUS · SETUP |
-| Footer |  |
+| Body | ALL · CHORUS · SETUP |
+| Footer | HOLD [FX] QUICK |
 
 ### Knobs
 

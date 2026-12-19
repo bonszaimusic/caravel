@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
-# MACRO
+# MACRO 1-4
 
 <!-- manual:screen: written by tools/manual.py update; never edit by hand -->
 BUILD page in the ENV family. Chapter [6 ENV: envelopes and macros](../06-env.md).
 
-Explained in [6 ENV: envelopes and macros, 6.2 MACRO: four knobs for many parameters](../06-env.md#62-macro-four-knobs-for-many-parameters).
+Explained in [6 ENV: envelopes and macros, 6.2 MACRO 1-4: four knobs for many parameters](../06-env.md#62-macro-1-4-four-knobs-for-many-parameters).
 
 ## Screen facts
 
@@ -15,17 +15,17 @@ Explained in [6 ENV: envelopes and macros, 6.2 MACRO: four knobs for many parame
 
 Reached with: `in BUILD, tap ENV, turn SELECT +1, wait 2000` (from power-on).
 
-![page-macro, macro](../img/page-macro-macro.png)
+![page-macro-1-4, macro-1-4](../img/page-macro-1-4-macro-1-4.png)
 
-Image *macro*: `in BUILD, tap ENV, turn SELECT +1, wait 2000`
+Image *macro-1-4*: `in BUILD, tap ENV, turn SELECT +1, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 1 · 2 · 3 · 4 |
 | Body | MAC 1 · MAC 2 · MAC 3 · MAC 4 |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · ENV · MACRO · DEST |
+| Body | ALL · MACRO 1-4 · DEST |
 | Footer |  |
 
 ### Knobs

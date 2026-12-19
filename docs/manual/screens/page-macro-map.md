@@ -21,7 +21,7 @@ Image *macro-map*: `in BUILD, tap ENV, turn SELECT +3, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | BUILD · MACRO · IN PLAY · T1 · ANLG ACID |
+| Header | BUILD · T1 · MAC MAP · IN PLAY |
 | Body | MACRO 1 ON T1 |
 | Body | 1 · EMPTY |
 | Body | 2 · EMPTY |

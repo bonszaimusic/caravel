@@ -13,15 +13,15 @@ Explained in [7 LFO: modulation, 7.4 ELASTIC and SPRINGS: knobs that spring back
 
 ### Screen
 
-Reached with: `in BUILD, tap LFO, turn SELECT -3, wait 2000` (from power-on).
+Reached with: `in BUILD, tap LFO, turn SELECT +9, wait 2000` (from power-on).
 
 ![page-spring, spring](../img/page-spring-spring.png)
 
-Image *spring*: `in BUILD, tap LFO, turn SELECT -3, wait 2000`
+Image *spring*: `in BUILD, tap LFO, turn SELECT +9, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | BUILD · SPRING · IN PLAY · T1 · ANLG ACID |
+| Header | BUILD · T1 · SPRING SETUP |
 | Body | K1 · PULL · K2 · RETURN |
 | Body | K3 · RANGE · K4 · BOUNCE · 1/4 |
 | Body | OFF |

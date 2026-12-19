@@ -21,7 +21,7 @@ Image *tracks*: `in BUILD`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | BUILD · T1 · TRACKS |
+| Header | BUILD · T1 · ALGO · TRACKS |
 | Body | ANALOG |
 | Body | T1 |
 | Body | ACID |
@@ -40,6 +40,10 @@ Image *tracks*: `in BUILD`
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| PRESETS |  | ACID → SINE KEY |
+| PRESETS |  | DRONE, T3, STILL AIR, ENSEMB, T4, VINTAGE STRINGS, HOME, HOLD 1 SECOND: PLAY → SINE KEY, SINE KEY, PREV, ANALOG  KEYS, 6/12, NEXT, RAVE |
 | ALGO |  | T1 → T2 |
+
+### Messages seen
+
+`HOLD [SAVE] UNDO`
 <!-- /manual:generated -->

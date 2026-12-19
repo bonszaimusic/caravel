@@ -23,8 +23,8 @@ The ARP area of PLAY and the arpeggiator pages.
 **Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [ARP], page 1 of 3; in BUILD: tap [ARP] · applies to: this track
 <!-- /manual:where-out -->
 
-<!-- manual:covers play-arp 46f3660348d8 -->
-<!-- manual:covers page-arp de192b5f6c4b -->
+<!-- manual:covers play-arp 8024e3c7919f -->
+<!-- manual:covers page-arp 9267124cd36e -->
 
 **For:** playing the held notes one after the other, in time.
 
@@ -34,6 +34,10 @@ The ARP area of PLAY and the arpeggiator pages.
 | K2 | `RATE` | How fast, in note values: `1/2` to `1/32`, triplets as `8T`, `16T`. |
 | K3 | `OCT` | Over how many octaves: `1` to `4`. |
 | K4 | `GATE` | How long each note sounds, in `%` of its step. |
+
+Recording with the ARP on (LIVE REC, [11.10](11-seq.md#1110-record-into-the-sequence)) writes the notes the ARP plays,
+each into a step of its own, one step long. A note with another right after it cannot get longer on the STEP page: KNOB 3
+then names the step in the way (`STEP 6 HAS A NOTE`). Clear that step first ([11.5](11-seq.md#115-remove-a-note-from-a-step)).
 
 As on GLO, a turn with [LFO] held lasts only until you let go of [LFO]: the value goes back (`BACK`), on every ARP page of
 PLAY. D5 to G5 go on playing notes while [LFO] is held.
@@ -66,7 +70,7 @@ in BUILD, tap ARP, wait 2000 -> "MODE" and "RATE" and "OCT" and "GATE"
 **Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [ARP], page 3 of 3; in BUILD: tap [ARP], turn SELECT +1 · applies to: this track
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-arp-2 5a3178c57ded -->
+<!-- manual:covers page-arp-2 25ae2397b520 -->
 
 **For:** making the arpeggio swing, skip notes, keep playing after you let go, or follow the order you played.
 

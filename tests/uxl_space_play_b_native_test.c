@@ -1072,7 +1072,7 @@ static void play_sets_paths(void)
         assert(uxl_view_ng(a)>=1u && uxl_view_ng(a)<=full[a]);
         if(a==UXL_HARM)assert(uxl_view_ng(a)==full[a]);              /* every harmony page, so harmony can be switched on (owner 2026-12-07) */
         if(a==UXL_SOUND)assert(uxl_view_ng(a)==full[a]);            /* every engine page */
-        if(a==UXL_MIX||a==UXL_ARP)assert(uxl_view_ng(a)==2u);        /* LEVEL, TEMPO / ARP, MORE */
+        if(a==UXL_MIX||a==UXL_ARP)assert(uxl_view_ng(a)==2u);        /* CLOCK, LEVEL / ARP, MORE */
         if(a==UXL_SPACE)assert(uxl_view_ng(a)==2u);                  /* SENDS, FILTER */
     }
     assert(uxl_view_ng(UXL_MOVE)>=4u && uxl_view_ng(UXL_MOVE)<full[UXL_MOVE]);   /* LFO, DEST, SOURCE, SYNC, RANDOM (+ ELASTIC), no LFO2 / MOD */
@@ -1122,7 +1122,7 @@ static void pin_paths(void)
     pls_select(&play_sets, 2u);
     assert(uxl_pin_bit() == bit && pls_member(&play_sets, 2u, bit));
     ui.force = 1; ui_draw(); lcd_sync();
-    assert(col_px(175, 5, 239, 19, T_THEME) > 145);      /* filled chip: in the set */
+    assert(col_px(175, 5, 239, 19, T_THEME) > 100);      /* filled chip: in the set */
     oct_tap();
     assert(!pls_member(&play_sets, 2u, bit) && pls_member(&play_sets, 0u, bit) && pls_member(&play_sets, 3u, bit));
     assert((play_sets.custom & 15u) == 4u && KB_OCTAVE(song.sel) == oct0);
@@ -1166,7 +1166,7 @@ static void build_set_headers(void)
     ui.force = 1;
     ui_draw(); lcd_sync();
     assert(col_px(3, 2, 77, 26, uxl_pc_build()) > 900);
-    assert(col_px(175, 5, 239, 19, T_THEME) > 145);
+    assert(col_px(175, 5, 239, 19, T_THEME) > 100);
     assert(col_px(3, UXL_STRIP_Y, 43, UXL_STRIP_Y + 17, T_THEME) > 250);   /* the set chip, no pills in the header (UI rule 7) */
     assert(col_px(104, 5, 174, 21, T_THEME) == 0);
     assert(col_px(46, UXL_STRIP_Y, 231, UXL_STRIP_Y + 10, T_THEME) > 50);
@@ -1176,7 +1176,7 @@ static void build_set_headers(void)
     assert(uxl_strip_build_names_marked(names, &next, &badges) == count && next == pos);
     assert(!(badges & (1u << UXL_STRIP_AT)));
     ui_draw(); lcd_sync();
-    assert(col_px(175, 5, 239, 19, T_THEME) < 145);
+    assert(col_px(175, 5, 239, 19, T_THEME) < 100);
     assert(col_px(3, UXL_STRIP_Y, 43, UXL_STRIP_Y + 17, T_THEME) > 250);
     assert(col_px(46, UXL_STRIP_Y, 231, UXL_STRIP_Y + 10, T_THEME) == 0);
 
@@ -1326,7 +1326,7 @@ static void complete_build_in_play(void)
     assert(uxl_legacy_area_ng(UXL_SOUND) == 2u);
     assert(uxl_view_ng(UXL_SOUND) > 2u);
     uint8_t build[NPAGES];
-    unsigned count = uxl_build_family(FAM_EDIT, build), reached = 0;
+    unsigned count = uxl_build_family(FAM_EDIT, build), reached = 0, setups = 0;
     for (unsigned i = 0; i < count; i++) {
         unsigned group = uxl_build_group(UXL_SOUND, build[i]);
         if (group == UXL_VIEW_EMPTY) group = UXL_EXTRA_BASE + build[i];
@@ -1350,9 +1350,14 @@ static void complete_build_in_play(void)
                 unsigned g = uxl_view_at(area, pos);
                 found = g >= UXL_EXTRA_BASE && uxl_extra_page(g) == build[i];
             }
-            assert(found);
+            /* (owner 2026-12-19: the setups of RANDOM, JOURNEY, SPRING and PAIR are in BUILD only) */
+            const char *t = PAGES[build[i]].title;
+            int setup = area == UXL_MOVE && (str_eq(t, "RANDOM") || str_eq(t, "JOURNEY") || str_eq(t, "SPRING") || str_eq(t, "PAIR"));
+            setups += (unsigned)setup;
+            assert(found == !setup);
         }
     }
+    assert(setups == 4u);
     /* Logical HARM rows and mode changes keep their actual BUILD view. */
     uxl.area = UXL_HARM;
     uint8_t harm[NPAGES];

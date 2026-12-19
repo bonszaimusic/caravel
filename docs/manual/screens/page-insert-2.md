@@ -21,13 +21,13 @@ Image *insert-2*: `in BUILD, tap FX, turn SELECT +8`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | HOLD [FX] · BUILD · T1 · IN PLAY · QUICK |
+| Header | HOLD [FX] QUICK |
 | Body | OFF · TARGET DRY · POST OFF |
 | Body | 1 · 2 · 3 · 4 |
 | Body | INS A · INS B · INS C · FILTER |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · INSERT 2 · SLICER |
-| Footer |  |
+| Body | ALL · INSERT 2 · SLICER |
+| Footer | HOLD [FX] QUICK |
 
 ### Knobs
 

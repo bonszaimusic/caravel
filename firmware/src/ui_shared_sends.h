@@ -54,11 +54,16 @@ static void uxl_sends_tile(int32_t x,int32_t y,uint32_t k,uint32_t value,
         }
     }
 }
+/* SENDS K4's caption (UX 2026-12-18: "MIX" read as wet/dry): the border it moves, between the creative effect and the reverb */
+static const char *uxl_sends_k4(const uxl_chorus_view_t *v)
+{
+    return v->rev_type==FX_STASIS?"STS/RV":v->rev_type==FX_SHIMMER?"SHM/RV":"DLY/RV";
+}
 static void uxl_sends_paint(const uxl_chorus_view_t *v,const uxl_sends_view_t *s,const char *const formatted[4])
 {
     uxl_chorus_minimap_focus(v,3);
     uxl_sends_tile(4,116,0,s->dist,"DIST",formatted[0],v,s);
     uxl_sends_tile(122,116,1,v->send,"CHO",formatted[1],v,s);
     uxl_sends_tile(4,150,2,v->wet,"WET",formatted[2],v,s);
-    uxl_sends_tile(122,150,3,v->wmix,"MIX",formatted[3],v,s);
+    uxl_sends_tile(122,150,3,v->wmix,uxl_sends_k4(v),formatted[3],v,s);
 }

@@ -5,7 +5,7 @@
 <!-- manual:screen: written by tools/manual.py update; never edit by hand -->
 PLAY area MIX. Chapter [9 GLO: mix and tempo](../09-glo.md).
 
-Explained in [9 GLO: mix and tempo, 9.1 LEVEL and TEMPO: the mix in PLAY](../09-glo.md#91-level-and-tempo-the-mix-in-play).
+Explained in [9 GLO: mix and tempo, 9.2 LEVEL: the mix in PLAY](../09-glo.md#92-level-the-mix-in-play).
 
 ## Screen facts
 
@@ -25,20 +25,21 @@ Image *tempo*: `in PLAY, tap GLO, tap GLO`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · icon · PLAY · 120 · ACID |
+| Header | PLAY · ACID · 120 · icon |
 | Body | MIX |
-| Body | 1 · 2 · 3 · 4 |
-| Body | T1 · T2 · T3 · T4 |
-| Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · LEVEL · TEMPO · MIXER |
+| Body | 1 |
+| Body | INT |
+| Body | BPM · SWG · CLK |
+| Body | K1 · K2 · K3 |
+| Body | ALL · CLOCK · LEVEL · MIXER |
 | Footer |  |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | ? | T1 → -3.5 dB |
-| K2 | ? | T2 → -3.5 dB |
-| K3 | ? | T3 → -3.5 dB |
-| K4 | ? | T4 → -3.5 dB |
+| K1 | ? | 120, BPM → 121, 121 BPM |
+| K2 | ? | SWG → 1 % |
+| K3 | ? | INT, CLK → USB, USB |
+| K4 |  | nothing |
 <!-- /manual:generated -->

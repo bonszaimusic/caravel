@@ -661,7 +661,7 @@ static int test_patterns(void)
     press(B_OCTUP);
     press(B_OCTUP);
     bad += check("OCT+ loads (12 BEAT), then HOLD SAVE: UNDO", ui.confirm == CF_NONE && steps_are(t, 11) &&
-                 msg_is("LOADED 12 BEAT") && str_eq(ui.msg2, "[SAVE] HOLD TO UNDO"));
+                 msg_is("LOADED 12 BEAT") && str_eq(ui.msg2, "HOLD [SAVE] UNDO"));
     hold(B_SAVE);
     bad += check("SAVE held: the user's steps and LEN back", !memcmp(t->step, before.step, sizeof t->step) && t->p[P_SLEN] == 32);
     /* a user preset's pattern: listed after the factory ones as U06, with its LEN DIV SWING GATE */
@@ -8758,7 +8758,7 @@ static int test_rec_layer(void)
     rec_down(); frame();
     key_down(white(0)); frame();                        /* a combo: the map at once, cleared */
     ok = ui.layer == LAYER_REC && seq_is_empty(&trk[1]) && !ui.confirm && msg_is("SEQUENCE CLEARED") && !gates() &&
-         str_eq(ui.msg2, "[SAVE] HOLD TO UNDO");
+         str_eq(ui.msg2, "HOLD [SAVE] UNDO");
     key_up(white(0)); frame();
     rec_up();
     ok &= !ui.layer && song.rec == 0u && !transport_req && seq_is_empty(&trk[1]);
@@ -8791,7 +8791,7 @@ static int test_rec_layer(void)
     ok = 1;
     rec_down(); frames(512);
     for (k = 0; k < 3u; k++) {
-        static const char *const NM[3][3] = {{"CLICK REC", "CLICK ON", "CLICK OFF"},
+        static const char *const NM[3][3] = {{"CLICK IN REC", "CLICK ON", "CLICK OFF"},
                                              {"COUNT-IN 1 BAR", "COUNT-IN 2 BARS", "COUNT-IN OFF"},
                                              {"CLICK LEVEL HIGH", "CLICK LEVEL LOW", "CLICK LEVEL MID"}};
         static const uint32_t WANT[3][3] = {{1, 2, 0}, {1, 2, 0}, {2, 0, 1}};
@@ -9413,7 +9413,7 @@ static int test_click_menu(void)
          MI_TAB[MI_CLICK] == MTAB_AUDIO && MI_TAB[MI_CLKLVL] == MTAB_AUDIO && MI_TAB[MI_COUNTIN] == MTAB_AUDIO &&
          menu_get(MI_CLICK) == 0u && menu_get(MI_CLKLVL) == 1u && menu_get(MI_COUNTIN) == 0u;
     for (i = 0; i < 3u; i++)
-        ok &= str_eq(menu_vname(MI_CLICK, i), (const char *[]){"OFF", "REC", "ON"}[i]) &&
+        ok &= str_eq(menu_vname(MI_CLICK, i), (const char *[]){"OFF", "IN REC", "ON"}[i]) &&
               str_eq(menu_vname(MI_CLKLVL, i), (const char *[]){"LOW", "MID", "HIGH"}[i]) &&
               str_eq(menu_vname(MI_COUNTIN, i), (const char *[]){"OFF", "1 BAR", "2 BARS"}[i]);
     bad += check("MENU > AUDIO: CLICK OFF / REC / ON, CLICK LEVEL LOW / MID / HIGH, COUNT-IN OFF / 1 BAR / 2 BARS; OFF MID OFF by default", ok);
@@ -10743,10 +10743,12 @@ static int help_fits(const char *s)
     uint32_t n = help_parse(s, kh, b, sizeof b), i;
     int32_t w = 6 * ((int32_t)n - 1);
     int ok = n >= 2u && n <= 3u;
+    kh_face = &AF_S;                                  /* (the HELP row's face, ui_help.c help_row) */
     for (i = 0; i < n; i++) {
         ok &= kh[i].key < KC_COUNT && kh[i].act[0] != 0;
         w += kh_w(kh[i].key, kh[i].act);
     }
+    kh_face = &AF_M;
     if (!ok || w > 224) printf("  help: \"%s\" %u hints, %d px of 224\n", s, n, w);
     return ok && w <= 224;
 }

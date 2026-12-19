@@ -13,28 +13,31 @@ Explained in [7 LFO: modulation, 7.4 ELASTIC and SPRINGS: knobs that spring back
 
 ### Screen
 
-Reached with: `in BUILD, tap LFO, turn SELECT +5, wait 2000` (from power-on).
+Reached with: `in BUILD, tap LFO, turn SELECT +6, wait 2000` (from power-on).
 
 ![page-springs, springs](../img/page-springs-springs.png)
 
-Image *springs*: `in BUILD, tap LFO, turn SELECT +5, wait 2000`
+Image *springs*: `in BUILD, tap LFO, turn SELECT +6, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | BUILD · SPRINGS · IN PLAY · T1 · ANLG ACID |
-| Body | K1 · COUPLE · OFF · K2 · REFLE… |
-| Body | K3 · SEED · K4 · SYNC · FREE |
-| Body | OFF |
-| Body | -- · -- · -- · -- |
-| Body | FREE · FREE · FREE · FREE |
+| Header | BUILD · T1 · RANDOM SETUP |
+| Body | K1 · BARS · K2 · DEPTH |
+| Body | K3 · SCOPE · TRACK · K4 · SHAPE · SMOOTH |
+| Body | DEFAULT · RND · SNAP |
+| Body | EDIT · ENV · LFO · FX · ARP · SEL · GLO |
 | Footer |  |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | ? | OFF →  |
+| K1 |  | nothing |
 | K2 |  | nothing |
-| K3 |  | nothing |
-| K4 | ? | FREE → 1/8 |
+| K3 | ? | TRACK → ALL |
+| K4 | ? | SMOOTH → DRIFT |
+
+### Messages seen
+
+`RANDOM: RECAPTURE SCOPE`
 <!-- /manual:generated -->

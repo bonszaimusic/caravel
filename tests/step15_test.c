@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* 1.5's sequencer edits (Discussions #178, #173), on the real sequencer and UI sources (with the stubs of tests/ui_test.c):
  *   LEN   SEQ > STEP's KNOB 3 on a note (ui.c note_set_len): right writes clean TIE steps after it (a REST or an empty
- *         step; a chord ties whole), stopping at the next step holding notes (NOTE AHEAD; a REST's kept notes too) and
+ *         step; a chord ties whole), stopping at the next step holding notes (STEP n HAS A NOTE; a REST's kept notes too) and
  *         at LEN (END OF PATTERN); left turns its last TIEs back into RESTs, never the note itself; nothing else moves
  *         (the steps' locks stay); one undo per turn (SAVE held), redo; on a REST / TIE / empty step KNOB 3 is TIME as
  *         before; the DRUM grid's KNOB 3 is still HIT. Played: one note-on, held to the end of its last TIE (as a
@@ -102,8 +102,8 @@ static int len_edit(void)
     ok = note_len(t, 1) == 4u && is_tie(&t->step[4]);
     ui.msg_t = 0;
     turn(EN_K3, 1);
-    ok &= note_len(t, 1) == 4u && msg_is("NOTE AHEAD") && !memcmp(&t->step[5], &ref[5], sizeof ref[5]);
-    bad += check("  it stops before the next note (NOTE AHEAD, that note kept)", ok);
+    ok &= note_len(t, 1) == 4u && msg_is("STEP 6 HAS A NOTE") && !memcmp(&t->step[5], &ref[5], sizeof ref[5]);
+    bad += check("  it stops before the next note (STEP 6 HAS A NOTE, that note kept)", ok);
     turn(EN_K3, -1);
     ok = note_len(t, 1) == 3u && is_rest(&t->step[4]);
     for (i = 0; i < 6u; i++)
@@ -138,7 +138,7 @@ static int len_edit(void)
     t->step[4] = (step_t){{0}, 0, ST_REST, 0, 0, 1, 0, 0};    /* a REST keeping a hit: not overwritten */
     put(t, 3, 50, ST_NOTE);
     turn(EN_K3, 1);
-    ok &= note_len(t, 3) == 1u && msg_is("NOTE AHEAD") && t->step[4].hit == 1u;
+    ok &= note_len(t, 3) == 1u && msg_is("STEP 5 HAS A NOTE") && t->step[4].hit == 1u;
     bad += check("  a REST / TIE / empty step: KNOB 3 TIME (NOTE TIE REST); a REST keeping notes or hits is kept", ok);
 
     /* FORMAT 2 has no drum engine or drum-grid editing mode. */

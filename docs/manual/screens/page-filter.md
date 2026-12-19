@@ -21,14 +21,14 @@ Image *filter*: `in BUILD, tap EDIT, turn SELECT +4, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 3 |
 | Body | 4 |
 | Body | 2 |
 | Body | LP |
 | Body | TYPE · CUT · RES · KTR |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · FILTER · MORE |
+| Body | ALL · FILTER · MORE |
 | Footer |  |
 
 ### Knobs

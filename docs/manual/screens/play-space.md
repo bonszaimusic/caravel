@@ -21,16 +21,15 @@ Image *sends*: `in PLAY`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · icon · PLAY · 120 · ACID |
-| Body | FX |
-| Body | FRZ · NEW · REL |
-| Body | D · E · F |
-| Body | 3 |
-| Body | 1 · 2 |
+| Header | PLAY · ACID · 120 · icon |
+| Body | HOLD · FRZ · NEW · REL |
+| Body | FX · D5 · E5 · F5 |
 | Body | DRY · STS · REV |
-| Body | DIST · CHO · WET · MIX |
+| Body | 1 · 2 |
+| Body | 3 |
+| Body | DIST · CHO · WET · STS/RV |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · SENDS · MODE · REGION |
+| Body | ALL · SENDS · MODE · REGION |
 | Footer |  |
 
 ### Knobs

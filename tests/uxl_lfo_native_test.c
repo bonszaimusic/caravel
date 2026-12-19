@@ -419,7 +419,8 @@ static void play_strip(void)
 {
     static const char *const MOVE[]={"LFO LIVE","RANDOM","JOURNEY","ELASTIC","SPRINGS","PAIR","LFO DEST","LFO SOURCE","LFO SYNC","LFO2","LFO2 SYNC","MOD"};
     static const char *const MOVES[]={"LFO","RANDOM","JOURNEY","ELASTIC","SPRINGS","PAIR","DEST","SRC","SYNC","LFO2","SYNC2","MOD"};
-    static const char *const SHAPE[2]={"ENV","MACRO"};
+    static const char *const SHAPE[2]={"ENV","MACRO 1-4"};
+    static const char *const SHAPES[2]={"ENV","MAC 1-4"};   /* (guess test 2026-12-18: MACRO 1-4, short MAC 1-4) */
     seq_stop();project_init_runtime();memset(&uxl,0,sizeof uxl);web_buttons(0);web_keys(0);ml_off();context();
     pl_committed.profile=PL_FULL;ui_input();context();
     assert(uxl_view_ng(UXL_MOVE)==NELEM(MOVE));
@@ -447,10 +448,10 @@ static void play_strip(void)
     /* SHAPE: two pages, one SELECT detent each way */
     static int16_t p[NTRK][P_COUNT];for(uint32_t t=0;t<NTRK;t++)memcpy(p[t],trk[t].p,sizeof p[t]);
     uxl.area=UXL_SHAPE;uxl_group_set(UXL_SHAPE,0);draw(1);
-    assert(strip_is(UXL_STRIP_Y,SHAPE,SHAPE,2,0));
+    assert(strip_is(UXL_STRIP_Y,SHAPE,SHAPES,2,0));
     web_enc(EN_SELECT,1);ui_input();assert(uxl_view_pos(UXL_SHAPE,uxl_group_now())==1u);
     web_enc(EN_SELECT,-1);ui_input();context();uxl.area=UXL_SHAPE;uxl_group_set(UXL_SHAPE,0);draw(0);
-    assert(strip_is(UXL_STRIP_Y,SHAPE,SHAPE,2,0));
+    assert(strip_is(UXL_STRIP_Y,SHAPE,SHAPES,2,0));
 #if CARAVEL_FX_ARCH_V2
     /* SPACE: SENDS shows DELAY and one detent per tab reaches it */
     song.g[G_RTYPE]=FX_DELAY;uxl.area=UXL_SPACE;uxl_group_set(UXL_SPACE,0);draw(1);
@@ -630,7 +631,7 @@ static void build_everywhere(void)
     /* pages that would collide keep title and layout */
     static const char *const KEEP[]={
 #if !UXL_SPACE_PLAY_B
-        "MACRO",
+        "MACRO 1-4",
 #endif
         "STEP","RANDOM","SPRING","PAIR"};   /* deferred to their ports */
     for(uint32_t i=0;i<NELEM(KEEP);i++){
@@ -813,7 +814,27 @@ static int line_in_x(uint16_t colour,const char *want,int y,int x,int w)
 }
 static int line_in(uint16_t colour,const char *want,int y){return line_in_x(colour,want,y,4+UXL_I,232-2*UXL_I);}
 /* ring pages: the status/message row starts after the rail inset */
-static int line_in_ring(uint16_t colour,const char *want,int y){return line_in_x(colour,want,y,4+UXL_RING_INSET,232-2*UXL_RING_INSET);}
+/* a message in the ring's status row: in M since the 60 cm rule (2026-12-18), its line 2 px higher than the row's S
+ * text, 6 px higher with the page strip under it (its 19 rows end over the strip); compared over the M line's ink rows */
+static int msg_in_ring(uint16_t colour,const char *want,int y)
+{
+    static uint16_t got[240*240];
+    memcpy(got,web_screen(),sizeof got);
+    cv_begin(240,19,T_BG);cv_bg=T_BG;cv_free_text(4+UXL_RING_INSET,0,&AF_M,want,colour,T_BG,232-2*UXL_RING_INSET);
+#if UXL_B_RAILS
+    if(uxl_rails_page()){cv_oy=-(y-6);uxl_b_rails_paint();cv_oy=0;}
+#endif
+    cv_blit(0,y-6);
+    /* every inked pixel of the message is there (a page's own marks may sit next to its last letter) */
+    int same_=1, x0=4+UXL_RING_INSET, x1=x0+text_w(&AF_M,want), ink=0;
+    const uint16_t bg=web_screen()[(y-6)*240+x0];
+    for(int r=y-6+AF_M_CAP_Y;r<y-6+AF_M_CAP_Y+AF_M_CAP_H;r++)
+        for(int x=x0;x<x1&&x<240;x++)
+            if(web_screen()[r*240+x]!=bg){ink++;if(got[r*240+x]!=web_screen()[r*240+x])same_=0;}
+    same_=same_&&ink>50;
+    memcpy((void*)web_screen(),got,sizeof got);
+    return same_;
+}
 static int uxl_ev_group_is_verb(void){return uxl_ev_group()>=0;}
 /* Owner 7258593537: SAVE and MIXER's top tabs are their strip: no title at the
  * header's right, the tabs and everything below the header as before. */
@@ -920,7 +941,7 @@ static void play_ring_strip(void)
             assert(ink>50u||str_eq(full[pos],"PAIR"));}   /* PAIR without a pair: the lock reason only, no explanatory row (UI rule 4) */
         /* a message takes the status row, strip and track list stay */
         ui_message("TEST MESSAGE");draw(0);
-        assert(line_in_ring(T_TEXT,"TEST MESSAGE",198-UXL_STRIP_STATUS_UP)&&strip_is(UXL_STRIP_PLAY_Y,full,shortn,n,pos)&&tracks_moved());
+        assert(msg_in_ring(T_TEXT,"TEST MESSAGE",198-UXL_STRIP_STATUS_UP)&&strip_is(UXL_STRIP_PLAY_Y,full,shortn,n,pos)&&tracks_moved());
         ui.msg_t=0;ui.msg[0]=0;
         /* LFO held: the verbs show in the ring, the bottom rows do not jump */
         fm1_in.buttons=1u<<panel.btn[B_LFO];draw(0);assert(tracks_moved());fm1_in.buttons=0;uxl_mom_poll();

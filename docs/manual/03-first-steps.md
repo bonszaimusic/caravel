@@ -22,7 +22,7 @@ PLAY, the second one builds in BUILD, the third one keeps the result. Each step 
 A **loop** is a short phrase that Caravel records while you play and then repeats. You do this in PLAY.
 
 1. Switch Caravel on. It starts in PLAY, and the header says `PLAY`.
-2. Tap [SEQ]. The LOOP area opens and asks you to `PRESS PLAY`.
+2. Tap [SEQ]. The LOOP area opens and asks you to press `PLAY, THEN REC`.
 3. Tap [PLAY]. The screen now says `PLAY NOTES` and `THEN REC`.
 4. Play a few notes on the keys, for example C4, E4 and G4. The screen says `REC TAKES THIS`, and the footer says
    `REC = CAPTURE`.
@@ -35,7 +35,7 @@ Chapter [11 SEQ and REC](11-seq.md) explains the LOOP area, its knobs and how to
 
 <!-- manual:walkthrough
 Switch on: PLAY | in PLAY -> header "PLAY"
-Open the LOOP area | tap SEQ -> "PRESS PLAY"
+Open the LOOP area | tap SEQ -> "PLAY, THEN REC"
 Start the clock | tap PLAY -> "PLAY NOTES" and "THEN REC"
 Play three notes | C4, E4, G4, wait 1000 -> "REC TAKES THIS" and "REC = CAPTURE"
 Keep them as a loop | tap REC, wait 4000 -> "2 BARS" and "QUANT" and "FROM" and "ROTATE"
@@ -58,7 +58,7 @@ Go to BUILD | in BUILD -> header "TRACKS"
 Hold SEQ for the tools | hold SEQ -> header "SEQ TOOLS"
 Clear the sequence | F3 -> "SEQUENCE CLEARED"
 Random notes | C4 -> "RANDOM NOTES"
-Twice as long | D5 -> "DOUBLED: 32 STEPS" and "32 STEP"
+Twice as long | D5 -> "DOUBLED: 32 STEPS" and "32"
 Let go of SEQ | let go -> header "TRACKS"
 Undo | wait 3000, hold SAVE -> "UNDO/REDO T1"
 -->

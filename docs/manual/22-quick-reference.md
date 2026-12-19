@@ -28,6 +28,7 @@ every change.
 | turn ALGO | BUILD | Select the track (T1 to T4). |
 | turn PRESETS | BUILD | Choose the preset of the selected track. |
 | turn SELECT | BUILD | Next page of the group, for example STEP to page 2/3. |
+| tap the same button again | BUILD | Next page of the group, as turning SELECT; for example [GLO]: CLOCK, then MIXER. |
 | hold [SAVE] | BUILD, after a change | Undo or redo the last change of the track (`UNDO/REDO T1`). |
 | hold [FX] [GLO] [SEL] [EDIT] [SEQ] [REC] | BUILD | Open that button's quick layer while held. |
 | tap [SEQ] twice quickly | BUILD | Keep SEQ TOOLS open without holding; tap [SEQ] again to close. |
@@ -93,6 +94,7 @@ in BUILD, hold SEQ, F5 -> "STEP IS EMPTY"
 in BUILD, hold SEQ, G3 -> "REVERSED"
 in BUILD, hold SEQ, F4, tap OCT- -> "EUCLID CANCELLED"
 in BUILD, hold GLO, F4, F4, F4, F4 -> "200"
+in BUILD, tap GLO, wait 800, tap GLO -> "PAN"
 in BUILD, tap SAVE -> "PROJECT" and "USER" and "PRESET" and "PHRASE" and "TOOLS"
 -->
 

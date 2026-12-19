@@ -21,12 +21,12 @@ Image *project*: `in PLAY, tap SAVE`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · PLAY · PROJECT · ACID |
+| Header | PLAY · PROJECT |
 | Body | A · EMPTY |
 | Body | B · EMPTY |
 | Body | C · EMPTY |
 | Body | D · EMPTY |
-| Body | SLOT · INIT · LOAD · SAVE |
+| Body | SLOT · NEW · LOAD · SAVE |
 | Body | K1 · K2 · K3 · K4 |
 | Footer | `EDIT` NAME |
 <!-- /manual:generated -->

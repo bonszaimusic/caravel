@@ -25,16 +25,16 @@ Image *vary*: `in PLAY, tap SEQ, turn SELECT +1`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · icon · PLAY · 120 · ACID |
+| Header | PLAY · ACID · 120 · icon |
 | Body | LOOP · 1/2 · EMPTY |
-| Body | SEQ · PAUS · UNDO · CLR |
-| Body | D · E · F · G |
-| Body | PRESS PLAY |
+| Body | HOLD · PAUS · UNDO · CLR |
+| Body | SEQ · D5 · E5 · F5 · G5 |
+| Body | PLAY, THEN REC |
 | Body | STEP SEQ: HOLD HOME |
 | Body | 2 BARS |
 | Body | LENGTH |
 | Body | K1 |
-| Body | 1 ALL · LOOP |
+| Body | ALL · LOOP |
 | Footer |  |
 
 ### Knobs
@@ -59,7 +59,7 @@ No message and no change: F3, F#3, G3, G#3, A3, A#3, B3, C4, C#4, D4, D#4, E4, F
 
 | Button | Message | Screen change |
 | --- | --- | --- |
-| PLAY | none | PRESS PLAY, STEP SEQ: HOLD HOME → PLAY NOTES, THEN REC |
+| PLAY | none | PLAY, THEN REC, STEP SEQ: HOLD HOME → PLAY NOTES, THEN REC |
 | REC | NO CLOCK: PRESS PLAY |  → NO CLOCK: PRESS PLAY |
 | OCT- | none |  |
 | OCT+ | none |  |

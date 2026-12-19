@@ -13,17 +13,17 @@ Explained in [7 LFO: modulation, 7.2 RANDOM: a random change, and back](../07-lf
 
 ### Screen
 
-Reached with: `in BUILD, tap LFO, turn SELECT -5, wait 2000` (from power-on).
+Reached with: `in BUILD, tap LFO, turn SELECT +7, wait 2000` (from power-on).
 
 ![page-random, random](../img/page-random-random.png)
 
-Image *random*: `in BUILD, tap LFO, turn SELECT -5, wait 2000`
+Image *random*: `in BUILD, tap LFO, turn SELECT +7, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | BUILD · RANDOM · IN PLAY · T1 · ANLG ACID |
-| Body | K1 · BARS · K2 · DEPTH |
-| Body | K3 · SCOPE · TRACK · K4 · SHAPE · SMOOTH |
+| Header | BUILD · T1 · JOURNEY SETUP |
+| Body | K1 · SCOPE · THIS · K2 · TRANSP · FREE |
+| Body | K3 · WAIT |
 | Body | DEFAULT · RND · SNAP |
 | Body | EDIT · ENV · LFO · FX · ARP · SEL · GLO |
 | Footer |  |
@@ -32,12 +32,12 @@ Image *random*: `in BUILD, tap LFO, turn SELECT -5, wait 2000`
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 |  | nothing |
-| K2 |  | nothing |
-| K3 | ? | TRACK → ALL |
-| K4 | ? | SMOOTH → DRIFT |
+| K1 | ? | THIS → ALL |
+| K2 | ? | FREE → CONT |
+| K3 |  | nothing |
+| K4 |  | nothing |
 
 ### Messages seen
 
-`RANDOM: RECAPTURE SCOPE`
+`JOURNEY: ALL TRACKS`, `TRANSPORT CONTINUE`, `JOURNEY WAIT 1 BAR`
 <!-- /manual:generated -->

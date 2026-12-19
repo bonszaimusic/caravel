@@ -97,9 +97,9 @@ in BUILD, tap SAVE, turn SELECT +2, turn K2 +3, wait 2000, tap EDIT, turn SELECT
 <!-- maintainer: "no effects" (the factory presets are dry) is from docs/engines/hades-engine.md, not checked on the emulator. -->
 
 <!-- manual:example
-in BUILD, hold EDIT, B3 -> "1 /8" and "DEEP SUB"
-in BUILD, hold EDIT, B3, turn K2 +3 -> "4 /8" and "SUB ONLY"
-in BUILD, hold EDIT, B3, turn K2 +7 -> "8 /8" and "RAW LEAD"
+in BUILD, hold EDIT, B3 -> "1" and "/8" and "DEEP SUB"
+in BUILD, hold EDIT, B3, turn K2 +3 -> "4" and "/8" and "SUB ONLY"
+in BUILD, hold EDIT, B3, turn K2 +7 -> "8" and "/8" and "RAW LEAD"
 -->
 
 <!-- manual:screens -->

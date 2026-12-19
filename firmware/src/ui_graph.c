@@ -7,6 +7,13 @@
  * graph_signature() changes. The look:
  * curves THEME (2 px), guides and empty marks RAISE, captions MID / DIM, the active thing ACCENT,
  * bars rounded; a list's selected row is a THEME bar with INK text. */
+/* the drawing files' fills keep to gfx.c cv_lim, as the blits do */
+static inline void lcd_fill_lim(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
+{
+    if (y < cv_lim)
+        lcd_fill(x, y, w, y + h > cv_lim ? cv_lim - y : h, c);
+}
+#define lcd_fill lcd_fill_lim
 #define PANEL_X0 10                                  /* the graphs' inner area: x 10..230 */
 #define PANEL_W 220
 #define GOY 11                                       /* graphs drawn on a 100 px scale sit at y 11..111 */

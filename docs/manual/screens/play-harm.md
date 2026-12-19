@@ -21,16 +21,15 @@ Image *chords*: `in PLAY, tap SEL`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · icon · PLAY · 120 · ACID |
+| Header | PLAY · ACID · 120 · icon |
 | Body | HARM |
-| Body | SEL · HOLD · RST |
-| Body | PREV · NEXT |
-| Body | D · E · F · G |
+| Body | HOLD · PREV · NEXT · HOLD · RST |
+| Body | SEL · D5 · E5 · F5 · G5 |
 | Body | 1 · 3 |
 | Body | OFF · OFF |
 | Body | H ROOT · CHORD · LEFT · LATCH |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · CHORDS · HARM |
+| Body | ALL · CHORDS · HARM |
 | Footer |  |
 
 ### Knobs

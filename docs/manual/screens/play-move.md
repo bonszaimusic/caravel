@@ -21,11 +21,11 @@ Image *lfo-live*: `in PLAY, tap LFO`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · icon · PLAY · 120 · ACID |
+| Header | PLAY · ACID · 120 · icon |
 | Body | 1 · 2 · 3 · 4 |
 | Body | RATE · PIT · FLT · AMP |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · LFO LIVE · RANDOM |
+| Body | ALL · LFO LIVE · RANDOM |
 | Footer |  |
 
 ### Knobs

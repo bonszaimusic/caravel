@@ -46,13 +46,15 @@ Everything in this chapter is set in BUILD. The menu it uses is explained in [21
 
 **For:** choosing which MIDI channels play which track, and what MIDI may do besides.
 
+Page 1 has `MIDI IN` and `T1 CHANNEL` to `T3 CHANNEL` on K1 to K4; SELECT shows page 2 with `T4 CHANNEL`, `AUTO SELECT`, `SCREEN WAKE` and `LEARN CLEAR`.
+
 | Row | Values | What it does |
 | --- | --- | --- |
 | `MIDI IN` | `CH1-4`, `SEL`, `CH5-8`, `CH9-12`, `CH13-16`, `TRACK` | `CH1-4`: channel 1 plays track 1 up to channel 4 for track 4 (`CH5-8` and the others: the same with those channels). `SEL`: every channel plays the selected track. `TRACK`: each track listens to the channel in its own row below. |
-| `T1 CHANNEL` to `T4 CHANNEL` | `1` to `16`, `OMNI`, `OFF` | The channel of track 1 to 4 when `MIDI IN` is `TRACK`. |
+| `T1 CHANNEL` to `T4 CHANNEL` | `1` to `16`, `OMNI`, `OFF` | The channel of track 1 to 4 when `MIDI IN` is `TRACK`. Changing one sets `MIDI IN` to `TRACK` and shows `MIDI IN: TRACK`. |
 | `AUTO SELECT` | switch | On: a note on a track's channel selects that track. |
 | `SCREEN WAKE` | `+MIDI`, `PANEL` | What wakes a dark screen (`SCREEN OFF` in DISPLAY): `+MIDI` the panel and MIDI, `PANEL` only the panel. |
-| `LEARN CLEAR` | OCT+ | Forgets every learned controller (`LEARN CLEARED`; with none, `NOTHING LEARNED`). |
+| `LEARN CLEAR` | K4 right, or OCT+ | Forgets every learned controller (`LEARN CLEARED`; with none, `NOTHING LEARNED`). |
 
 `MIDI IN` and the four channels are saved with the project; the other rows are settings of the device.
 
@@ -62,13 +64,15 @@ Everything in this chapter is set in BUILD. The menu it uses is explained in [21
      and steps below, NOTHING LEARNED. -->
 
 <!-- manual:example
-in BUILD, tap GLO, tap GLO, turn ALGO +3, wait 1500 -> "MIDI" and "MIDI IN" and "CH1-4" and "AUTO SELECT" and "LEARN CLEAR"
+in BUILD, tap GLO, tap GLO, turn ALGO +3, wait 1500 -> "MIDI" and "MIDI IN" and "CH1-4" and "T1 CHANNEL" and "T3 CHANNEL" and "PAGE 1/2"
 in BUILD, tap GLO, tap GLO, turn ALGO +3, tap OCT+ -> "SEL"
 in BUILD, tap GLO, tap GLO, turn ALGO +3, turn K1 +5 -> "TRACK"
-in BUILD, tap GLO, tap GLO, turn ALGO +3, wait 1500 -> "T1 CHANNEL" and "T4 CHANNEL" and "4"
-in BUILD, tap GLO, tap GLO, turn ALGO +3, turn PRESETS +1, turn K1 +4 -> "T1 CHANNEL" and "5"
-in BUILD, tap GLO, tap GLO, turn ALGO +3, turn PRESETS +6, tap OCT- -> "SCREEN WAKE" and "PANEL"
-in BUILD, tap GLO, tap GLO, turn ALGO +3, turn PRESETS +7, tap OCT+ -> "NOTHING LEARNED"
+in BUILD, tap GLO, tap GLO, turn ALGO +3, turn K2 +4 -> "T1 CHANNEL" and "5"
+in BUILD, tap GLO, tap GLO, turn ALGO +3, turn K2 +1 -> "MIDI IN: TRACK"
+in BUILD, tap GLO, tap GLO, turn SELECT +7, wait 1500 -> "T4 CHANNEL" and "4" and "AUTO SELECT" and "LEARN CLEAR" and "PAGE 2/2"
+in BUILD, tap GLO, tap GLO, turn SELECT +7, turn K3 -1 -> "SCREEN WAKE" and "PANEL"
+in BUILD, tap GLO, tap GLO, turn SELECT +7, turn K4 +1, tap OCT+ -> "NOTHING LEARNED"
+in BUILD, tap GLO, tap GLO, turn SELECT +7, turn K4 +1 -> "NOTHING LEARNED"
 -->
 
 ## 20.3 MIDI LEARN: a controller's knob on any parameter
@@ -100,7 +104,7 @@ in BUILD, hold GLO, D4, let go, turn K1 +1, tap OCT+ -> "LEARN DONE"
 
 <!-- manual:task "external clock" "MIDI clock" "sync" "slave" "start with the master" "resync" -->
 
-**For:** following the tempo of a computer or another instrument. Set `CLK` on the CLOCK page to `USB` or `TRS` ([9.3](09-glo.md#93-clock-tempo-swing-and-the-clock-source)).
+**For:** following the tempo of a computer or another instrument. Set `CLK` on the CLOCK page to `USB` or `TRS` ([9.1](09-glo.md#91-clock-tempo-swing-and-the-clock-source)).
 
 | Control | On the screen | What it does |
 | --- | --- | --- |
@@ -117,8 +121,8 @@ A bar needs a MIDI Start from the master first; without it the screen says `WAIT
      Timing on hardware: NOT RUN (owner). -->
 
 <!-- manual:example
-in BUILD, tap GLO, turn SELECT +1, turn K3 +1, tap PLAY -> "RESYNC: NEED CLOCK"
-in BUILD, tap GLO, turn SELECT +1, turn K3 +2, tap PLAY -> "RESYNC: NEED CLOCK"
+in BUILD, tap GLO, turn K3 +1, tap PLAY -> "RESYNC: NEED CLOCK"
+in BUILD, tap GLO, turn K3 +2, tap PLAY -> "RESYNC: NEED CLOCK"
 -->
 
 <!-- manual:screens -->

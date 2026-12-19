@@ -248,11 +248,12 @@ int main(int argc, char **argv)
             }
             assert(groups >= 2u);
         }
-        {   /* GLO LEVEL: the four knobs are the four tracks' LEVEL, four entries of the journal; all four go back */
+        {   /* GLO LEVEL (MIX's second group, after CLOCK): the four knobs are the four tracks' LEVEL, four entries of the
+             * journal; all four go back */
             int32_t was[4];
             press(B_GLO);
-            for (unsigned g = 0; g < 6u && uxl_group_now(); g++) turn(EN_SELECT, 1);
-            assert(uxl.area == UXL_MIX && !uxl_group_now());
+            for (unsigned g = 0; g < 6u && uxl_group_now() != 1u; g++) turn(EN_SELECT, 1);
+            assert(uxl.area == UXL_MIX && uxl_group_now() == 1u);
             for (unsigned t = 0; t < 4u; t++) was[t] = trk[t].p[P_LEVEL];
             hold(B_LFO, 300);
             for (unsigned t = 0; t < 4u; t++) { web_buttons(1u << B_LFO); turn(EN_K1 + t, -4); }

@@ -119,7 +119,9 @@ int main(void)
         uint32_t n = help_parse(help_page(), kh, b, sizeof b);
         int32_t w = 12;
         assert(n == 2u && kh[0].key == KC_K1 && kh[1].key == KC_K2);
+        kh_face = &AF_S;                                /* (the HELP row's face, ui_help.c help_row) */
         for (uint32_t i = 0; i < n; i++) w += kh_w(kh[i].key, kh[i].act);
+        kh_face = &AF_M;
         assert(w <= 224);
     }
     /* DLY, REVERB, ENV DEST, FILTER name no destination; MORE only its K1; K1 of REVERB is the TYPE, DLY's four knobs are global */
@@ -137,7 +139,9 @@ int main(void)
                 else if (k == 4u) assert(PAGES[p].id[0] == P_SPRD);
                 else assert(PAGES[p].id[0] == G_DTIME && PAGES[p].id[3] == G_DMIX && PAGES[p].scope == SC_GLOBAL);
                 khint_t kh[3]; char b[48];
+                kh_face = &AF_S;
                 assert(help_parse(help_page(), kh, b, sizeof b) == (k == 3u ? 2u : 1u) && kh_w(kh[0].key, kh[0].act) <= 224);
+                kh_face = &AF_M;
             }
     }
     printf("uxl_help_native PASS: %u footerless pages (%u footer pages)\n", done, flat);

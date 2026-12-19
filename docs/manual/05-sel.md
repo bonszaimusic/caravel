@@ -9,11 +9,11 @@
 - [5.2 HARM: what the track does with harmony](#52-harm-what-the-track-does-with-harmony)
   - [KEY and CHORD](#key-and-chord)
 - [5.3 GLOBAL HARMONY and PROGRESSION: one key for all tracks](#53-global-harmony-and-progression-one-key-for-all-tracks)
-- [5.4 SCALE SET: root, scale and chord at a glance](#54-scale-set-root-scale-and-chord-at-a-glance)
+- [5.4 SEL SET: root, scale and chord at a glance](#54-sel-set-root-scale-and-chord-at-a-glance)
 <!-- /manual:toc -->
 
 <!-- manual:summary -->
-The HARMONY area of PLAY, keys, scales and chords, and SCALE SET.
+The HARMONY area of PLAY, keys, scales and chords, and SEL SET.
 <!-- /manual:summary -->
 
 <!-- manual:part play -->
@@ -23,12 +23,13 @@ The HARMONY area of PLAY, keys, scales and chords, and SCALE SET.
 <!-- manual:task "play chords" "chord latch" "harmony root" -->
 <!-- manual:page SEL CHORDS -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [SEL], page 1 of 4
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [SEL], page 1 of 4; in BUILD: tap [SEL] (page `HARM`) · applies to: this track
 <!-- /manual:where-out -->
 
-<!-- manual:covers play-harm d1fa62c5394e -->
+<!-- manual:covers play-harm 5b20f24c67c2 -->
 
-**For:** playing chords from single keys, and holding them.
+**For:** playing chords from single keys, and holding them. The same page opens first in BUILD too (tap [SEL]; the strip
+says `CHORDS`), with the same knobs: `tap SEL, turn K2` picks a chord, `tap SEL, turn K4` latches, in both modes.
 
 | Knob | On the screen | What it does |
 | --- | --- | --- |
@@ -38,9 +39,10 @@ The HARMONY area of PLAY, keys, scales and chords, and SCALE SET.
 
 | K3 | `LEFT` | With GLOBAL HARMONY on: how many bars are left on this chord (`INF` while it is held). |
 
-**Keys** (hold [SEL]; the screen's `D E F G` row): D5 `PREV` the chord before, E5 `NEXT` the next chord, F5 `HOLD` stays
+**Keys** (hold [SEL]; the screen's pad row: `HOLD` over the `SEL` chip, then the pads `D5` to `G5`): D5 `PREV` the chord before, E5 `NEXT` the next chord, F5 `HOLD` stays
 on this chord (the status line says `HARM C HOLD`; F5 again lets go), G5 `RST` back to the first chord. Without [SEL] held the
-keys play notes.
+keys play notes. These keys are PLAY's: in BUILD, holding [SEL] opens SEL SET (5.4), where the keys set the root, and BUILD's
+CHORDS draws no pad row.
 
 <!-- maintainer: keys checked on the emulator (hold SEL, E5: 1 C -> 2 C; F5: header HOLD; G5: back to 1); LEFT's
      meaning (bars left, INF when held) from the source ui_play_pages.h uxl_pcp_harm: the probe does not read its value. -->
@@ -52,6 +54,13 @@ in PLAY, tap SEL, turn K2 +1 -> "HARMONY OFF"
 in PLAY, tap SEL, tap SEL, tap SEL, turn K1 +1, tap SEL, tap SEL, turn K2 +1 -> "2 C"
 in PLAY, tap SEL, turn K4 +1 -> "NEW"
 in PLAY, tap SEL, turn K4 +5 -> "STACK"
+in BUILD, tap SEL -> "H ROOT" and "CHORD" and "LEFT" and "LATCH" and "CHORDS"
+in BUILD, tap SEL, turn K1 +1 -> "C#"
+in BUILD, tap SEL, turn K2 +1 -> "HARMONY OFF"
+in BUILD, tap SEL, turn SELECT +2, turn K1 +1, turn SELECT -2, turn K2 +1 -> "2 C"
+in BUILD, tap SEL, turn K4 +1 -> "NEW"
+in BUILD, tap SEL, hold HOME, wait 1200 -> "CHORDS" and "PREV" and "NEXT"
+in PLAY, tap SEL, hold HOME, wait 1200 -> "CHORDS" and "LATCH"
 in PLAY, tap SEL, tap SEL, tap SEL, turn K1 +1, tap SEL, tap SEL, hold SEL, E5, let go -> "2 C"
 in PLAY, tap SEL, tap SEL, tap SEL, turn K1 +1, tap SEL, tap SEL, hold SEL, E5, D5, let go -> "1 C"
 in PLAY, tap SEL, tap SEL, tap SEL, turn K1 +1, tap SEL, tap SEL, hold SEL, F5, let go -> "HARM C HOLD"
@@ -67,9 +76,11 @@ in PLAY, tap SEL, tap SEL, tap SEL, turn K1 +1, tap SEL, tap SEL, hold SEL -> "P
 **Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [SEL], page 2 of 4; in BUILD: tap [SEL] · applies to: this track
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-harm 1f452772ccd9 -->
+<!-- manual:covers page-harm 148edb51ec72 -->
 
-**For:** choosing whether the track plays your notes, chords, or chords from another track.
+**For:** choosing whether the track plays your notes, chords, or chords from another track. The second [SEL] page in PLAY
+and in BUILD: tap [SEL] again, or SELECT +1 from CHORDS. In BUILD, where K3 is free, the page says where the chord is:
+`CHORD` `HOLD SEL`, K3 of SEL SET (5.4).
 
 | Knob | On the screen | What it does |
 | --- | --- | --- |
@@ -81,28 +92,28 @@ in PLAY, tap SEL, tap SEL, tap SEL, turn K1 +1, tap SEL, tap SEL, hold SEL -> "P
 With `MODE` on `NOTES` or `CHORD`, the next page is **KEY**; with `CHORD` there is also a **CHORD** page.
 
 <!-- manual:example
-in BUILD, tap SEL, wait 2000 -> "MODE" and "OFF" and "HARM"
-in BUILD, tap SEL, turn K1 -1, wait 2000 -> "NOTES" and "KEY"
-in BUILD, tap SEL, turn K1 +1, wait 2000 -> "CHORD" and "DIA3" and "CLOSE" and "FROM"
-in BUILD, tap SEL, turn K1 +1, turn K2 +1 -> "HARM"
-in BUILD, tap SEL, turn K1 +1, turn K3 +1 -> "DIA7"
-in BUILD, tap SEL, turn K1 +1, turn K4 +1 -> "OPEN"
-in BUILD, tap SEL, turn K1 +2, wait 2000 -> "EXT" and "7+9" and "CHORD SRC"
-in BUILD, tap SEL, turn K1 +2, turn K2 +1 -> "T2"
-in BUILD, tap SEL, turn K1 +2, turn K4 -1 -> "-1"
+in BUILD, tap SEL, tap SEL, wait 2000 -> "MODE" and "OFF" and "HARM"
+in BUILD, tap SEL, turn SELECT +1, turn K1 -1, wait 2000 -> "NOTES" and "KEY"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +1, wait 2000 -> "CHORD" and "DIA3" and "CLOSE" and "FROM"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn K2 +1 -> "HARM"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn K3 +1 -> "DIA7"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn K4 +1 -> "OPEN"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +2, wait 2000 -> "EXT" and "7+9" and "CHORD SRC"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +2, turn K2 +1 -> "T2"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +2, turn K4 -1 -> "-1"
 in PLAY, tap SEL, tap SEL -> "MODE" and "OFF"
 -->
 
 ### KEY and CHORD
 
-<!-- manual:covers page-key 0044f2354991 -->
-<!-- manual:covers page-chord ef71f4f58528 -->
+<!-- manual:covers page-key 83c5c8c632f0 -->
+<!-- manual:covers page-chord 90c27f3de41d -->
 
-**For:** the track's own key (KEY page) and its chord keys (CHORD page); in BUILD, SELECT after HARM.
+**For:** the track's own key (KEY page) and its chord keys (CHORD page); in PLAY and BUILD, SELECT after HARM.
 
 | Page | Knob | On the screen | What it does |
 | --- | --- | --- | --- |
-| KEY | K1 | `KEY FROM` | `OWN`: the track's own key below. |
+| KEY | K1 | `FROM` | `OWN`: the track's own key below; `T1` .. `T4`: the key of that track. |
 | KEY | K2 | `ROOT` | The root (`C#`). |
 | KEY | K3 | `SCL` | The scale: `CHR` (all notes), `MAJ`, … `PEN`. |
 | KEY | K4 | `QNT` | Moving notes into the scale: `OFF`, `SNAP`, … `SEQ+T`. |
@@ -110,16 +121,16 @@ in PLAY, tap SEL, tap SEL -> "MODE" and "OFF"
 | CHORD | K2 | `VOIC` | The voicing: `CLOSE`, `OPEN`, `+OCT`. |
 | CHORD | K3 | `LATCH` | `OFF`, `NEW`, `STACK` (as on CHORDS). |
 
-<!-- maintainer: the other KEY FROM values and the QNT values between SNAP and SEQ+T were not listed by the probe. -->
+<!-- maintainer: FROM was KEY FROM until 2026-12-18 (60 cm); the FROM values T1 .. T4 are from the source (ui_lfo2.c), the QNT values between SNAP and SEQ+T were not listed by the probe. -->
 
 <!-- manual:example
-in BUILD, tap SEL, turn K1 +1, turn SELECT +1, wait 2000 -> "KEY FROM" and "OWN" and "ROOT" and "SCL" and "QNT"
-in BUILD, tap SEL, turn K1 +1, turn SELECT +1, turn K2 +1 -> "C#"
-in BUILD, tap SEL, turn K1 +1, turn SELECT +1, turn K3 +1 -> "MAJ"
-in BUILD, tap SEL, turn K1 +1, turn SELECT +1, turn K4 +1 -> "SNAP"
-in BUILD, tap SEL, turn K1 +1, turn SELECT +1, turn K4 +5 -> "SEQ+T"
-in BUILD, tap SEL, turn K1 +1, turn SELECT +2, wait 2000 -> "CHRD" and "VOIC" and "LATCH"
-in BUILD, tap SEL, turn K1 +1, turn SELECT +2, turn K3 +5 -> "STACK"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +1, wait 2000 -> "FROM" and "OWN" and "ROOT" and "SCL" and "QNT"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +1, turn K2 +1 -> "C#"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +1, turn K3 +1 -> "MAJ"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +1, turn K4 +1 -> "SNAP"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +1, turn K4 +5 -> "SEQ+T"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +2, wait 2000 -> "CHRD" and "VOIC" and "LATCH"
+in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +2, turn K3 +5 -> "STACK"
 -->
 
 ## 5.3 GLOBAL HARMONY and PROGRESSION: one key for all tracks
@@ -127,14 +138,14 @@ in BUILD, tap SEL, turn K1 +1, turn SELECT +2, turn K3 +5 -> "STACK"
 <!-- manual:task "global key" "global scale" "chord progression" -->
 <!-- manual:page SEL GLOBAL HARMONY -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [SEL], page 3 of 4; in BUILD: tap [SEL], turn SELECT +1 (page `HARMONY`) · applies to: all tracks
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [SEL], page 3 of 4; in BUILD: tap [SEL], turn SELECT +2 (page `HARMONY`) · applies to: all tracks
 <!-- /manual:where-out -->
 <!-- manual:page SEL PROGRESSION -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
-**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [SEL], page 4 of 4; in BUILD: tap [SEL], turn SELECT +1 (page `HARMONY`) · applies to: all tracks
+**Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [SEL], page 4 of 4; in BUILD: tap [SEL], turn SELECT +2 (page `HARMONY`) · applies to: all tracks
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-harmony 75ac7b219db1 -->
+<!-- manual:covers page-harmony 94099367f73e -->
 
 **For:** one key and scale for all tracks, and a row of chords they follow.
 
@@ -160,8 +171,8 @@ in PLAY, tap SEL, tap SEL, tap SEL -> "GLOBAL HARMONY" and "ACTIVE" and "ROOT" a
 in PLAY, tap SEL, tap SEL, tap SEL, turn K1 +1 -> "HARMONY ON"
 in PLAY, tap SEL, tap SEL, tap SEL, turn K2 +1 -> "C#"
 in PLAY, tap SEL, tap SEL, tap SEL, turn K3 +5 -> "PEN"
-in BUILD, tap SEL, turn SELECT +1, wait 2000 -> "ACTIVE" and "SCALE" and "GLOBAL HARMONY"
-in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn K2 +1 -> "HARMONY ON"
+in BUILD, tap SEL, turn SELECT +2, wait 2000 -> "ACTIVE" and "SCALE" and "GLOBAL HARMONY"
+in BUILD, tap SEL, turn SELECT +2, turn K1 +1, turn K2 +1 -> "HARMONY ON"
 in PLAY, tap SEL, tap SEL, tap SEL, tap SEL -> "PROGRESSION" and "CHORD" and "ROOT" and "BARS"
 in PLAY, tap SEL, tap SEL, tap SEL, tap SEL, turn K2 +1 -> "D" and "m"
 in PLAY, tap SEL, tap SEL, tap SEL, tap SEL, turn K2 -1 -> "dim"
@@ -174,17 +185,21 @@ in PLAY, tap SEL, tap SEL, tap SEL, turn K1 +1, tap SEL, hold SEL, D4+F4+A4, let
 
 <!-- manual:part build -->
 
-## 5.4 SCALE SET: root, scale and chord at a glance
+## 5.4 SEL SET: root, scale and chord at a glance
 
 <!-- manual:task "choose a scale" "root note" "transpose" -->
-<!-- manual:page SEL SCALE SET -->
+<!-- manual:page SEL SEL SET -->
 <!-- manual:where-out: written by tools/manual.py update; never edit by hand -->
 **Where:** PLAY·ALL ○ · PLAY·LEAN ○ · BUILD ● — in BUILD: hold [SEL]
 <!-- /manual:where-out -->
 
-<!-- manual:covers scl-set 15f7b909668e -->
+<!-- manual:covers sel-set 06737c0c565a -->
 
-**For:** setting the track's root, scale, chord and voicing while you hold [SEL].
+**For:** setting the track's root, scale, chord and voicing while you hold [SEL] (`SEL SET`, the same name in PLAY and BUILD). In BUILD the header shows the track (`T1`) with the `ALGO` keycap, the knob that selects the track (2.4).
+The sixteen scale cells are K2's values, not keys: the line above them says `K2: SCALE` and what the keys set. A track
+without a key of its own (the default: it follows the HARMONY key) shows `H ROOT` / `H SCL` (`KEYS: ROOT`): the keys and
+K1 set the one HARMONY key every such track uses, the same root as GLOBAL HARMONY's `ROOT` (5.3). A track with its own key
+shows `ROOT` / `SCL`: the keys set that track's root.
 
 | Knob or key | On the screen | What it does |
 | --- | --- | --- |
@@ -195,7 +210,10 @@ in PLAY, tap SEL, tap SEL, tap SEL, turn K1 +1, tap SEL, hold SEL, D4+F4+A4, let
 | [OCT-] | `UNDO` | Puts back what you changed since you held [SEL]: `SCALE PUT BACK`. |
 
 <!-- manual:example
-in BUILD, hold SEL -> header "SCALE SET" and "H ROOT" and "H SCL" and "CHRD" and "VOIC" and "DOR"
+in BUILD, hold SEL -> header "SEL SET" and "H ROOT" and "H SCL" and "CHRD" and "VOIC" and "DOR"
+in BUILD, hold SEL -> "K2: SCALE" and "KEYS: ROOT"
+in PLAY, hold SEL -> "K2: SCALE" and "KEYS: ROOT"
+in BUILD, tap SEL, tap SEL -> "CHORD" and "HOLD SEL"
 in BUILD, hold SEL, G3 -> "G"
 in BUILD, hold SEL, turn K1 +1 -> "C#"
 in BUILD, hold SEL, turn K2 +1 -> "MAJ"
@@ -207,7 +225,7 @@ in BUILD, hold SEL, turn K1 +1, tap OCT- -> "SCALE PUT BACK"
 <!-- manual:screens -->
 <!--
 For the maintainers, not the reader: the screens of this chapter (screen reference docs/manual/screens/).
-- SCL SET (screens/scl-set.md): Quick layer: hold SEL.
+- SEL SET (screens/sel-set.md): Quick layer: hold SEL.
 - HARM (screens/play-harm.md): PLAY area HARM.
 - KEY (screens/page-key.md): BUILD page in the SCL family.
 - CHORD (screens/page-chord.md): BUILD page in the SCL family.

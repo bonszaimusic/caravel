@@ -36,10 +36,13 @@
 /* (the user manual, tools/manual.py, only with -DWEB_DOC=1: never in the page's build nor in the firmware) what the UI draws,
  * through gfx.c's host hooks, as a log web_doc_screen() returns (manual_probe.mjs puts it together as tests/ui_render.c does):
  *   B                         a canvas begun
- *   T x0 y0 x1 y1 flags text  a text's ink box on that canvas (flags: gfx.c GFX_HOOK_TEXT)
+ *   U x0 y0 x1 y1 flags h fg bg text
+ *                             a text's ink box on that canvas (flags: gfx.c GFX_HOOK_TEXT), its face's line height
+ *                             (GFX_HOOK_PEN; 0 for a keycap label or an icon) and its ink on what it is drawn on (RGB565)
  *   S x y r0 w h              the canvas sent to the screen at x y, its rows r0..h-1 */
-static char web_doc_buf[49152];
+static char web_doc_buf[65536];
 static uint32_t web_doc_len, web_doc_full;
+static int32_t web_doc_pen_h, web_doc_fg, web_doc_bg;      /* GFX_HOOK_PEN / GFX_HOOK_INK of the text being hooked */
 static void web_doc_num(int32_t v)
 {
     char t[12];
@@ -58,8 +61,10 @@ static void web_doc_ev(char kind)
 }
 static void web_doc_text(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *s, uint32_t flags)
 {
-    web_doc_ev('T');
+    web_doc_ev('U');
     web_doc_num(x0); web_doc_num(y0); web_doc_num(x1); web_doc_num(y1); web_doc_num((int32_t)flags);
+    web_doc_num(web_doc_pen_h); web_doc_num(web_doc_fg); web_doc_num(web_doc_bg);
+    web_doc_pen_h = 0;
     if (web_doc_len + 2u < sizeof web_doc_buf) web_doc_buf[web_doc_len++] = '\t';
     for (; *s; s++) {
         if (web_doc_len + 2u >= sizeof web_doc_buf) { web_doc_full = 1; return; }
@@ -74,6 +79,11 @@ static void web_doc_blit(uint32_t x, uint32_t y, uint32_t r0, uint32_t w, uint32
 #define GFX_HOOK_TEXT(x0, y0, x1, y1, s, flags) web_doc_text((x0), (y0), (x1), (y1), (s), (flags))
 #define GFX_HOOK_BLIT(x, y, r0) web_doc_blit((x), (y), (r0), cv_w, cv_h)
 #define GFX_HOOK_BEGIN() web_doc_ev('B')
+#define GFX_HOOK_ALIGN(x0, y0, x1, y1, mode, tag) ((void)0)    /* (gfx.c defines GFX_HOOK_PEN with these) */
+#define GFX_HOOK_ITEM(x0, y0, x1, y1) ((void)0)
+#define GFX_HOOK_ICON(x, y, size, id) ((void)0)
+#define GFX_HOOK_PEN(y, f) ((void)(y), web_doc_pen_h = (f)->h)
+#define GFX_HOOK_INK(ink, bg) (web_doc_fg = (ink), web_doc_bg = (bg))
 #define GFX_HOOK_PIXELS(n) ((void)0)
 #endif
 
@@ -853,17 +863,25 @@ EXPORT double web_test_afterburner_energy(void)
 #endif
 EXPORT int32_t web_test_p(uint32_t i) { return i < P_COUNT ? TSEL->p[i] : 0; }   /* (tests: a parameter of the selected track) */
 #if CARAVEL_UX_LAYERS && CARAVEL_UX_EVOLVE
-/* Read the actual FX card model; test setup changes only the stored track filter. */
+/* The FX card's FILTER (uxl_layer_cards, PLAY and BUILD since round 3: the ring model is gone); test setup changes only the stored
+ * track filter */
 EXPORT void web_test_filter_own(int32_t v) { TSEL->p[P_FILT] = (int16_t)clamp(v, -64, 63); ui.force = 1; }
 EXPORT int32_t web_test_filter_view(uint32_t what) {
-    uly_t m; uly_model(LAYER_FX, &m);
-    if (!what) return tf_eff(TSEL);
-    if (what == 1u) return m.dim[0];
+    int32_t mf = tf_eff(TSEL), v = mf < 0 ? mf * 100 / 64 : mf * 100 / 63;
+    char cv[20];
+    if (!what) return mf;
+    if (what == 1u) return !mf;
     if (what == 2u) return perf_k[0];
     if (what == 3u) return TSEL->p[P_FILT];
     if (what == 24u) return T_DIM;
     if (what == 25u) return T_TEXT;
-    return what - 4u < sizeof m.cv[0] ? (uint8_t)m.cv[0][what - 4u] : 0;
+    if (!v)
+        str_cpy(cv, "OFF", sizeof cv);
+    else {
+        fmt_int(cv, v < 0 ? -v : v);
+        str_cpy(cv + str_len(cv), v < 0 ? " LP" : " HP", sizeof cv - str_len(cv));
+    }
+    return what - 4u < sizeof cv && what - 4u <= (uint32_t)str_len(cv) ? (uint8_t)cv[what - 4u] : 0;
 }
 #endif
 
@@ -1378,7 +1396,9 @@ EXPORT const char *web_doc_pagemap(void)
 #endif
                 for (p = 0; p < n; p++) {
                     g = o[p];
-                    pg = g >= UXL_EXTRA_BASE ? uxl_extra_page(g) : uxl_play_page_at(a, g);
+                    pg = g >= UXL_EXTRA_BASE ? uxl_extra_page(g) :
+                         a == UXL_HARM && g == 0u ? uxl_extra_page(UXL_EXTRA_HARM + 6u) :   /* CHORDS: BUILD's LINK page, CHORDS view */
+                         uxl_play_page_at(a, g);
                     web_doc_put("view"); web_doc_num((int32_t)s); web_doc_put("\t"); web_doc_put(UXL_AREA[a].name);
                     web_doc_num((int32_t)p); web_doc_put("\t");
                     web_doc_put(g >= UXL_EXTRA_BASE ? uxl_extra_name(g) : uxl_strip_play_name(a, g, 1));

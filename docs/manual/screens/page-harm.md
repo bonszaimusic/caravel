@@ -13,19 +13,19 @@ Explained in [5 SEL: harmony and scales, 5.2 HARM: what the track does with harm
 
 ### Screen
 
-Reached with: `in BUILD, tap SEL, turn K1 +1, wait 2000` (from power-on).
+Reached with: `in BUILD, tap SEL, turn SELECT +1, turn K1 +1, wait 2000` (from power-on).
 
 ![page-harm, harm](../img/page-harm-harm.png)
 
-Image *harm*: `in BUILD, tap SEL, turn K1 +1, wait 2000`
+Image *harm*: `in BUILD, tap SEL, turn SELECT +1, turn K1 +1, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | CHORD · KEY · DIA3 · CLOSE |
 | Body | MODE · FROM · CHRD · VOIC |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · HARM · KEY · SHAPE |
+| Body | ALL · HARM · KEY · SHAPE |
 | Footer |  |
 
 ### Knobs
@@ -33,7 +33,7 @@ Image *harm*: `in BUILD, tap SEL, turn K1 +1, wait 2000`
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
 | K1 | ? | DIA3, CLOSE, KEY, KEY, CHORD, FROM, CHRD, VOIC, SHAPE → 7+9, 0, EXT, EXT, EXT, EXT, HARM, CHORD SRC, OCT, RETRIG |
-| K2 | ? | DIA3, KEY, KEY, CHRD, K3, SHAPE → HARM, RETRIG |
+| K2 | ? | DIA3, KEY, KEY, CHRD, K3, SHAPE → HARM, CHORD, HOLD SEL, RETRIG |
 | K3 | ? | DIA3 → DIA7 |
 | K4 | ? | CLOSE → OPEN |
 

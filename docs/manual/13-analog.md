@@ -110,11 +110,11 @@ in BUILD, tap EDIT, turn SELECT +5, wait 2000, turn K2 +200 -> "100 %"
 `SAW LEAD`, `SOFT PAD`, `SQR BASS`, `PWM STR`, `ACID`, `SINE KEY`, `RAVE`, `SUB BASS`, `PLUCK`, `BRASS`, `WIND`, `STRINGS`.
 
 <!-- manual:example
-in BUILD, hold EDIT -> "5 /12" and "ACID"
-in BUILD, hold EDIT, turn K2 +3 -> "8 /12" and "SUB BASS"
-in BUILD, hold EDIT, turn K2 +7 -> "12 /12" and "STRINGS"
-in BUILD, hold EDIT, turn K2 +8 -> "1 /12" and "SAW LEAD"
-in BUILD, hold EDIT, turn K2 +11 -> "4 /12" and "PWM STR"
+in BUILD, hold EDIT -> "5" and "/12" and "ACID"
+in BUILD, hold EDIT, turn K2 +3 -> "8" and "/12" and "SUB BASS"
+in BUILD, hold EDIT, turn K2 +7 -> "12" and "/12" and "STRINGS"
+in BUILD, hold EDIT, turn K2 +8 -> "1" and "/12" and "SAW LEAD"
+in BUILD, hold EDIT, turn K2 +11 -> "4" and "/12" and "PWM STR"
 -->
 
 <!-- manual:screens -->

@@ -21,13 +21,13 @@ Image *env-dest*: `in BUILD, tap ENV, turn SELECT +2, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 1 |
 | Body | 2 · 3 |
 | Body | OFF |
 | Body | FLT · PIT · SHP · ESYNC |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · ENV DEST · MAP |
+| Body | ALL · ENV DEST · MAP |
 | Footer |  |
 
 ### Knobs

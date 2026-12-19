@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 extern uint8_t link_setup_row;
+extern uint8_t link_chords_row;
 extern uint8_t chord_ext_row;
 /* CHORD EXT exposes data only. BUILD's ring renderer owns presentation. */
 static const param_desc_t *chext_desc(uint32_t k) { return &TP[k == 0u ? P_CSRC : k == 1u ? P_CEXT : P_COCT]; }
@@ -221,7 +222,7 @@ static const param_desc_t *dual_card(const dual_t *dd, const page_t *rp, uint32_
     }
     if (rp && rp->graph == GR_SCALE && col == 0u) {
         static const char *const SOURCES[] = {"OWN", "T1", "T2", "T3", "T4"};
-        static const param_desc_t FROM_KEY = {"KEY FROM", F_ENUM, 0, 4, 0, SOURCES, 0};
+        static const param_desc_t FROM_KEY = {"FROM", F_ENUM, 0, 4, 0, SOURCES, 0};
         *v = link_src[song.sel]; return &FROM_KEY;
     }
     if (dd->kind == DK_LINK) {

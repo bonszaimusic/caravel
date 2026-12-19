@@ -21,14 +21,14 @@ Image *slicer*: `in BUILD, tap FX, turn SELECT +9`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | HOLD [FX] · BUILD · T1 · IN PLAY · QUICK |
+| Header | HOLD [FX] QUICK |
 | Body | 4 |
 | Body | 2 |
 | Body | OFF |
 | Body | SLCR · PAT · RATE · DEPTH |
 | Body | K1 · K2 · K3 · K4 |
 | Body | HOLD [FX] QUICK |
-| Body | 1 ALL · INS 2 · SLICER |
+| Body | ALL · INS 2 · SLICER |
 | Footer |  |
 
 ### Knobs

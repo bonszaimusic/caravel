@@ -81,11 +81,11 @@ CHAPTERS = [
     (2, 'workflow', 'Getting started', 'Workflow', 'The two levels, PLAY and BUILD, the page sets of PLAY and the quick layers.'),
     (3, 'first-steps', 'Getting started', 'First steps', 'Three walkthroughs to follow on the device: record a loop, build a sequence, save a project.'),
     (4, 'fx', 'By button', 'FX: SPACE and effects', 'The SPACE area of PLAY, the FX pages of BUILD and FX HOLD, the effects you play on the keys.'),
-    (5, 'sel', 'By button', 'SEL: harmony and scales', 'The HARMONY area of PLAY, keys, scales and chords, and SCALE SET.'),
+    (5, 'sel', 'By button', 'SEL: harmony and scales', 'The HARMONY area of PLAY, keys, scales and chords, and SEL SET.'),
     (6, 'env', 'By button', 'ENV: envelopes and macros', 'The SHAPE area of PLAY, the envelope and its destinations, the macros.'),
     (7, 'lfo', 'By button', 'LFO: modulation', 'The MOVE area of PLAY, the LFOs, RANDOM, JOURNEY and ELASTIC.'),
     (8, 'edit', 'By button', 'EDIT: sounds and engines', 'The SOUND area of PLAY, choosing an engine and a preset, the engine pages and EDIT SET.'),
-    (9, 'glo', 'By button', 'GLO: mix and tempo', 'The MIX area of PLAY, the mix and tempo pages of BUILD and GLOBAL SET: mute, solo, fill and tap tempo.'),
+    (9, 'glo', 'By button', 'GLO: mix and tempo', 'The MIX area of PLAY, the mix and tempo pages of BUILD and GLO SET: mute, solo, fill and tap tempo.'),
     (10, 'arp', 'By button', 'ARP: arpeggiator', 'The ARP area of PLAY and the arpeggiator pages.'),
     (11, 'seq', 'By button', 'SEQ and REC: loops and sequences', 'Loops in PLAY; in BUILD the step sequencer: the STEP page, removing notes, flags and the SEQ TOOLS.'),
     (12, 'save', 'By button', 'SAVE and HOME: projects and tracks', 'Saving projects, user presets and phrases; the HOME page with the four tracks.'),
@@ -102,7 +102,7 @@ CHAPTERS = [
     (23, 'index', 'Reference', 'Index', 'Every page, quick layer, section and task from A to Z, with where to find it.'),
 ]
 GROUPS = ['Getting started', 'By button', 'Reference']
-SCREEN_CHAPTER = {'fx-hold': 'fx', 'glo-set': 'glo', 'scl-set': 'sel', 'edit-set': 'edit', 'seq-tools': 'seq', 'rec-set': 'seq',
+SCREEN_CHAPTER = {'fx-hold': 'fx', 'glo-set': 'glo', 'sel-set': 'sel', 'edit-set': 'edit', 'seq-tools': 'seq', 'rec-set': 'seq',
                   'play-space': 'fx', 'play-harm': 'sel', 'play-shape': 'env', 'play-move': 'lfo', 'play-sound': 'edit',
                   'play-mix': 'glo', 'play-arp': 'arp', 'play-seq': 'seq', 'play-save': 'save', 'home': 'workflow'}
 FAMILY_CHAPTER = {'ENV': 'env', 'LFO': 'lfo', 'FX': 'fx', 'SCL': 'sel', 'EDIT': 'edit', 'GLO': 'glo', 'SAVE': 'save',
@@ -159,29 +159,29 @@ RECIPES = {
     'page-phrases': {'open': 'in BUILD, tap SAVE, turn SELECT +3, wait 2000', 'shots': {'phrases': 'in BUILD, tap SAVE, turn SELECT +3, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-tools': {'open': 'in BUILD, tap SAVE, turn SELECT +4, wait 2000', 'shots': {'tools': 'in BUILD, tap SAVE, turn SELECT +4, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'play-harm': {'open': 'in PLAY, tap SEL', 'shots': {'chords': 'in PLAY, tap SEL'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-harm': {'open': 'in BUILD, tap SEL, turn K1 +1, wait 2000', 'shots': {'harm': 'in BUILD, tap SEL, turn K1 +1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-key': {'open': 'in BUILD, tap SEL, turn K1 +1, turn SELECT +1, wait 2000', 'shots': {'key': 'in BUILD, tap SEL, turn K1 +1, turn SELECT +1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-chord': {'open': 'in BUILD, tap SEL, turn K1 +1, turn SELECT +2, wait 2000', 'shots': {'chord': 'in BUILD, tap SEL, turn K1 +1, turn SELECT +2, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-harmony': {'open': 'in BUILD, tap SEL, turn SELECT +1, wait 2000', 'shots': {'harmony': 'in BUILD, tap SEL, turn SELECT +1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'scl-set': {'open': 'in BUILD, hold SEL', 'shots': {'open': 'in BUILD, hold SEL'}, 'keys': list(range(27)), 'knobs': ['K1', 'K2', 'K3', 'K4'], 'buttons': ['OCT-']},
+    'page-harm': {'open': 'in BUILD, tap SEL, turn SELECT +1, turn K1 +1, wait 2000', 'shots': {'harm': 'in BUILD, tap SEL, turn SELECT +1, turn K1 +1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'page-key': {'open': 'in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +1, wait 2000', 'shots': {'key': 'in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'page-chord': {'open': 'in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +2, wait 2000', 'shots': {'chord': 'in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +2, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'page-harmony': {'open': 'in BUILD, tap SEL, turn SELECT +2, wait 2000', 'shots': {'harmony': 'in BUILD, tap SEL, turn SELECT +2, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'sel-set': {'open': 'in BUILD, hold SEL', 'shots': {'open': 'in BUILD, hold SEL'}, 'keys': list(range(27)), 'knobs': ['K1', 'K2', 'K3', 'K4'], 'buttons': ['OCT-']},
     'page-slicer': {'open': 'in BUILD, tap FX, turn SELECT +9', 'shots': {'slicer': 'in BUILD, tap FX, turn SELECT +9'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'play-shape': {'open': 'in PLAY, tap ENV', 'shots': {'env': 'in PLAY, tap ENV'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-env': {'open': 'in BUILD, tap ENV, wait 2000', 'shots': {'env': 'in BUILD, tap ENV, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-macro': {'open': 'in BUILD, tap ENV, turn SELECT +1, wait 2000', 'shots': {'macro': 'in BUILD, tap ENV, turn SELECT +1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'page-macro-1-4': {'open': 'in BUILD, tap ENV, turn SELECT +1, wait 2000', 'shots': {'macro-1-4': 'in BUILD, tap ENV, turn SELECT +1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-env-dest': {'open': 'in BUILD, tap ENV, turn SELECT +2, wait 2000', 'shots': {'env-dest': 'in BUILD, tap ENV, turn SELECT +2, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-macro-map': {'open': 'in BUILD, tap ENV, turn SELECT +3, wait 2000', 'shots': {'macro-map': 'in BUILD, tap ENV, turn SELECT +3, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'play-move': {'open': 'in PLAY, tap LFO', 'shots': {'lfo-live': 'in PLAY, tap LFO'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-random': {'open': 'in BUILD, tap LFO, turn SELECT -5, wait 2000', 'shots': {'random': 'in BUILD, tap LFO, turn SELECT -5, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-journey': {'open': 'in BUILD, tap LFO, turn SELECT -4, wait 2000', 'shots': {'journey': 'in BUILD, tap LFO, turn SELECT -4, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-spring': {'open': 'in BUILD, tap LFO, turn SELECT -3, wait 2000', 'shots': {'spring': 'in BUILD, tap LFO, turn SELECT -3, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-pair': {'open': 'in BUILD, tap LFO, turn SELECT -2, wait 2000', 'shots': {'pair': 'in BUILD, tap LFO, turn SELECT -2, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-lfo-dest': {'open': 'in BUILD, tap LFO, turn SELECT -1, wait 2000', 'shots': {'lfo-dest': 'in BUILD, tap LFO, turn SELECT -1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'page-random': {'open': 'in BUILD, tap LFO, turn SELECT +7, wait 2000', 'shots': {'random': 'in BUILD, tap LFO, turn SELECT +7, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'page-journey': {'open': 'in BUILD, tap LFO, turn SELECT +8, wait 2000', 'shots': {'journey': 'in BUILD, tap LFO, turn SELECT +8, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'page-spring': {'open': 'in BUILD, tap LFO, turn SELECT +9, wait 2000', 'shots': {'spring': 'in BUILD, tap LFO, turn SELECT +9, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'page-pair': {'open': 'in BUILD, tap LFO, turn SELECT +10, wait 2000', 'shots': {'pair': 'in BUILD, tap LFO, turn SELECT +10, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'page-lfo-dest': {'open': 'in BUILD, tap LFO, wait 2000', 'shots': {'lfo-dest': 'in BUILD, tap LFO, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-lfo': {'open': 'in BUILD, tap LFO, wait 2000', 'shots': {'lfo': 'in BUILD, tap LFO, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-lfo-sync': {'open': 'in BUILD, tap LFO, turn SELECT +1, wait 2000', 'shots': {'lfo-sync': 'in BUILD, tap LFO, turn SELECT +1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-lfo2': {'open': 'in BUILD, tap LFO, turn SELECT +2, wait 2000', 'shots': {'lfo2': 'in BUILD, tap LFO, turn SELECT +2, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-lfo2-sync': {'open': 'in BUILD, tap LFO, turn SELECT +3, wait 2000', 'shots': {'lfo2-sync': 'in BUILD, tap LFO, turn SELECT +3, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-mod': {'open': 'in BUILD, tap LFO, turn SELECT +4, wait 2000', 'shots': {'mod': 'in BUILD, tap LFO, turn SELECT +4, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
-    'page-springs': {'open': 'in BUILD, tap LFO, turn SELECT +5, wait 2000', 'shots': {'springs': 'in BUILD, tap LFO, turn SELECT +5, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
+    'page-springs': {'open': 'in BUILD, tap LFO, turn SELECT +6, wait 2000', 'shots': {'springs': 'in BUILD, tap LFO, turn SELECT +6, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'play-sound': {'open': 'in PLAY, tap EDIT', 'shots': {'knobs': 'in PLAY, tap EDIT'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-edit-1': {'open': 'in BUILD, tap EDIT, wait 2000', 'shots': {'edit-1': 'in BUILD, tap EDIT, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
     'page-edit-2': {'open': 'in BUILD, tap EDIT, turn SELECT +1, wait 2000', 'shots': {'edit-2': 'in BUILD, tap EDIT, turn SELECT +1, wait 2000'}, 'knobs': ['K1', 'K2', 'K3', 'K4']},
@@ -232,7 +232,7 @@ def sections(raw):
         if r[0] == 'layer':
             m = re.fullmatch(r'\[(\w+)\] (.+)', r[1])
             add(slug(m.group(1) + ' ' + m.group(2)), r[1].replace('[', '').replace(']', ''), 'layer',
-                'Quick layer: hold %s.' % ('SEL' if m.group(1) == 'SCL' else m.group(1)))
+                'Quick layer: hold %s.' % ('SEL' if m.group(1) in ('SCL', 'SEL') else m.group(1)))
     for r in rows:
         if r[0] == 'play':
             add('play-' + slug(r[1]), r[1], 'play', 'PLAY area %s.' % r[1])
@@ -257,29 +257,27 @@ AREA_BUTTON = {'SPACE': 'FX', 'HARM': 'SEL', 'SHAPE': 'ENV', 'MOVE': 'LFO', 'SOU
                'SEQ': 'SEQ', 'SAVE': 'SAVE'}
 BUTTON_ORDER = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'ARP', 'SEQ', 'SAVE']
 SCOPE_NAME = {0: 'TRACK', 1: 'GLOBAL', 2: 'TRACK', 3: 'TRACK'}
-LAYER_HEADER = {'GLO SET': 'GLOBAL SET', 'SCL SET': 'SCALE SET'}     # a quick layer's table name -> the name its header shows
+LAYER_HEADER = {}     # a quick layer's table name -> the name its header shows, where they differ
 # The device menu (ui_menu.c): in BUILD, [GLO] tapped twice quickly; ALGO steps through its tabs. Its tabs join [GLO]'s rows
-# of the map as 'MENU <TAB>' (kind menu), read from the emulator: the shown tab's name is the one word in the tab bar.
+# of the map as 'MENU <TAB>' (kind menu), read from the emulator: the tab bar names every tab in ALGO order (two rows,
+# round 1 of the 2026-12-18 guess test), the tab k is the k-th name.
 MENU_OPEN, MENU_BUTTON, MENU_HEADER = 'in BUILD, tap GLO, tap GLO', 'GLO', 'SYSTEM'
+MENU_BAR_Y = 61                             # ui_menu.c: the tab rows end above it (MP_Y - 3)
 
 
 def menu_tabs(wasm):
     """[tab name] of the device menu, in ALGO order"""
-    sc = [{'id': str(i), 'steps': steps(MENU_OPEN + (', turn ALGO +%d, wait 1500' % i if i else '')) + [['capture', '0']]} for i in range(12)]
-    res = probe(wasm, sc)['results']
-    out = []
-    for i in range(12):
-        row = res[str(i)][0]
-        h, b, f = regions(row)
-        if MENU_HEADER not in [clean(x['text']) for x in h]:
-            raise Fail('page map: %s does not show the menu (header %s; tools/manual.py MENU_OPEN)' % (MENU_OPEN, MENU_HEADER))
-        bar = [clean(x['text']) for x in (lines(b) or [[]])[0] if clean(x['text']) != 'icon']
-        if len(bar) != 1:
-            raise Fail('page map: menu tab %d shows %s in its tab bar, not one name' % (i, bar))
-        if bar[0] in out:
-            break
-        out.append(bar[0])
+    row = probe(wasm, [{'id': '0', 'steps': steps(MENU_OPEN) + [['capture', '0']]}])['results']['0'][0]
+    h, b, f = regions(row)
+    if MENU_HEADER not in [clean(x['text']) for x in h]:
+        raise Fail('page map: %s does not show the menu (header %s; tools/manual.py MENU_OPEN)' % (MENU_OPEN, MENU_HEADER))
+    out = [clean(x['text']) for ln in lines(b) for x in ln if not isinstance(x, str) and x['y1'] < MENU_BAR_Y]
+    if len(out) < 2 or len(set(out)) != len(out):
+        raise Fail('page map: the menu tab bar shows %s, not the tabs\' names once each' % out)
     return out
+
+
+LFO_SETUPS = ('RANDOM', 'JOURNEY', 'SPRING', 'PAIR')                # BUILD only: the setup of a verb PLAY has
 
 
 def page_map(wasm, secs):
@@ -303,11 +301,12 @@ def page_map(wasm, secs):
     route = {b: {} for b in BUTTON_ORDER}                          # button -> {page index: SELECT turns}
     for b in BUTTON_ORDER:
         for d in (1, -1):
-            last = None
+            last, same = None, 0
             for i, row in enumerate(res['%s%+d' % (b, d)]):
                 w = row['where']
-                if w == last:
-                    break
+                same = same + 1 if w == last else 0
+                if same == 2:                                      # the end (one repeat: two views of one page, as
+                    break                                          # [SEL]'s CHORDS and HARM, GLOBAL and PROGRESSION)
                 last = w
                 if w.isdigit() and int(w) not in route[b]:
                     route[b][int(w)] = d * i
@@ -317,7 +316,7 @@ def page_map(wasm, secs):
         if m:
             layers[m.group(1)] = title
     shot = probe(wasm, [{'id': b, 'steps': steps('in BUILD, hold ' + b) + [['capture', '0']]} for b in layers])['results']
-    for b, title in layers.items():                                  # the name the layer's header shows (GLO SET: GLOBAL SET)
+    for b, title in layers.items():                                  # the name the layer's header shows
         name = LAYER_HEADER.get(title, title)
         if name not in [t['text'] for t in shot[b][0]['texts']]:
             raise Fail('page map: holding [%s] does not show %s (tools/manual.py LAYER_HEADER)' % (b, name))
@@ -332,7 +331,10 @@ def page_map(wasm, secs):
         used = {pg for _, pg in allv}
         for pg, n in sorted(route[b].items(), key=lambda x: x[1]):
             if pg not in used:
-                rows.append({'kind': 'build', 'name': pages[pg]['title'], 'page': pages[pg]['title'], 'sel': n,
+                title = pages[pg]['title']
+                if b == 'LFO' and title in LFO_SETUPS:             # (the header of these says SETUP: ui_uxl.c uxl_build_mark)
+                    title += ' SETUP'
+                rows.append({'kind': 'build', 'name': title, 'page': title, 'sel': n,
                              'scope': SCOPE_NAME.get(pages[pg]['scope'])})
         for lb in ([b, 'REC'] if b == 'SEQ' else [b]):              # (REC's layer belongs with SEQ: 11 SEQ and REC)
             if lb in layers:

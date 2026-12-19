@@ -21,14 +21,14 @@ Image *knobs*: `in PLAY, tap EDIT`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · icon · PLAY · 120 · ACID |
+| Header | PLAY · ACID · 120 · icon |
 | Body | SOUND |
 | Body | 2 |
 | Body | 3 |
 | Body | 1 · 4 |
 | Body | CUT · RES · ATK · REL |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · KNOBS · EDIT · EDIT 2 |
+| Body | ALL · KNOBS · EDIT · EDIT 2 |
 | Footer |  |
 
 ### Knobs

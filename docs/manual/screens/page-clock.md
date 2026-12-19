@@ -5,7 +5,7 @@
 <!-- manual:screen: written by tools/manual.py update; never edit by hand -->
 BUILD page in the GLO family. Chapter [9 GLO: mix and tempo](../09-glo.md).
 
-Explained in [9 GLO: mix and tempo, 9.3 CLOCK: tempo, swing and the clock source](../09-glo.md#93-clock-tempo-swing-and-the-clock-source).
+Explained in [9 GLO: mix and tempo, 9.1 CLOCK: tempo, swing and the clock source](../09-glo.md#91-clock-tempo-swing-and-the-clock-source).
 
 ## Screen facts
 
@@ -21,21 +21,29 @@ Image *clock*: `in BUILD, tap GLO, turn SELECT +1, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
-| Body | 1 |
-| Body | 2 |
-| Body | INT |
-| Body | BPM · SWG · CLK |
-| Body | K1 · K2 · K3 |
-| Body | 1 ALL · MIXER · CLOCK |
-| Footer |  |
+| Header | BUILD · T1 · IN PLAY |
+| Body | CLOCK · MIXER |
+| Body | ANALOG |
+| Body | T1 |
+| Body | ACID |
+| Body | SEM |
+| Body | T2 |
+| Body | SEM BRASS |
+| Body | DRONE |
+| Body | T3 |
+| Body | STILL AIR |
+| Body | ENSEMB |
+| Body | T4 |
+| Body | VINTAGE ST… |
+| Body | LEVEL · PAN · REV · OFF |
+| Footer | K1 · K2 · K3 · K4 |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | ? | BPM → 121 BPM |
-| K2 | ? | SWG → 1 % |
-| K3 | ? | INT, CLK → USB, USB |
-| K4 |  | nothing |
+| K1 | ? | LEVEL → -3.5, -3.5 |
+| K2 | ? | PAN → +1, +1 |
+| K3 | ? | REV → 13, 13 |
+| K4 | ANALOG | ACID, OFF → MUTED, ON |
 <!-- /manual:generated -->

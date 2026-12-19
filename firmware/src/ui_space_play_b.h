@@ -450,9 +450,9 @@ static void uxl_b_sends(const uxl_chorus_view_t *v,const uxl_sends_view_t *s)
     /* K1 DIST and K2 CHO are tracks as before. K3 WET and K4 MIX are the two borders of one bar that shows where the track's sound goes (docs/WET_DRY_2026-12-06.md):
      * DRY (the direct sound, track colour) | the creative send, DLY / STS / SHM (light) | REV (full), the widths the shares of the power (equal power: they add up to 1).
      * K3 moves the border between DRY and the effects, K4 divides the effects between the creative send and REV */
-    const char *const labels[]={"DIST","CHO","WET","MIX"};
-    const uint8_t values[]={s->dist,v->send,v->wet,v->wmix};
     const char *cre=v->rev_type==FX_STASIS?"STS":v->rev_type==FX_SHIMMER?"SHM":"DLY";
+    const char *const labels[]={"DIST","CHO","WET",uxl_sends_k4(v)};   /* K4 names its job: the wet part between the creative effect and REV */
+    const uint8_t values[]={s->dist,v->send,v->wet,v->wmix};
     int y0=UXL_C_PY+15,y1=UXL_C_PY+UXL_C_PH-15;
     uxl_b_map(v,2);
 #if CARAVEL_STASIS2
@@ -478,14 +478,16 @@ static void uxl_b_sends(const uxl_chorus_view_t *v,const uxl_sends_view_t *s)
         if(dw>0)cv_rect(bx0,cy-bh/2,dw,bh,tc);
         if(cw>0)cv_rect(p1,cy-bh/2,cw,bh,ux_mix(T_SURF,gc,45));
         if(bx0+bw-p2>0)cv_rect(p2,cy-bh/2,bx0+bw-p2,bh,gc);
-        {   /* the three names, at fixed places (a border that moves does not drag a name with it) */
-            const int ly=cy+bh/2+5;
+        {   /* the three names, at fixed places (a border that moves does not drag a name with it); above the bar, away from the
+             * knobs' names (UX 2026-12-18: REV under the bar read as K3's name) */
+            const int ly=cy-bh/2-16;
             cv_text(bx0,ly,&AF_S,"DRY",tc);
             cv_text(bx0+bw/2-text_w(&AF_S,cre)/2,ly,&AF_S,cre,ux_mix(T_SURF,gc,70));
             cv_text(bx0+bw-text_w(&AF_S,"REV"),ly,&AF_S,"REV",gc);
         }
-        {   /* two borders that meet (no creative send) would print 3 over 4: the first rides above the bar then, its place along the bar unchanged */
-            const int y1h=p2-p1<18?cy-13:cy;
+        {   /* two borders that meet (no creative send) would print 3 over 4: the first rides below the bar then (the names are above),
+             * its place along the bar unchanged */
+            const int y1h=p2-p1<18?cy+13:cy;
             if(v->hot==3u)uxl_dc_handle(p1,y1h,0,tc,2,T_SURF);
             else uxl_dc_handle(p2,cy,0,tc,3,T_SURF);
             if(v->hot==3u)uxl_dc_handle(p2,cy,0,tc,3,T_SURF);
@@ -839,19 +841,21 @@ static void uxl_b_mod(const uxl_mod_snap_t *v,const char *amount)
 }
 #if CARAVEL_UX_BUILD_FX_PLAY_STYLE && CARAVEL_STASIS_EXPAND && defined(CARAVEL_STASIS_SCOPE_V6) && CARAVEL_STASIS_SCOPE_V6
 /* REGION / TEXTURE side columns (the PCM scope between them stays untouched): name (the turned value replaces it), a short track
- * with the numbered handle, the K tag. Choices are one chip. Items sit at x=36 / 204 and y=72 / 138. */
+ * with the numbered handle, the K tag. Choices are one chip. Items sit at x=36 / 204 and y=68 / 144, the upper item's texts
+ * above row 120, the lower's below row 148 (UX 2026-12-18: PLAY sends the screen in strips split at row 120, BUILD at 148;
+ * the K1 / K3 tags and BUILD's lower names lay across a split, half in each strip, and the guess packets lost them) */
 static void uxl_b_side(unsigned k,const char *name,const char *turn,unsigned hot,int val,const char *choice)
 {
-    int cx=(k&2u)?204:36,y=(k&1u)?138:72,x0=cx-14;
+    int cx=(k&2u)?204:36,y=(k&1u)?144:68,x0=cx-14;
     uxl_b_text(cx,y+1,hot==k&&turn&&!choice?turn:name,hot==k?T_TEXT:T_THEME);
-    if(choice)uxl_dc_chip(cx,y+19,52,20,choice,T_THEME);
+    if(choice)uxl_dc_chip(cx,y+18,52,18,choice,T_THEME);
     else{
         int hx=x0+val*27/127;
-        uxl_dc_hguide(x0,y+29,28);
-        if(val)cv_line_t(x0,y+29,hx,y+29,T_THEME,2);
-        uxl_dc_handle(hx,y+29,hot==k,T_THEME,(int)k,T_BG);
+        uxl_dc_hguide(x0,y+27,28);
+        if(val)cv_line_t(x0,y+27,hx,y+27,T_THEME,2);
+        uxl_dc_handle(hx,y+27,hot==k,T_THEME,(int)k,T_BG);
     }
-    uxl_dc_ktag(cx,y+41,k,1,hot==k);
+    uxl_dc_ktag(cx,y+37,k,1,hot==k);
 }
 static void uxl_b_region(const uxl_chorus_view_t *v,const uint8_t arc[3],
                           const char *const fmt[3],unsigned state)
@@ -875,7 +879,7 @@ static void uxl_b_texture(const uxl_chorus_view_t *v,const uint8_t arc[4],
                            const char *const fmt[4],unsigned state)
 {
     uxl_b_map(v,5);
-    uxl_b_side(0,"GRN",0,v->hot,0,fmt[0]);
+    uxl_b_side(0,"GRAIN",0,v->hot,0,fmt[0]);   /* (round 4, 2026-12-18: GRN read as nothing) */
     uxl_b_side(1,"STR",fmt[1],v->hot,arc[1],0);
     uxl_b_side(2,"MOTN",fmt[2],v->hot,arc[2],0);
     uxl_b_side(3,"TONE",fmt[3],v->hot,arc[3],0);

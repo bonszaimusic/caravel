@@ -21,25 +21,26 @@ Image *setup*: `in BUILD, tap FX, turn SELECT +6`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | HOLD [FX] · BUILD · T1 · IN PLAY · QUICK |
+| Header | HOLD [FX] QUICK |
 | Body | HIST |
 | Body | 1.5s |
 | Body | LIVE |
 | Body | K3 |
-| Body | 1.5s |
-| Body | 2 · ACTIVE |
+| Body | CAPT · 1.5s |
+| Body | ACTIVE |
+| Body | 2 |
 | Body | NEW CAPTURE |
 | Body | K2 |
-| Body | 1 ALL · SETUP · INSERT |
-| Footer |  |
+| Body | ALL · SETUP · INSERT |
+| Footer | HOLD [FX] QUICK |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
 | K1 |  | nothing |
-| K2 | ? | LIVE, NEW CAPTURE → FROZEN, RELEASE HOLD |
-| K3 | HIST | 1.5s, 1.5s, LIVE → 3.0s, 3.0s, 3.0s, FILL |
+| K2 | ? | LIVE, CAPT, NEW CAPTURE → FROZEN, HOLD, RELEASE HOLD |
+| K3 | HIST | 1.5s, 1.5s, LIVE, HOLD [FX] QUICK → 3.0s, 3.0s, 3.0s, FILL, STASIS HISTORY: NEW LIV |
 | K4 |  | nothing |
 
 ### Keys

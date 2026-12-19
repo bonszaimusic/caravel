@@ -21,14 +21,14 @@ Image *edit-2*: `in BUILD, tap EDIT, turn SELECT +1, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 2 |
 | Body | 4 |
 | Body | 1 |
 | Body | 3 |
 | Body | CUT · RES · DRV · KTR |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · EDIT 2 · VOICE |
+| Body | ALL · EDIT 2 · VOICE |
 | Footer |  |
 
 ### Knobs

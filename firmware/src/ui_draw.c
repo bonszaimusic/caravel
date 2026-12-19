@@ -815,10 +815,12 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     }
     if (label[0] || val[0]) {
         if (!strip && label[0]) {
-            /* MENU > LARGE on a list / graph page or a layer (LK_LABEL): the label in M where it fits the card (its
-             * capitals rows 5..15, the icon on them when it fits too), else in S as without LARGE */
-            const aafont_t *lf = kind == LK_LABEL && 5 + text_w(&AF_M, label) <= COL_W - 2 ? &AF_M : &AF_S;
+            /* the label in M where it fits the card (its capitals rows 5..15, the icon on them when it fits too), else
+             * in S (60 cm rule 2026-12-18: LARGE or not; before, M only with MENU > LARGE on list / graph pages) */
+            const aafont_t *lf = 3 + text_w(&AF_M, label) <= COL_W - 1 ? &AF_M : &AF_S;
             int32_t lw = text_w(lf, label), ix = 5, ly = lf == &AF_M ? 1 : 3;
+            if (lf == &AF_M && 5 + lw > COL_W - 2)      /* (60 cm rule 2026-12-18: a five-letter label in M from x 3, */
+                ix = lx = 3;                            /* no icon, rather than in S) */
             int32_t cy = ly + (lf == &AF_M ? AF_M_CAP_Y : AF_S_CAP_Y), chh = lf == &AF_M ? AF_M_CAP_H : AF_S_CAP_H;
             uint32_t ic = mot ? ICON_X_MOTION : icon;
             if (mot && ix + ICON_CELL + ICON_GAP + lw > COL_W - 2)
@@ -877,7 +879,7 @@ static void foot_hint(char *a, char *b)
     uint32_t c = act_col();
     str_cpy(a, "OCT+ ", 8);
     str_cpy(a + 5, c ? act_name(c - 1u) : "--", 8);
-    str_cpy(b, ui.act && cur_page()->graph != GR_PATS ? "OCT- CANCEL" : "OCT- BACK", 16);
+    str_cpy(b, ui.act ? "OCT- CANCEL" : "OCT- BACK", 16);
 }
 
 /* SAVE > USER / PROJECT: EDIT renames the selected slot (ui_name.c); SEQ > AUTOMATION: EDIT deletes the row's
@@ -986,8 +988,8 @@ static void draw_foot(void)
         kh[1] = (khint_t){KC_OCTDN, hb + 5};
         if (rn) {                                     /* USER / PROJECT: "EDIT NAME" between them */
             kh[2] = kh[1];
-            kh[1] = (khint_t){KC_EDIT, cur_page()->graph == GR_EVENTS ? "DELETE" : "NAME"};
-            cv_key_row(8, 232, 2, kh, 3, (act_ready() ? 1u : 0u) | (rn == 2u ? 2u : 0u) | 4u, T_BG);
+            kh[1] = (khint_t){KC_EDIT, cur_page()->graph == GR_EVENTS ? "DEL" : "NAME"};   /* (DEL: the row in M) */
+            cv_key_row(4, 236, 2, kh, 3, (act_ready() ? 1u : 0u) | (rn == 2u ? 2u : 0u) | 4u, T_BG);
         } else {
             cv_key_row(8, 232, 2, kh, 2, act_ready() ? 3u : 2u, T_BG);
         }
@@ -1003,9 +1005,9 @@ static void draw_foot(void)
         fmt_int(b + 5, (int32_t)ui.bank + 1);
         str_cpy(b + str_len(b), "/", 4);
         fmt_int(b + str_len(b), (int32_t)((len + 15u) / 16u));
-        cv_text(8, 2, &AF_S, b, T_THEME);
+        cv_text(8, 0, &AF_M, b, T_THEME);              /* (60 cm rule 2026-12-18: M) */
         if (black_held(GK_ACC))
-            cv_text_r(232, 2, &AF_S, "ACCENT", T_ACCENT, T_BG);
+            cv_text_r(232, 0, &AF_M, "ACCENT", T_ACCENT, T_BG);
         else
             cv_key_hint(232 - kh_w(KC_KEYS, "STEPS"), 2, KC_KEYS, "STEPS", 1, T_BG);   /* the keys are the steps */
     } else {
@@ -1040,14 +1042,15 @@ static void draw_foot(void)
         }
 #if CARAVEL_UX_LAYERS
         if (uxl_build_now() && !ui.home) {                /* BUILD's flat pages: the foot line of the ring pages (the sound, the page's place), no pill */
-            char lb[24], pos[16];
+            char lb[24], pos[16], hint[20];
             uint16_t pc = T_MID;
+            hint[0] = 0;
             int32_t lw;
             uxl_page_pos(pos, sizeof pos);                           /* "2/3": the page's place in its family */
             if (str_eq(ti, "STEP REC") || str_eq(ti, "LIVE REC")) {
                 str_cpy(pos, ti, sizeof pos);
                 pc = T_ACCENT;
-            }
+            }                       /* (the STEP page's LOCKS / DEL hints: removed by the 60 cm rule 2026-12-18) */
             if (pg->graph == GR_EVENTS) {
                 str_cpy(lb, ename, sizeof lb);
             } else {
@@ -1057,10 +1060,15 @@ static void draw_foot(void)
                 lb[3] = 0;
                 str_cpy(lb + 3, eng_abbr(ename), sizeof lb - 3u);
             }
-            lw = text_w(&AF_S, lb);
-            cv_text(8, 19, &AF_S, lb, T_MID);
-            cv_free_text(8 + lw + 8, 19, &AF_S, pn, T_TEXT, T_BG, r - 16 - lw - 8 - text_w(&AF_S, pos));
-            cv_text_r(r, 19, &AF_S, pos, pc, T_BG);
+            lw = text_w(&AF_M, lb);                     /* (60 cm rule 2026-12-18: the line in M, its capitals 20..30) */
+            cv_text(8, 16, &AF_M, lb, T_MID);
+            {
+                int32_t pw = text_w(&AF_M, pos), hw = hint[0] ? text_w(&AF_M, hint) + 8 : 0;
+                cv_free_text(8 + lw + 8, 16, &AF_M, pn, T_TEXT, T_BG, r - 16 - lw - 8 - pw - hw);
+                if (hint[0])
+                    cv_text_r(r - pw - 8, 16, &AF_M, hint, T_TEXT, T_BG);
+                cv_text_r(r, 16, &AF_M, pos, pc, T_BG);
+            }
             cv_blit(0, Y_FOOT);
             return;
         }
@@ -1317,7 +1325,7 @@ static void draw_columns(void)
 
     if (detail_on()) {                                  /* DETAIL (1.5.1, #199): the cursor step's CHANCE RATCH NUDGE VEL;
                                                          * DIM where they do not play (ui_input.c sd_turn) */
-        static const char *const SD_LABEL[4] = {"CHANCE", "RATCH", "NUDGE", "VEL"};
+        static const char *const SD_LABEL[4] = {"PROB", "RATCH", "NUDGE", "VEL"};   /* (round 5: CHANCE was 60 px, S) */
         const step_t *st = &seq_steps(TSEL)[ui.cursor];
         for (c = 0; c < 4u; c++) {
             uint32_t k = SD_KIND[c];
@@ -1453,7 +1461,7 @@ static void draw_columns(void)
 #endif
 #if UI_OLD_SAVE_PAINT
         if (cur_page()->graph == GR_SLOTS && c == 1u) {
-            draw_act_column(c, ui.proj_erase ? "ERASE" : "INIT", ui.proj_erase && !graph_project_used((uint32_t)song.g[G_SLOT] - 1u) ? T_DIM : T_THEME, ICON_AUTO);
+            draw_act_column(c, ui.proj_erase ? "ERASE" : "NEW", ui.proj_erase && !graph_project_used((uint32_t)song.g[G_SLOT] - 1u) ? T_DIM : T_THEME, ICON_AUTO);
             continue;
         }
 #endif
@@ -1670,7 +1678,7 @@ static void confirm_text(char *a, char *b)
         str_cpy(a, "CLEAR SONG ORDER?", 24);
         break;
     case CF_INIT_PROJECT:
-        str_cpy(a, "INITIALIZE PROJECT?", 24);
+        str_cpy(a, "NEW EMPTY PROJECT?", 24);
         str_cpy(b, "SAVED SLOTS KEPT", 24);
         break;
     case CF_INIT_SOUND:
@@ -1720,6 +1728,98 @@ static void confirm_text(char *a, char *b)
 #define DLG_RAD 8
 #define DLG_BRAD 6
 #endif
+/* The PRESETS strip (ui.c strip_show), rows STRIP_Y..239. Owner's choice 2026-12-19 (draft A, with PREV and NEXT in words):
+ * the engines as their symbols in the list's order, the one loaded on a light ground, a mark for the place among its sounds;
+ * PREV, the sound loaded (a bar in the track's cyan: engine, kind, place, name in L), NEXT. A neighbour of another engine
+ * names it at the right. With a LIST (FAV, a category) the place is the list's and its name stands before it.
+ * M and L only, full contrast (readable at 60 cm). One blit, so nothing flashes while turning */
+#define STRIP_Y 120u
+static uint32_t strip_sound(uint32_t n, uint32_t *k, char *nm)    /* list index n: its engine, *k its preset (NENGINES: a user preset) */
+{
+    uint32_t e = preset_at(n, k);
+    if (e == NENGINES) {
+        up_name(*k, nm);
+        return up_engine(*k) % NENGINES;
+    }
+    str_cpy(nm, ENGINES[e]->presets[*k].name, 16);
+    return e;
+}
+static void strip_sym(int32_t x, int32_t y, uint32_t e, uint32_t pct)
+{
+#if UXL_SPACE_PLAY_B
+    uxl_sym_pct = pct;
+    uxl_eng_sym(x, y, ENGINES[e]->name);
+    uxl_sym_pct = 100;
+#else
+    (void)x; (void)y; (void)e; (void)pct;
+#endif
+}
+static void draw_strip(void)
+{
+    uint32_t total, cur = preset_pos(&total), i, k, e, en, at, of;
+    char nm[16], b[24];
+    cv_begin(240, 240u - STRIP_Y, T_BG);
+    cv_rect(0, 0, 240, 2, T_TEXT);
+    if (cur < total) {
+        e = strip_sound(cur, &k, nm);
+        at = cur, of = total;
+        if (!list_mode()) {                             /* ALL: the place among the engine's own (or the user) sounds */
+            int user = user_of(TSEL) < UP_SLOTS;
+            at = user ? up_rank(user_of(TSEL)) : preset_rank(ENGINES[e], k);
+            of = user ? up_count() : preset_shown(e);
+        }
+        for (i = 0; i < NENG_SHOWN; i++) {
+            int32_t x = 5 + (int32_t)i * 33;
+            int on = eng_vis(i) == e;
+            if (on)
+                cv_rrect(x, 4, 32, 19, 4, ux_mix(T_BG, T_TEXT, 26), T_BG);
+#if UXL_SPACE_PLAY_B
+            uxl_sym_bg = on ? ux_mix(T_BG, T_TEXT, 26) : T_BG;
+            uxl_sym_set = 1;
+#endif
+            strip_sym(x + 9, 6, eng_vis(i), on ? 100u : 62u);
+#if UXL_SPACE_PLAY_B
+            uxl_sym_set = 0;
+#endif
+            cv_rect(x, 25, 32, 2, on ? T_MID : T_DIM);
+            if (on && of && !list_mode() && user_of(TSEL) >= UP_SLOTS)   /* (a list across the engines: no place in one) */
+                cv_rect(x + (of > 1u ? (int32_t)(at * 26u / (of - 1u)) : 0), 24, 6, 4, T_TEXT);
+        }
+        cv_rect(0, 49, 240, 51, T_ACCENT);
+        str_cpy(b, ENGINES[e]->name, 12);
+        if (list_mode() < 2u) {                         /* (in a category's list its name stands at the right) */
+            str_cpy(b + str_len(b), "  ", 3);
+            str_cpy(b + str_len(b), CAT_NAME[track_cat(TSEL) % CAT_N], 8);
+        }
+        cv_text_on(10, 50, &AF_M, b, T_INK, T_ACCENT);
+        b[0] = 0;
+        if (list_mode() || user_of(TSEL) < UP_SLOTS) {
+            str_cpy(b, list_mode() ? list_name(list_mode()) : "USER", 8);
+            str_cpy(b + str_len(b), "  ", 3);
+        }
+        fmt_int(b + str_len(b), (int32_t)at + 1);
+        str_cpy(b + str_len(b), "/", 2);
+        fmt_int(b + str_len(b), (int32_t)of);
+        cv_text_r(230, 50, &AF_M, b, T_INK, T_ACCENT);
+        {                                               /* (a long name in M: whole, not cut) */
+            int32_t w = preset_favorite() ? 196 : 220;
+            int l = text_w(&AF_L, nm) <= w;
+            cv_text_fit(10, l ? 67 : 74, l ? &AF_L : &AF_M, nm, T_INK, T_ACCENT, w);
+        }
+        if (preset_favorite())
+            cv_icon_in(214, 74, 0, 16, 12, ICON_X_STAR, T_INK, T_ACCENT);
+        for (i = 0; i < 2u && total > 1u; i++) {        /* before (above) and after (below), as the knob goes: it wraps */
+            int32_t y = i ? 100 : 29;
+            en = strip_sound((cur + (i ? 1u : total - 1u)) % total, &k, nm);
+            cv_text(10, y, &AF_M, i ? "NEXT" : "PREV", T_ACCENT);
+            strip_sym(58, y + 2, en, 100u);
+            cv_text_fit(80, y, &AF_M, nm, T_TEXT, T_BG, 150);
+            if (en != e && 80 + text_w(&AF_M, nm) + 10 + text_w(&AF_M, ENGINES[en]->name) <= 230)
+                cv_text_r(230, y, &AF_M, ENGINES[en]->name, T_TEXT, T_BG);
+        }
+    }
+    cv_blit(0, STRIP_Y);
+}
 static void draw_confirm(void)
 {
     char a[24], b[24];
@@ -1775,6 +1875,7 @@ static void ui_draw_page(uint32_t counting);
 static void ui_draw(void)
 {
     static uint8_t counting;
+    static uint32_t strip_sig;
     style_apply();
     ui.frame++;
     if (counting != (uint8_t)seq_counting()) {          /* a count-in began or ended: the page drawn again after it */
@@ -1787,11 +1888,24 @@ static void ui_draw(void)
         f2_draw();
         return;
     }
+    undo_cue_on = 0;                                    /* (ui.c undo_cue: the change's own message is said by now) */
+    /* the PRESETS strip: the page keeps painting above it, its rows are the strip's until it ends (then ui.force) */
+    uint32_t st = 0;
+    if (strip.on && !ui.uboot && !ui.menu && !counting && !ui.confirm && !name_on() && !ui.layer)
+        st = 1u + TSEL->eng_req + (TSEL->preset + 1u) * 32u + (user_of(TSEL) & 0xFFu) * 8192u + list_mode() * 2097152u + song.sel * 67108864u;
+    if (ui.force)
+        strip_sig = 0;
+    if (st)
+        cv_lim = STRIP_Y;
     ui_draw_page(counting);
 #if CARAVEL_UX_LAYERS
     uxl_build_mark();
     uxl_tremor_tick();
 #endif
+    cv_lim = 240u;
+    if (st && st != strip_sig)                          /* (another sound: the names follow every detent) */
+        draw_strip();
+    strip_sig = st;
     scr_shown();
 }
 static void ui_draw_page(uint32_t counting)

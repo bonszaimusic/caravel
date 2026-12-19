@@ -39,6 +39,7 @@ HARM OFF  REVERB DELAY|S|state line of PLAY: harmony and reverb mode (real state
 ELASTIC OFF: A1 ARMS|G|state plus the one gesture that arms it (kept: decision:owner in #107)
 + ADD LOCK|G|selectable row of the AUTOMATION list (an action, not an explanation)
 FILTER|dup|K1 parameter label equals the name of the page it sits on
+LEVEL|dup|PLAY MIX: the LEVEL group's chip in the strip and the MIXER page's K1 label (CLOCK first since 2026-12-17)
 PLAY|dup|header mode tag and the PLAY action word of a HOLD LFO legend (two different things)
 WAIT|dup|action key word and the K3 label of the same bank
 HOLD|dup|the HOLD chip (key) and the HOLD action word
@@ -51,3 +52,10 @@ STEP|dup|header name and the STEP card label
 PAIR|dup|header name and the PAIR card label
 4BAR|S|LFO sync rate, a named discrete choice at the minimum
 1/32|S|LFO sync rate, a named discrete choice at the maximum
+PLAY, THEN REC|G|LOOP, stopped and empty: the two steps of a capture (guess test round 3, 2026-12-18)
+LOCKS: SELECT +2|O|BUILD STEP page foot, an empty step: the way to AUTOMATION's locks (guess test round 3)
+DEL: HOLD SEQ F5|O|BUILD STEP page foot, a note on the step edited: the way to take it away (guess test round 4)
+CUT: SELECT +4 K2|O|BUILD EDIT 1 (ANALOG): the way to the FILTER page and its CUT knob (guess test rounds 3+4)
+K2: SCALE|O|SEL SET: the scale cells are KNOB 2's values, not keys (guess test round 3)
+KEYS: ROOT ALL TRACKS|O|SEL SET: what the keys set for a track without a key of its own (guess test round 3)
+KEYS: TRACK ROOT|O|SEL SET: what the keys set for a track with its own key (guess test round 3)

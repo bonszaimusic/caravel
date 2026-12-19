@@ -21,21 +21,25 @@ Image *presets*: `in BUILD, tap SAVE, turn SELECT +2, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | PROJECT · USER · PRESET · PHRASE · TOOLS |
 | Body | ANLG · PWM STR |
 | Body | ANLG · ACID |
 | Body | ANLG · SINE KEY |
 | Body | ANLG · RAVE |
-| Body | No. · ANALOG · OFF · ALL |
+| Body | No. · ENGINE · FAV · LIST |
 | Footer | K1 · K2 · K3 · K4 · `OCT-` BACK |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | ANALOG | ACID, PWM STR → SINE KEY, SUB BASS |
-| K2 | ? | ANALOG, ANALOG, ACID, ACID, PWM STR, ANLG, ANLG, ANLG, SINE KEY, RAVE → PHYS, PHYS, PHYS, PHYS, PHYS, BELL TREE, BELL TREE, STRINGS, MARIMBA, PLUCK |
-| K3 | ? | OFF → ON |
-| K4 | ANALOG | ACID, PWM STR, ANLG, ANLG, ANLG, ANLG, SINE KEY, RAVE, ALL → NO FAVORITES, FAV |
+| K1 | ? | PWM STR → SUB BASS |
+| K2 | ? | PWM STR, ANLG, ANLG, ANLG, ACID, SINE KEY, RAVE → STRINGS, BELL TREE, PHYS, PHYS, PHYS, MARIMBA, PLUCK |
+| K3 |  | nothing |
+| K4 | ? | ACID, PWM STR, ANLG, ANLG, ANLG, ANLG, SINE KEY, RAVE, LIST → NO FAVORITES, LIST FAV |
+
+### Messages seen
+
+`HOLD [SAVE] UNDO`
 <!-- /manual:generated -->

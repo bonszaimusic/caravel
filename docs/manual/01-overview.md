@@ -108,7 +108,7 @@ The printed names on the device are the ones this manual uses. Two differ from w
 | BUILD | The level for making things: sounds, sequences and projects. See chapter 2. |
 | Capture | Keeping what you just played as a loop, with [REC]. See chapter 11. |
 | Engine | The way a track makes sound, for example ANALOG or DRONE. See chapter 8. |
-| Fill | A variation the sequence plays while you hold E4 in GLOBAL SET. See chapter 9. |
+| Fill | A variation the sequence plays while you hold E4 in GLO SET. See chapter 9. |
 | Flag | A mark on a step that changes how it plays: `ACC`, `SLD` or `A+S`. See chapter 11. |
 | Footer | The bottom line of the screen: hints such as `OCT+ SAVE`. |
 | FX HOLD | Effects you play on the keys while you hold [FX] in BUILD. See chapter 4. |
@@ -126,7 +126,7 @@ The printed names on the device are the ones this manual uses. Two differ from w
 | Sequence | The row of steps a track plays, 16 at first. |
 | Step | One place in a sequence. It holds a note or is a rest. |
 | Track | One of the four parts of Caravel, T1 to T4. Each has its own sound and sequence. |
-| Undo | Hold [SAVE] after a change: `UNDO/REDO T1`. |
+| Undo | Hold [SAVE] after a change: `UNDO/REDO T1`, in PLAY and BUILD. After such a change BUILD's header says `HOLD [SAVE] UNDO`; PLAY shows the same words at the foot of the page. |
 
 ## 1.5 Architecture
 
@@ -199,7 +199,7 @@ in PLAY, tap HOME -> "TWO LEVELS" and "HOLD 1 SECOND" and "SWITCHES BUILD AND PL
 in BUILD -> "HOME" and "HOLD 1 SECOND: PLAY"
 in BUILD, tap SEQ -> "HOLD [SEQ] QUICK"
 in BUILD, hold SEQ, F3 -> "SEQUENCE CLEARED"
-in BUILD, tap SEQ, turn SELECT +1 -> "CHANCE" and "2/3"
+in BUILD, tap SEQ, turn SELECT +1 -> "PROB" and "2/3"
 -->
 
 <!-- manual:screens -->

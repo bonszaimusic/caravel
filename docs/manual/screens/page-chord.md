@@ -13,19 +13,19 @@ Explained in [5 SEL: harmony and scales, KEY and CHORD](../05-sel.md#key-and-cho
 
 ### Screen
 
-Reached with: `in BUILD, tap SEL, turn K1 +1, turn SELECT +2, wait 2000` (from power-on).
+Reached with: `in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +2, wait 2000` (from power-on).
 
 ![page-chord, chord](../img/page-chord-chord.png)
 
-Image *chord*: `in BUILD, tap SEL, turn K1 +1, turn SELECT +2, wait 2000`
+Image *chord*: `in BUILD, tap SEL, turn SELECT +1, turn K1 +1, turn SELECT +2, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | DIA3 · CLOSE · OFF |
 | Body | CHRD · VOIC · LATCH |
 | Body | K1 · K2 · K3 |
-| Body | 1 ALL · KEY · CHORD SHAPE |
+| Body | ALL · KEY · CHORD SHAPE |
 | Footer |  |
 
 ### Knobs

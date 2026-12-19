@@ -27,14 +27,14 @@ Image *automation*: `in BUILD, tap SEQ, turn SELECT +2, wait 2000`
 | Body | PLAY · OFF |
 | Body | QUANTIZE · ON |
 | Body | + ADD LOCK |
-| Body | OCT+ · EDIT · OCT- |
-| Footer | CLEAR · DELETE · BACK · GLOBAL FX · T1 · 3/3 |
+| Body | OCT+ · CLEAR · EDIT · OCT- · BACK |
+| Footer | DEL · GLOBAL FX · T1 · 3/3 |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | ? | EVENT, LOCK, PLAY, 0, OFF, CLEAR → NUDGED, QNTZ, ON, -- |
+| K1 | BUILD | icon, LOCK, EVENT, PLAY, 0, OFF, CLEAR → QNTZ, NUDGED, ON, -- |
 | K2 |  | nothing |
 | K3 |  | nothing |
 | K4 | icon | OFF, OFF → ON, ON |

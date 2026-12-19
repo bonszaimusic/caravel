@@ -21,24 +21,25 @@ Image *region*: `in BUILD, tap FX, turn SELECT +2`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | HOLD [FX] · BUILD · T1 · IN PLAY · QUICK |
+| Header | HOLD [FX] QUICK |
 | Body | POS · RVRS |
 | Body | 1 · OFF |
 | Body | LIVE |
 | Body | K1 · K3 |
+| Body | LEN |
 | Body | 2 |
 | Body | K2 |
-| Body | 1 ALL · REGION · TEXTURE |
-| Footer |  |
+| Body | ALL · REGION · TEXTURE |
+| Footer | HOLD [FX] QUICK |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
 | K1 | ? | POS → <0.1s |
-| K2 |  | nothing |
+| K2 | ? | LEN → 0.8s |
 | K3 | RVRS | OFF → ON |
-| K4 |  | nothing |
+| K4 | ? | HOLD [FX] QUICK → HOLD FX: B4 C5 D5 |
 
 ### Keys
 

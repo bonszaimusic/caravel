@@ -21,7 +21,7 @@ Image *user*: `in BUILD, tap SAVE, turn SELECT +1, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | PROJECT · USER · PRESET · PHRASE · TOOLS |
 | Body | U01 · EMPTY |
 | Body | U02 · EMPTY |

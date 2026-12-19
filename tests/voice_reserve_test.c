@@ -115,13 +115,16 @@ static int reserve_controls_and_settings(void)
 {
     int bad = 0;
     reserve_setup(0);
-    hold(B_HOME); ui.menu_sel = MI_VMODE;
+    hold(B_HOME); ui.menu_sel = MI_V1;                /* VOICES' first page: T1..T4 VOICES on KNOB 1..4 */
     turn(EN_K1, -1); turn(EN_K3, -1); turn(EN_K2, 1); turn(EN_K4, 1);
     int ok = voice_policy == 0x3131u;
     turn(EN_K2, 1); ok &= voice_policy == 0x3131u;
+    ui.menu_sel = MI_VMODE; ok &= menu_page() == 1u && mpage_row(MTAB_VOICES, MPG) == MI_VMODE;   /* page 2: MODE on KNOB 1 */
     menu_input(2u); ok &= voice_policy == (VOICE_POLICY_FIXED | 0x3131u);
     menu_input(1u); ok &= voice_policy == 0x3131u;
-    bad += check("four knobs edit T1..T4, sum is bounded, OCT+ FIXED / OCT- AUTO", ok);
+    turn(EN_K1, 1); ok &= voice_policy == (VOICE_POLICY_FIXED | 0x3131u);
+    turn(EN_K1, -1); ok &= voice_policy == 0x3131u;
+    bad += check("four knobs edit T1..T4, sum is bounded; page 2 MODE: OCT+ / KNOB 1 FIXED, OCT- AUTO", ok);
     persist_t saved = {0};
     voice_policy |= VOICE_POLICY_FIXED;
     ui_prefs3 = 3u; ui_prefs2 = 0x80u;
@@ -151,7 +154,7 @@ int main(void)
     int bad = reserve_notes() + reserve_drums_and_changes() + reserve_controls_and_settings();
     if (getenv("VOICE_SCREEN_DIR")) {
         reserve_setup(VOICE_POLICY_FIXED | 0x3131u);
-        hold(B_HOME); ui.menu_sel = MI_VMODE;
+        hold(B_HOME); ui.menu_sel = MI_V1;
         ui_prefs = PREF_ANIM_OFF;
         screen_save(getenv("VOICE_SCREEN_DIR"), "voices-fixed");
         ui_prefs |= PREF_LARGE;

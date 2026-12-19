@@ -21,11 +21,11 @@ Image *more*: `in BUILD, tap EDIT, turn SELECT +5, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 1 · 2 |
 | Body | SPRD · MORPH |
 | Body | K1 · K2 |
-| Body | 1 ALL · FILTER · MORE |
+| Body | ALL · FILTER · MORE |
 | Footer |  |
 
 ### Knobs

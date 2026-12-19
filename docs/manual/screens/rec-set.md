@@ -21,23 +21,29 @@ Image *open*: `in BUILD, hold REC`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | REC · BUILD · T1 · REC SET |
-| Body | CLICK · COUNT |
-| Body | OFF · OFF |
-| Body | REC |
-| Body | LEVEL · T1 EMPTY |
-| Body | MID |
-| Body | CLEAR · T1 EMPTY |
-| Body | CLICK · OFF · REC · ON |
-| Body | COUNT · OFF · 1 BAR · 2 BARS |
-| Body | LEVEL · LOW · MID · HIGH |
-| Footer | `KEYS` RECORDING · `OCT-` UNDO · REC |
+| Header | BUILD · T1 · ALGO · REC SET |
+| Body | CLICK · COUNT · LEVEL |
+| Body | OFF · OFF · MID |
+| Body | F3 |
+| Body | T1 EMPTY |
+| Body | CLEAR |
+| Body | G3 |
+| Body | OFF · IN REC · ON |
+| Body | CLICK |
+| Body | A3 |
+| Body | OFF · 1 BAR · 2 BARS |
+| Body | COUNT |
+| Body | B3 |
+| Body | LOW · MID · HIGH |
+| Body | LEVEL |
+| Body | KEYS · RECORDING · OCT- · UNDO |
+| Footer | `REC` DONE |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | CLICK | OFF → REC |
+| K1 | CLICK | OFF → IN REC |
 | K2 | CLICK | OFF → 1 BAR |
 | K3 | LEVEL | MID → HIGH |
 | K4 |  | nothing |
@@ -49,7 +55,7 @@ Each key pressed once from the screen above (the factory project, track 1):
 | Key | Message | Screen change |
 | --- | --- | --- |
 | F3 | NOTHING TO CLEAR |  |
-| G3 | CLICK REC | OFF → REC |
+| G3 | CLICK IN REC | OFF → IN REC |
 | A3 | COUNT-IN 1 BAR | OFF → 1 BAR |
 | B3 | CLICK LEVEL HIGH | MID → HIGH |
 
@@ -63,5 +69,5 @@ No message and no change: F#3, G#3, A#3, C4, C#4, D4, D#4, E4, F4, F#4, G4, G#4,
 
 ### Messages seen
 
-`NOTHING TO CLEAR`, `CLICK REC`, `COUNT-IN 1 BAR`, `CLICK LEVEL HIGH`, `REC PUT BACK`
+`NOTHING TO CLEAR`, `CLICK IN REC`, `COUNT-IN 1 BAR`, `CLICK LEVEL HIGH`, `REC PUT BACK`
 <!-- /manual:generated -->

@@ -21,15 +21,15 @@ Image *fx*: `in BUILD, tap FX`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | HOLD [FX] · BUILD · T1 · IN PLAY · QUICK |
-| Body | 3 |
+| Header | HOLD [FX] QUICK |
+| Body | DRY · STS · REV |
 | Body | 4 |
-| Body | 1 · DRY · STS · REV |
+| Body | 1 · 3 |
 | Body | 2 |
-| Body | DIST · CHO · WET · MIX |
+| Body | DIST · CHO · WET · STS/RV |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · SENDS · MODE |
-| Footer |  |
+| Body | ALL · SENDS · MODE |
+| Footer | HOLD [FX] QUICK |
 
 ### Knobs
 

@@ -117,9 +117,9 @@ in BUILD, tap SAVE, turn SELECT +2, turn K2 +2, wait 2000, tap EDIT, wait 1500, 
 `SEM BRASS`, `WARM PAD`, `OB STRING`, `ROUND BAS`, `NOTCH PAD`, `SEM LEAD`, `HIGH AIR`, `SOFT KEY`.
 
 <!-- manual:example
-in BUILD, hold EDIT, A3 -> "1 /8" and "SEM BRASS"
-in BUILD, hold EDIT, A3, turn K2 +4 -> "5 /8" and "NOTCH PAD"
-in BUILD, hold EDIT, A3, turn K2 +7 -> "8 /8" and "SOFT KEY"
+in BUILD, hold EDIT, A3 -> "1" and "/8" and "SEM BRASS"
+in BUILD, hold EDIT, A3, turn K2 +4 -> "5" and "/8" and "NOTCH PAD"
+in BUILD, hold EDIT, A3, turn K2 +7 -> "8" and "/8" and "SOFT KEY"
 -->
 
 <!-- manual:screens -->

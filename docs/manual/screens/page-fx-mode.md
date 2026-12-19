@@ -21,14 +21,14 @@ Image *fx-mode*: `in BUILD, tap FX, turn SELECT +1`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | HOLD [FX] · BUILD · T1 · IN PLAY · QUICK |
+| Header | HOLD [FX] QUICK |
 | Body | DELAY |
 | Body | 2 |
 | Body | STASIS |
 | Body | MODE · FEED |
 | Body | K1 · K2 |
-| Body | 1 ALL · FX MODE · REGION |
-| Footer |  |
+| Body | ALL · FX MODE · REGION |
+| Footer | HOLD [FX] QUICK |
 
 ### Knobs
 

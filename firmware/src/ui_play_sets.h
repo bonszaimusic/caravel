@@ -72,14 +72,13 @@ static inline int pls_member(const pls_t *p, unsigned set, unsigned bit)
 /* the set PLAY shows is the active one; a value outside 0..3 (damaged settings) is set 1 */
 static inline unsigned pls_active(const pls_t *p) { return p->active < PLS_SETS ? p->active : 0u; }
 /* The short fixed name of each set, the ONE place to change them (owner 2026-12-05, names not yet approved: issue #107).
- * Shown as "<n> <NAME>" in the page strip; a "*" follows the name when the set was edited (custom). No colour per set. */
+ * Shown as the bare NAME in the page strip; a "*" follows the name when the set was edited (custom). No colour per set. */
 static const char *const PLS_NAME[PLS_SETS] = { "ALL", "LEAN", "MY 1", "MY 2" };
-/* the chip text: "2 LEAN", "3 MY 1*" (b needs 10 bytes) */
+/* the chip text: "LEAN", "MY 1*" (b needs 10 bytes) */
 static inline void pls_chip_text(const pls_t *p, char *b)
 {
     unsigned s = pls_active(p), i = 0, k = 0;
-    b[i++] = (char)('1' + s);
-    b[i++] = ' ';
+    /* the name only (60 cm rule: the chip shows it in M; the number did not fit) */
     while (PLS_NAME[s][k] && i < 8u) b[i++] = PLS_NAME[s][k++];
     if ((p->custom >> s) & 1u) b[i++] = '*';
     b[i] = 0;

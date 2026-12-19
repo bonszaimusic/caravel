@@ -24,9 +24,13 @@ static UXL_PC_UNUSED uint16_t uxl_pc_build(void)
 /* a small framed chip; framed=1 adds a 1 px frame in fg, fill==T_BG draws no fill */
 static UXL_PC_UNUSED void uxl_pc_chip(int x,int y,int w,const char *t,uint16_t fg,uint16_t fill,int framed)
 {
-    if(fill!=T_BG)cv_rrect(x,y,w,14,3,fill,T_BG);
-    if(framed)cv_frame(x,y,w,14,fg);
-    cv_text_on(x+(w-text_w(&AF_S,t))/2,y+CAP_IN(S,14),&AF_S,t,fg==fill?T_INK:fg,fill);
+    /* (60 cm rule 2026-12-18: the chip's word in M, the chip 18 px high, as wide as the word needs) */
+    int tw=text_w(&AF_M,t)+8;
+    if(tw>w){x-=tw-w;w=tw;}
+    y-=2;
+    if(fill!=T_BG)cv_rrect(x,y,w,18,3,fill,T_BG);
+    if(framed)cv_frame(x,y,w,18,fg);
+    cv_text_on(x+(w-text_w(&AF_M,t))/2,y+CAP_IN(M,18),&AF_M,t,fg==fill?T_INK:fg,fill);
 }
 
 /* Value rail under a name: 11 px framed bar, w wide, v 0..127. neutral<0: fills from the
@@ -79,46 +83,41 @@ static UXL_PC_UNUSED void uxl_pc_loop(int y,const uxl_pc_loop_t *l)
  * up) over the right end of the keyboard (B..G, the case edge, the action keys lit); right one field per action: the word
  * in violet, the key's letter in the neon edge below, the black keys hinted at the top. nw white keys ending at the top G (4: D..G, 6: B..G); verb[i] names
  * the action on white key i (0: none; "": a free key shown in its place). held: the key is down; blink_on: the chip's phase while it is not; pressed: index
- * among the action keys that is down now, -1 none. Row y..y+30, x 8..231. GREY and MONO draw it in the text colour. */
+ * among the action keys that is down now, -1 none. Row y..y+32, x 8..231 (left: HOLD over the button's chip). GREY and MONO draw it in the text colour. */
 /* verb i of the next uxl_pc_hold_kb drawn lit (as pressed) for a state that is on: ELASTIC A2 FREE while the track's
  * springs run in the background. The caller sets it before the row and clears it after. */
 static UXL_PC_UNUSED uint8_t uxl_pc_lit;
 static UXL_PC_UNUSED void uxl_pc_hold_kb(int y,const char *hold2,int nw,const char *const verb[],
     int held,int blink_on,int pressed)
 {
-    static const char *const LT[6]={"B","C","D","E","F","G"};
-    static const uint8_t BK[3]={2,3,5};                     /* C#, D#, F#: the left edge of D, E, G */
+    /* (round 5, 2026-12-18: the letters alone were read as D4..G4 and the chip as a page name; the key's name with
+     * its octave, and HOLD over the button's chip, which sits where the mini keyboard was) */
+    static const char *const LT[6]={"B4","C5","D5","E5","F5","G5"};
     const unsigned RB=1u<<1|1u<<2|1u<<4;                    /* a black key to the right of C, D, F (B..G = bits 0..5) */
+    uint16_t black=uxl_pc_rgb(0,0,0);
     int plain=uxl_pc_plain(),a=0,i;
-    const int pitch=46;                                     /* every action key at its own place, on every page */
+    const int pitch=46;                                     /* every action key at its own place, on every page (from x 49) */
     uint16_t ne=plain?T_TEXT:ux.light?uxl_pc_rgb(150,40,190):uxl_pc_rgb(224,90,255);
     uint16_t deep=plain?T_RAISE:uxl_pc_rgb(48,22,66);
     uint16_t fg=plain?T_TEXT:uxl_pc_rgb(255,255,255);
     uint16_t ink=plain?T_INK:ux.light?uxl_pc_rgb(255,255,255):uxl_pc_rgb(20,4,30);
-    uint16_t black=uxl_pc_rgb(0,0,0);
     const aafont_t *face=&AF_M;
-    cv_rect(8,y,224,30,T_BG);                              /* a picture under the row must not show in the gaps */
-    if(held||blink_on){
-        cv_rrect(8,y,38,13,3,ne,T_BG);
-        cv_text_on(8+(38-text_w(&AF_S,hold2))/2,y+CAP_IN(S,13),&AF_S,hold2,ink,ne);
-    }else cv_text_on(8+(38-text_w(&AF_S,hold2))/2,y+CAP_IN(S,13),&AF_S,hold2,ne,T_BG);
-    for(i=0;i<6;i++){
-        int j=i-(6-nw);
-        cv_rect(8+i*6,y+14,5,16,j>=0&&verb[j]&&verb[j][0]?ne:T_MID);
-    }
-    for(i=0;i<3;i++)cv_rect(8+BK[i]*6-2,y+14,3,9,T_BG);
-    cv_rect(44,y+13,2,17,T_TEXT);                           /* the end of the keyboard */
+    cv_rect(8,y,224,33,T_BG);                              /* a picture under the row must not show in the gaps */
+    cv_text_on(28-(int)(text_w(&AF_M,"HOLD")+1)/2,y+1,&AF_M,"HOLD",T_TEXT,T_BG);   /* (HOLD in M: 40 px, x 8..47; T_TEXT: full contrast) */
+    cv_rrect(8,y+14,39,18,3,ne,T_BG);
+    if(!(held||blink_on))cv_rrect(9,y+15,37,16,3,T_BG,ne);
+    cv_text_on(8+(39-text_w(&AF_M,hold2))/2,y+14+CAP_IN(M,18),&AF_M,hold2,(held||blink_on)?ink:ne,(held||blink_on)?ne:T_BG);
     for(i=0;i<nw;i++)if(verb[i]&&text_w(&AF_M,verb[i])>pitch-4)face=&AF_S;
     for(i=0;i<nw;i++){
         int x,w,pr;
         if(!verb[i])continue;
-        x=48+a*pitch;w=pitch-1;pr=(held&&pressed==a)||(uxl_pc_lit>>i&1u);a++;
+        x=49+a*pitch;w=pitch-2;pr=(held&&pressed==a)||(uxl_pc_lit>>i&1u);a++;
         if(!verb[i][0]){                                    /* a free key: its place kept, dim, with its letter */
-            cv_rrect(x,y,w,30,5,ux_mix(T_BG,T_TEXT,12),T_BG);
-            cv_text_on(x+(w-text_w(&AF_S,LT[6-nw+i]))/2,y+17,&AF_S,LT[6-nw+i],ux_mix(T_BG,T_TEXT,40),ux_mix(T_BG,T_TEXT,12));
+            cv_rrect(x,y,w,33,5,ux_mix(T_BG,T_TEXT,12),T_BG);
+            cv_text_on(x+(w-text_w(&AF_M,LT[6-nw+i]))/2,y+30-AF_M_CAP_Y-AF_M_CAP_H,&AF_M,LT[6-nw+i],T_TEXT,ux_mix(T_BG,T_TEXT,12));
             continue;
         }
-        cv_rrect(x,y,w,30,5,ne,T_BG);
+        cv_rrect(x,y,w,33,5,ne,T_BG);   /* (60 cm rule: 33 high, the letter in M) */
         if(!pr){cv_rrect(x,y,w,18,5,deep,T_BG);cv_rect(x,y+8,w,10,deep);}
         {   /* the black keys, hinted at the top edge where the keyboard has them (not above the top G) */
             int k=6-nw+i;
@@ -126,7 +125,7 @@ static UXL_PC_UNUSED void uxl_pc_hold_kb(int y,const char *hold2,int nw,const ch
             if(RB>>k&1u){cv_rect(x+w-7,y,7,6,T_MID);cv_rect(x+w-6,y,6,5,black);}
         }
         cv_text_on(x+(w-text_w(face,verb[i]))/2,y+(face==&AF_S?4:3),face,verb[i],pr?ink:fg,pr?ne:deep);
-        cv_text_on(x+(w-text_w(&AF_S,LT[6-nw+i]))/2,y+17,&AF_S,LT[6-nw+i],ink,ne);
+        cv_text_on(x+(w-text_w(&AF_M,LT[6-nw+i]))/2,y+30-AF_M_CAP_Y-AF_M_CAP_H,&AF_M,LT[6-nw+i],ink,ne);   /* (60 cm rule: the letter in M) */
     }
 }
 /* the word on a key: at most four letters */
@@ -143,8 +142,16 @@ static UXL_PC_UNUSED const char *uxl_pc_word(const char *s)
  * so no colour per set; MONO/GREY tell it from the track chips by the filled orange-or-text shape and the wording. */
 static UXL_PC_UNUSED void uxl_pc_set_chip(int x,int y,int w,const char *t)
 {
-    cv_rrect(x,y,w,14,3,T_THEME,T_BG);
-    cv_text_on(x+(w-text_w(&AF_S,t))/2,y+CAP_IN(S,14),&AF_S,t,T_INK,T_THEME);
+    /* 60 cm rule: the set's name in M, 18 high (y-2); an edited set ("*") gets a notch in the top right corner
+     * instead of the star, which does not fit (the LEVELS card names it with the star) */
+    char n[8];
+    unsigned k=0;
+    while(t[k] && t[k]!='*' && k<sizeof n-1u){n[k]=t[k];k++;}
+    n[k]=0;
+    cv_rrect(x,y-2,w,18,3,T_THEME,T_BG);
+    cv_text_on(x+(w-text_w(&AF_M,n))/2,y-2+CAP_IN(M,18),&AF_M,n,T_INK,T_THEME);
+    if(t[k]=='*')
+        for(int i=0;i<6;i++)cv_rect(x+w-6+i,y-2,6-i,1,T_INK);
 }
 
 /* the mode tag of the header row: PLAY (track colour) or BUILD (thick, violet) */
@@ -162,19 +169,22 @@ static UXL_PC_UNUSED void uxl_pc_mode_tag(int build)
     }
 }
 
-/* the "PAGES IN PLAY" card of the LEVELS screen: y..y+68, set pills 1-4 with their K keys */
+/* the "PAGES IN PLAY" card of the LEVELS screen: y..y+68, set pills with their names (ALL LEAN MY 1 MY 2, "*" an
+ * edited set; guess test 2026-12-18: "1 2 3 4" did not say which set has fewer pages) and their K keys */
 static UXL_PC_UNUSED void uxl_pc_levels_sets(int y,int active)
 {
     cv_rrect(4,y,232,68,8,T_SURF,T_BG);
     cv_text(12,y+3,&AF_S,"PAGES IN PLAY",T_MID);
     for(int i=0;i<4;i++){
         int cx=36+i*56;
-        char n[2]={(char)('1'+i),0};
+        char n[8];
+        str_cpy(n,PLS_NAME[i],sizeof n-1u);
+        if((play_sets.custom>>i)&1u)str_cpy(n+str_len(n),"*",2);
         if(i==active){
-            cv_rrect(cx-23,y+23,46,24,5,T_THEME,T_SURF);
+            cv_rrect(cx-25,y+23,50,24,5,T_THEME,T_SURF);
             cv_text_on(cx-text_w(&AF_M,n)/2,y+23+CAP_IN(M,24),&AF_M,n,T_INK,T_THEME);
         } else {
-            cv_frame(cx-23,y+23,46,24,T_MID);
+            cv_frame(cx-25,y+23,50,24,T_MID);
             cv_text_on(cx-text_w(&AF_M,n)/2,y+23+CAP_IN(M,24),&AF_M,n,T_TEXT,T_SURF);
         }
         uxl_b_key(cx,y+52,(unsigned)i,1);

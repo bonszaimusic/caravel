@@ -13,20 +13,20 @@ Explained in [5 SEL: harmony and scales, 5.3 GLOBAL HARMONY and PROGRESSION: one
 
 ### Screen
 
-Reached with: `in BUILD, tap SEL, turn SELECT +1, wait 2000` (from power-on).
+Reached with: `in BUILD, tap SEL, turn SELECT +2, wait 2000` (from power-on).
 
 ![page-harmony, harmony](../img/page-harmony-harmony.png)
 
-Image *harmony*: `in BUILD, tap SEL, turn SELECT +1, wait 2000`
+Image *harmony*: `in BUILD, tap SEL, turn SELECT +2, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 2 |
 | Body | OFF · CHR |
 | Body | ACTIVE · ROOT · SCALE |
 | Body | K1 · K2 · K3 |
-| Body | 1 ALL · GLOBAL HARMONY |
+| Body | ALL · GLOBAL HARMONY |
 | Footer |  |
 
 ### Knobs

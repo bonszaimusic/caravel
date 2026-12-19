@@ -21,14 +21,14 @@ Image *phrases*: `in BUILD, tap SAVE, turn SELECT +3, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | PROJECT · USER · PRESET · PHRASE · TOOLS |
 | Body | 01 · ACID |
 | Body | 02 · OFFBEAT |
 | Body | 03 · MELODY |
 | Body | 04 · LEAD |
 | Body | PAT · LOAD |
-| Footer | K1 · K2 · `OCT+` LOAD · `OCT-` BACK |
+| Footer | K1 · K2 · `OCT+` LOAD · `OCT-` CANCEL |
 
 ### Knobs
 

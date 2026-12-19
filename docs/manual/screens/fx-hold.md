@@ -21,25 +21,27 @@ Image *open*: `in BUILD, hold FX`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | FX · BUILD · T1 · FX HOLD |
-| Body | FILTER · CRUSH |
-| Body | OFF · OFF |
-| Body | FX |
-| Body | THROW · HOLD · DEPTH |
-| Body | OFF · 100 % |
-| Body | 1/8 · 1/16 · 1/32 · REV |
+| Header | BUILD · T1 · ALGO · FX HOLD |
+| Body | FILT · CRUSH · THROW · DEPTH |
+| Body | OFF · 0 · % · 0 · % · 100 · % |
+| Body | MUTE · MUTE · MUTE · MUTE |
+| Body | F3 · G3 · A3 · B3 |
+| Body | RPT8 · RP16 · RP32 · REV |
+| Body | C4 · D4 · E4 · F4 |
+| Body | LPF · HPF · STOP · FRZ |
+| Body | G4 · A4 · B4 · C5 |
 | Body | OCT+ · OCT- · FLNG · PHSR |
+| Body | D5 · E5 · F5 · G5 |
 | Body | VERB · ECHO |
-| Body | MUTE 1 · MUTE 2 · MUTE 3 · MUTE 4 |
 | Footer | `KEYS` EFFECTS · `K1-4` MACROS |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | FILTER | OFF → 1 HP |
-| K2 | FILTER | OFF → 1 % |
-| K3 | FILTER | OFF → 1 % |
+| K1 | FILT | OFF → 1, HP |
+| K2 | CRUSH | 0 → 1 |
+| K3 | CRUSH | 0 → 1 |
 | K4 |  | nothing |
 
 ### Keys

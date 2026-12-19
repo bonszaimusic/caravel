@@ -13,19 +13,19 @@ Explained in [7 LFO: modulation, 7.6 LFO DEST, LFO SOURCE and LFO SYNC: the LFO 
 
 ### Screen
 
-Reached with: `in BUILD, tap LFO, turn SELECT -1, wait 2000` (from power-on).
+Reached with: `in BUILD, tap LFO, wait 2000` (from power-on).
 
 ![page-lfo-dest, lfo-dest](../img/page-lfo-dest-lfo-dest.png)
 
-Image *lfo-dest*: `in BUILD, tap LFO, turn SELECT -1, wait 2000`
+Image *lfo-dest*: `in BUILD, tap LFO, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 1 · 2 · 3 · 4 |
 | Body | PIT · FLT · SHP · AMP |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · LFO DEST · LFO |
+| Body | ALL · LFO DEST · LFO |
 | Footer |  |
 
 ### Knobs

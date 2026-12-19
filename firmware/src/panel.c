@@ -57,11 +57,12 @@ static uint32_t panel_btn_of(uint32_t matrix_id)        /* label of a matrix but
 
 /* steps of a role, + = clockwise */
 static uint8_t panel_moved;                     /* a knob turned since ui.c scr_input last looked (SCREEN OFF) */
+static uint8_t panel_role;                      /* the knob turned last (ui.c strip_poll) */
 static int32_t panel_enc(uint32_t role)
 {
     int32_t s = fm1_enc_take(panel.enc[role]) * panel.dir[role];
     if (s)
-        panel_moved = 1;
+        panel_moved = 1, panel_role = (uint8_t)role;
     return s;
 }
 

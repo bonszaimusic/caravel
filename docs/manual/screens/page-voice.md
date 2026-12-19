@@ -21,12 +21,12 @@ Image *voice*: `in BUILD, tap EDIT, turn SELECT +2, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 2 |
 | Body | LEG · RATE · LAST |
 | Body | VCE · GLD · GLMOD · PRIO |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · VOICE · VOICE2 |
+| Body | ALL · VOICE · VOICE2 |
 | Footer |  |
 
 ### Knobs

@@ -21,11 +21,11 @@ Image *env*: `in PLAY, tap ENV`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · icon · PLAY · 120 · ACID |
+| Header | PLAY · ACID · 120 · icon |
 | Body | 1 · 2 · 3 · 4 |
 | Body | ATK · DEC · SUS · REL |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · ENV · MACRO · ENV DEST |
+| Body | ALL · ENV · MAC 1-4 · ENV DEST |
 | Footer |  |
 
 ### Knobs

@@ -21,13 +21,13 @@ Image *project*: `in BUILD, tap SAVE, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | PROJECT · USER · PRESET · PHRASE · TOOLS |
 | Body | A · EMPTY |
 | Body | B · EMPTY |
 | Body | C · EMPTY |
 | Body | D · EMPTY |
-| Body | SLOT · INIT · LOAD · SAVE |
+| Body | SLOT · NEW · LOAD · SAVE |
 | Footer | K1 · K2 · K3 · K4 · `EDIT` NAME · `OCT-` BACK |
 
 ### Knobs
@@ -35,7 +35,7 @@ Image *project*: `in BUILD, tap SAVE, wait 2000`
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
 | K1 | D | SLOT → B |
-| K2 | ? | BACK → INIT, OCT+, CANCEL |
-| K3 | ? | BACK → LOAD, OCT+, CANCEL |
-| K4 | ? | BACK → SAVE, OCT+, CANCEL |
+| K2 | K4 | BACK → NEW, OCT+, CANCEL |
+| K3 | K4 | BACK → LOAD, OCT+, CANCEL |
+| K4 | K4 | BACK → SAVE, OCT+, CANCEL |
 <!-- /manual:generated -->

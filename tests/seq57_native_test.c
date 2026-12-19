@@ -15,9 +15,9 @@
 /* ------------------------------------------------------------ the expectation, written out ------------------------------- */
 enum { X_NONE = 255, X_G = 1000 };                  /* X_G + id: a global parameter */
 typedef struct { const char *label; int id; int trk; } xs_t;   /* the key's label, parameter (P_*, or X_G + G_*), track (-1: the selected one) */
-static const xs_t PLAY_MIX[2][4] = {
+static const xs_t PLAY_MIX[2][4] = {                /* (2026-12-17: CLOCK first, as BUILD's [GLO]; was LEVEL, TEMPO) */
+    {{"BPM", X_G + G_BPM, -1}, {"SWG", X_G + G_SWING, -1}, {"CLK", X_G + G_CLOCK, -1}, {0, X_NONE, -1}},
     {{"T1", P_LEVEL, 0}, {"T2", P_LEVEL, 1}, {"T3", P_LEVEL, 2}, {"T4", P_LEVEL, 3}},
-    {{"BPM", X_G + G_BPM, -1}, {"SWG", X_G + G_SWING, -1}, {0, X_NONE, -1}, {0, X_NONE, -1}},
 };
 static const xs_t PLAY_ARP[2][4] = {
     {{"MODE", P_AMODE, -1}, {"RATE", P_ARATE, -1}, {"OCT", P_AOCT, -1}, {"GATE", P_AGATE, -1}},

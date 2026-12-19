@@ -62,8 +62,8 @@ typedef struct {
 static const layer_t LAYERS[LAYER_N] = {
     {0, 0, 0, "", {{0, 0}, {0, 0}, {0, 0}}},
     {B_FX, LK_HOLD, FAM_HOME, "[FX] HOLD", {{KC_KEYS, "EFFECTS"}, {KC_K14, "MACROS"}, {0, 0}}},   /* (LET GO: the header's HOLD) */
-    {B_GLO, LK_SET, FAM_HOME, "[GLO] SET", {{KC_PLAY, "RESTART"}, {KC_OCTUP, "RESET"}, {KC_KEYS, "MUTES"}}},
-    {B_SCL, LK_SET, FAM_SCL, "[SCL] SET", {{KC_KEYS, "ROOT"}, {KC_OCTUP, "ALL"}, {KC_OCTDN, "UNDO"}}},
+    {B_GLO, LK_SET, FAM_HOME, "[GLO] SET", {{KC_PLAY, "RESTART"}, {KC_OCTUP, "NEXT BAR"}, {0, 0}}},
+    {B_SCL, LK_SET, FAM_SCL, "[SEL] SET", {{KC_KEYS, "ROOT"}, {KC_OCTUP, "ALL"}, {KC_OCTDN, "UNDO"}}},
     {B_EDIT, LK_SET, FAM_HOME, "[EDIT] SET", {{KC_KEYS, "ENGINE"}, {KC_OCTDN, "UNDO"}, {KC_EDIT, "DONE"}}},
     {B_SEQ, LK_SET, FAM_SEQ, "[SEQ] TOOLS", {{KC_G5, "GEN"}, {KC_KEYS, "TOOLS"}, {KC_OCTDN, "UNDO"}}},
     {B_REC, LK_SET, FAM_HOME, "[REC] SET", {{KC_KEYS, "RECORDING"}, {KC_OCTDN, "UNDO"}, {KC_REC, "DONE"}}},
@@ -86,7 +86,9 @@ typedef char ly_init_fits[LY_CLEAN < 16u ? 1 : -1];   /* (a white key: F3 .. G5)
 static const khint_t FX_LATCH_FOOT[3] = {{KC_KEYS, "ON / OFF"}, {KC_K14, "MACROS"}, {KC_OCTDN, "ALL OFF"}};
 static const khint_t FX_KEY_FOOT[3] = {{KC_PRESETS, "ASSIGN"}, {KC_EDIT, "DEFAULT"}, {KC_K14, "MACROS"}};   /* (a key held) */
 static const khint_t GLO_LOCK_FOOT[3] = {{KC_OCTDN, "UNDO"}, {KC_GLO, "DONE"}, {0, 0}};   /* (locked: PLAY plays, #183) */
-static const khint_t GLO_EXT_FOOT[3] = {{KC_PLAY, "BAR SYNC"}, {KC_OCTUP, "RESET"}, {KC_KEYS, "MUTES"}};
+static const khint_t GLO_EXT_FOOT[3] = {{KC_PLAY, "BAR SYNC"}, {KC_OCTUP, "NEXT BAR"}, {0, 0}};   /* (guess test 2026-12-18:
+                                                 * OCT+ said RESET, novices took PLAY RESTART for "step 1 at the next bar";
+                                                 * the keys' MUTE / SOLO stand on their cells, KEYS MUTES no longer fit) */
 static const khint_t SCL_KEY_FOOT[3] = {{KC_KEYS, "ROOT"}, {KC_OCTDN, "UNDO"}, {0, 0}};   /* (the HARMONY key: no ALL) */
 static const khint_t EU_FOOT[3] = {{KC_OCTUP, "APPLY"}, {KC_OCTDN, "CANCEL"}, {0, 0}};   /* (SEQ TOOLS' EUCLID open) */
 /* the FX layer's key map (perform.c perf_map_of / perf_map_put: 16 x 5 bits; all 0, every older setting: the default
@@ -547,7 +549,7 @@ static void tools_key(uint32_t p)
     if (p == TL_EUCLID) {                               /* (its message: eu_say; one undo copy for all of it) */
         eu_open(TSEL);
         if (!lys.loaded)
-            str_cpy(ui.msg2, "[SAVE] HOLD TO UNDO", sizeof ui.msg2);
+            str_cpy(ui.msg2, UNDO_CUE, sizeof ui.msg2);
         lys.loaded = 1;
         ui.force = 1;
         return;
@@ -567,7 +569,7 @@ static void tools_key(uint32_t p)
         ui_message(m);
     }
     if (!lys.loaded)                                    /* (the first one: how to take it back) */
-        str_cpy(ui.msg2, "[SAVE] HOLD TO UNDO", sizeof ui.msg2);
+        str_cpy(ui.msg2, UNDO_CUE, sizeof ui.msg2);
     lys.loaded = 1;
     ui.force = 1;
 }
@@ -593,7 +595,7 @@ static void rec_clear(void)
     t->arp_phys = 0;
     ui_message("SEQUENCE CLEARED");
     if (!lys.loaded)                                    /* (the first one: how to take it back) */
-        str_cpy(ui.msg2, "[SAVE] HOLD TO UNDO", sizeof ui.msg2);
+        str_cpy(ui.msg2, UNDO_CUE, sizeof ui.msg2);
     lys.loaded = 1;
     ui.force = 1;
 }
@@ -624,10 +626,10 @@ static void rec_key(uint32_t p)
     ui_say(r == 2u ? "CLICK LEVEL " : r ? "COUNT-IN " : "CLICK ", rl_name(r, v));
 }
 
-/* FX: the effects' names (the message; NONE: PF_N) and the map's cells' */
+/* FX: the effects' names (the message; NONE: PF_N) and the map's cells' (round 3: the repeats say RPT, RPT16 does not fit a cell) */
 static const char *const PF_NAME[PF_NFX + 1] = {"REPEAT 1/8", "REPEAT 1/16", "REPEAT 1/32", "REVERSE", "LPF", "HPF",
     "TAPE STOP", "FREEZE", "OCT UP", "OCT DN", "FLANGER", "PHASER", "REV THROW", "ECHO THROW", "NONE"};
-static const char *const PF_CELL[PF_NFX] = {"1/8", "1/16", "1/32", "REV", "LPF", "HPF", "STOP", "FRZ", "OCT+", "OCT-",
+static const char *const PF_CELL[PF_NFX] = {"RPT8", "RP16", "RP32", "REV", "LPF", "HPF", "STOP", "FRZ", "OCT+", "OCT-",
     "FLNG", "PHSR", "VERB", "ECHO"};
 static const char W_NOTE[16] = {'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'};
 /* each pass: the map from the settings to the ISR (a change: seq.c makes a key held take its new effect) */
@@ -1155,7 +1157,10 @@ static uint16_t lc_fill(uint32_t st, uint16_t *ink)
 {
     uint32_t alt = st & LS_ALT;
     st &= ~LS_ALT;
-    *ink = st == LS_DIM ? T_DIM : T_THEME;
+    *ink = st == LS_DIM ? T_TEXT : T_THEME;             /* (60 cm rule 2026-12-18: a dim cell's name at full contrast;
+                                                         * dim = no fill, an idle cell is RAISE) */
+    if (st == LS_DIM)
+        return T_BG;
     if (st == LS_MUTE) {
         *ink = T_INK;
         return T_KEY;
@@ -1185,6 +1190,7 @@ static uint16_t lc_fill(uint32_t st, uint16_t *ink)
 /* a cell's box: its fill on the panel. LINE: a RAISE (idle) cell is not filled, and 1 px rules divide the
  * cells: one in the gap left of a cell (not the first column) and one in the gap above it (not the first row), each
  * across the gap's corner, so they meet in a grid. Cells are 4 px apart from x 6, y 4. Returns the fill */
+static uint8_t lc_framed;                               /* lc_box: PLAY's framed cells (GLO SET in BUILD too) */
 static uint16_t lc_box(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t fill)
 {
     if (ux.style) {
@@ -1195,8 +1201,15 @@ static uint16_t lc_box(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t fill
         if (y > 4)
             cv_rule(x > 7 ? x - 4 : x, y - 2, w + (x > 7 ? 4 : 0), 1);
     }
+    if (fill == T_RAISE || fill == lc_alt()) {         /* (60 cm rule 2026-12-18: an idle or ALT cell is an outline in
+                                                         * its colour on the darkest ground: its THEME name reads at 10:1,
+                                                         * not 5:1 on RAISE or 4:1 on ALT) */
+        cv_rrect(x, y, w, h, 4, fill, T_SURF);
+        cv_rrect(x + 2, y + 2, w - 4, h - 4, 3, T_BG, fill);
+        return T_BG;
+    }
 #if CARAVEL_UX_LAYERS
-    if (uxl.play) {
+    if (uxl.play || lc_framed) {
         cv_rrect(x,y,w,h,5,fill,T_SURF);
         cv_frame(x+1,y+1,w-2,h-2,T_MID);
         return fill;
@@ -1205,31 +1218,36 @@ static uint16_t lc_box(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t fill
     cv_rrect(x, y, w, h, 4, fill, T_SURF);
     return fill;
 }
+#if CARAVEL_STASIS2
+/* a STASIS cell's geometry, not colour alone: important for MONO where THEME=ACCENT. Idle = outlined surface +
+ * underbar, ACTIVE = inverted accent/frame, PENDING = four segments (readable in LINE and MONO) */
+static void lc_stasis(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t st)
+{
+    uint32_t j;
+    if ((st & ~LS_ALT) == LS_STASIS) {
+        cv_frame(x+1,y+1,w-2,h-2,T_ACCENT);
+        cv_rect(x+3,y+h-3,w-6,2,T_ACCENT);
+    } else if ((st & ~LS_ALT) == LS_STASIS_ACTIVE) {
+        cv_frame(x+1,y+1,w-2,h-2,T_TEXT);
+        cv_rect(x+3,y+h-3,w-6,2,T_BG);
+    } else if ((st & ~LS_ALT) == LS_STASIS_PENDING) {
+        cv_frame(x+1,y+1,w-2,h-2,T_THEME);
+        for(j=0u;j<4u;j++)
+            cv_rect(x+4+(w-8)*(int32_t)j/4,y+h-6,(w-12)/4,3,
+                    j<(uint32_t)uxl_new_step?T_ACCENT:T_MID);
+    }
+}
+#endif
 static void lcell(int32_t x, int32_t y, int32_t h, const char *note, uint32_t icon, uint32_t icon2, const char *name,
                   uint32_t st, int tri)
 {
     uint16_t ink, fill = lc_fill(st, &ink), idle = fill == T_RAISE || ((st & LS_ALT) && fill == lc_alt());
     fill = lc_box(x, y, LC_W, h, fill);
 #if CARAVEL_STASIS2
-    /* Geometry, not color alone: important for MONO where THEME=ACCENT.
-     * Idle = outlined surface + underbar, ACTIVE = inverted accent/frame. */
-    if ((st & ~LS_ALT) == LS_STASIS) {
-        cv_frame(x+1,y+1,LC_W-2,h-2,T_ACCENT);
-        cv_rect(x+3,y+h-3,LC_W-6,2,T_ACCENT);
-    } else if ((st & ~LS_ALT) == LS_STASIS_ACTIVE) {
-        cv_frame(x+1,y+1,LC_W-2,h-2,T_TEXT);
-        cv_rect(x+3,y+h-3,LC_W-6,2,T_BG);
-    } else if ((st & ~LS_ALT) == LS_STASIS_PENDING) {
-        uint32_t j;
-        /* Four geometric segments remain readable in LINE and MONO. */
-        cv_frame(x+1,y+1,LC_W-2,h-2,T_THEME);
-        for(j=0u;j<4u;j++)
-            cv_rect(x+4+(LC_W-8)*(int32_t)j/4,y+h-6,(LC_W-12)/4,3,
-                    j<(uint32_t)uxl_new_step?T_ACCENT:T_MID);
-    }
+    lc_stasis(x, y, LC_W, h, st);
 #endif
     if (note)
-        cv_text_on(x + 5, y + 3, &AF_S, note, idle ? T_MID : ink, fill);
+        cv_text_on(x + 5, y + 3, &AF_S, note, idle ? T_TEXT : ink, fill);
     if (h > 30) {                                   /* the icon's cell over the name, 6 px between, centred */
         int32_t t = y + HALF_UP(h - (16 + 6 + AF_S_CAP_H));
         GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V | AL_N(2), "layer cell icon + name centred up/down");
@@ -1267,12 +1285,53 @@ static void lcell(int32_t x, int32_t y, int32_t h, const char *note, uint32_t ic
 }
 static void bnote(char *n, uint32_t t) { n[0] = B_NOTE[t]; n[1] = '#'; n[2] = 0; }
 
+/* The key-cell rule (2026-12-17, as GLO SET): every cell names its key, the black keys' row on top, a held key's
+ * cell lit (press feedback). Two lines (the key over the name) where the name is long; one line (the key at the
+ * left, the name at the right) where the rows are many and the names short */
+static const char *const KNAME[27] = {"F3", "F#3", "G3", "G#3", "A3", "A#3", "B3", "C4", "C#4", "D4", "D#4", "E4", "F4",
+    "F#4", "G4", "G#4", "A4", "A#4", "B4", "C5", "C#5", "D5", "D#5", "E5", "F5", "F#5", "G5"};
+static const uint8_t WK_I[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};   /* white key p: its index */
+static const uint8_t BK_I[8] = {1, 3, 5, 8, 10, 13, 15, 17};                                   /* black key p (1..8) */
+static uint32_t ly_held(void) { return kb_layer & ~kb_oct_silent; }
+static uint32_t kc_press(uint32_t i, uint32_t st) { return (ly_held() >> i) & 1u && (st & ~LS_ALT) != LS_DIM ? LS_HELD : st; }
+static void kcell(int32_t x, int32_t y, int32_t w, int32_t h, const char *key, const char *name, uint32_t st)
+{
+    uint16_t ink, fill = lc_box(x, y, w, h, lc_fill(st, &ink)), kink = fill == T_RAISE || fill == T_SURF ? T_TEXT : ink;
+    char f[16];
+#if CARAVEL_STASIS2
+    lc_stasis(x, y, w, h, st);
+#endif
+    /* 60 cm rule (round 3, 2026-12-18): the key and its function in M. Two lines (h >= 26): the key on the left over the
+     * function in the middle, 2..6 px apart; one line: both if they fit, else the function alone (the row says the key) */
+    if (h >= 26) {
+        int32_t g = h - 26 < 2 ? 2 : h - 26 > 6 ? 6 : h - 26, t = y + (h - 22 - g) / 2 - AF_M_CAP_Y;
+        if (w >= 40)
+            cv_text_on(x + 4, t, &AF_M, key, kink, fill);
+        else
+            cv_text_in(x, t, w, &AF_M, key, kink, fill);
+        text_fit(f, sizeof f, name, &AF_M, w - 2);
+        cv_text_in(x, t + AF_M_CAP_H + g, w, &AF_M, f, ink, fill);
+    } else if (key && 3 + text_w(&AF_M, key) + 4 + text_w(&AF_M, name) + 3 <= w) {
+        cv_text_on(x + 3, y + CAP_IN(M, h), &AF_M, key, kink, fill);
+        cv_text_r(x + w - 3, y + CAP_IN(M, h), &AF_M, name, ink, fill);
+    } else {
+        text_fit(f, sizeof f, name, &AF_M, w - 2);
+        cv_text_in(x, y + CAP_IN(M, h), w, &AF_M, f, ink, fill);
+    }
+}
+/* FX HOLD: the black keys' MUTE 1-4 on top (one line: their columns are the tracks, as in GLO SET), the white keys
+ * F3 .. G5 under it, 4 a row: the key over the effect */
 static void layer_fx(void)
 {
     uint32_t held = perf_kill ? 0u : perf_held | perf_latched, act = perf_act, ok = perf_avail(), p, e, st;
     uint32_t ed = fx_key_held() ? key_place(fx_key_held() - 1u) : PF_KEYS;
-    char n[3] = {0, 0, 0};
+    lc_framed = 1;
+    for (e = 0; e < NTRK; e++) {                        /* the mutes of the black keys 1..4 */
+        static const char *const MUTE[4] = {"MUTE", "MUTE", "MUTE", "MUTE"};   /* (round 3: the column is the track) */
+        kcell(LC_X(e), 0, LC_W, 17, 0, MUTE[e], (held >> (PF_M1 + e)) & 1u ? LS_MUTE : kc_press(BK_I[e], LS_OFF));
+    }
     for (p = 0; p < PF_KEYS; p++) {                     /* the white keys F3 .. G5, 4 a row: the effect each holds */
+        int32_t y = 18 + 26 * (int32_t)(p / 4u);      /* (round 3: two lines in M, the rows touching) */
         e = perf_map[p];
 #if CARAVEL_STASIS2
         {
@@ -1285,50 +1344,68 @@ static void layer_fx(void)
         st = p == ed ? LS_SEL : uxl_fx_label(p) ? LS_OFF : e >= PF_NFX || !((ok >> e) & 1u) ? LS_DIM : !((held >> e) & 1u) ? LS_OFF
            : (act >> e) & 1u ? LS_HELD : LS_WAIT;
 #endif       /* (the key PRESETS assigns: the selection's fill) */
-        n[0] = W_NOTE[p];
-        lcell(LC_X(p % 4u), 4 + (LF_H + 4) * (int32_t)(p / 4u), LF_H, n, 0, 0, uxl_fx_label(p) ? uxl_fx_label(p) : e < PF_NFX ? PF_CELL[e] : "",
-              st | (p & 1u ? LS_ALT : 0u), 0);           /* (#173: the 2nd and 4th columns' idle cells their own fill) */
+        if (st == LS_OFF)
+            st = kc_press(WK_I[p], st);
+        kcell(LC_X(p % 4u), y, LC_W, 26, KNAME[WK_I[p]], uxl_fx_label(p) ? uxl_fx_label(p) : e < PF_NFX ? PF_CELL[e] : "",
+              st | (p & 1u ? LS_ALT : 0u));           /* (#173: the 2nd and 4th columns' idle cells their own fill) */
 #if CARAVEL_STASIS2
         if (p==ed && (st==LS_STASIS || st==LS_STASIS_ACTIVE || st==LS_STASIS_PENDING))
-            cv_rect(LC_X(p%4u)+LC_W-9,6+(LF_H+4)*(int32_t)(p/4u),4,3,T_TEXT);
+            cv_rect(LC_X(p%4u)+LC_W-9,y+2,4,3,T_TEXT);
 #endif
     }
-    for (e = 0; e < NTRK; e++) {                        /* the mutes of the black keys 1..4 */
-        bnote(n, e);
-        lcell(LC_X(e), LM_Y, LM_H, n, ICON_MUTE, trk_icon(e, 0), 0, (held >> (PF_M1 + e)) & 1u ? LS_MUTE : LS_OFF, 0);
-    }
+    lc_framed = 0;
 }
+/* GLO SET, PLAY and BUILD alike (2026-12-17): the cells in the keyboard's order. The black keys' row on top (F#3 G#3 A#3
+ * C#4: MUTE 1-4), the white keys under it, left to right (F3 .. B3: SOLO 1-4; C4 .. F4: ALL LEARN FILL TAP). Every cell
+ * names its key over its function and lights while its key is held (press feedback) */
+#define GC_H 32                                          /* two lines: the key, the function */
+#define GC_Y(r) (8 + (GC_H + 4) * (int32_t)(r))
+static void gcell(int32_t x, int32_t y, const char *key, const char *name, uint32_t st, const char *val)
+{
+    uint16_t ink, fill = lc_box(x, y, LC_W, GC_H, lc_fill(st, &ink));
+    /* 60 cm rule (owner 2026-12-18): the key, the function and the tempo in M (round 3: the key too, the guess test
+     * could not tell the keys apart); the key's ink rows 3..13, the function's 18..28 */
+    cv_text_on(x + 4, y + 3 - AF_M_CAP_Y, &AF_M, key, fill == T_RAISE || fill == T_SURF ? T_TEXT : ink, fill);
+    if (val)                                             /* (TAP: the tempo it sets) */
+        cv_text_r(x + LC_W - 4, y + 3 - AF_M_CAP_Y, &AF_M, val, ink, fill);
+    cv_text_in(x, y + 29 - AF_M_CAP_Y - AF_M_CAP_H, LC_W, &AF_M, name, ink, fill);
+}
+static uint32_t glo_held(void) { return (kb_layer & ~kb_oct_silent) & 0x1FFFu; }   /* F3 .. F4 */
 static void layer_glo(void)
 {
-    uint32_t e;
-    char n[3] = {0, 0, 0};
-    for (e = 0; e < NTRK; e++) {                        /* F3 .. B3: SOLO while held */
-        n[0] = W_NOTE[e];
-        lcell(LC_X(e), 4, LC_H, n, trk_icon(e, 0), 0, "SOLO", (perf_solo >> e) & 1u ? LS_HELD : LS_OFF, 1);
+    static const char *const BK[4] = {"F#3", "G#3", "A#3", "C#4"}, *const WK[8] = {"F3", "G3", "A3", "B3", "C4", "D4", "E4", "F4"},
+                      *const MUTE[4] = {"MUTE", "MUTE", "MUTE", "MUTE"}, *const SOLO[4] = {"SOLO", "SOLO", "SOLO", "SOLO"};
+    /* (60 cm rule 2026-12-18: "MUTE 1" did not fit a cell in M; the column is the track, as the track cards above) */
+    static const uint8_t BI[4] = {1, 3, 5, 8}, WI[8] = {0, 2, 4, 6, 7, 9, 11, 12};   /* the keys' index from F3 */
+    uint32_t e, held = glo_held();
+    char bpm[8];
+    fmt_int(bpm, song.g[G_BPM]);
+    lc_framed = 1;
+    for (e = 0; e < NTRK; e++)                          /* the black keys: MUTE, latched */
+        gcell(LC_X(e), GC_Y(0), BK[e], MUTE[e], (held >> BI[e]) & 1u ? LS_HELD : trk[e].p[P_MUTE] ? LS_MUTE : LS_OFF, 0);
+    for (e = 0; e < 8u; e++) {                          /* the white keys (C4 ALL ON: every track sounds again, 50 px in M) */
+        uint32_t st = e < 4u ? ((perf_solo >> e) & 1u ? LS_HELD : LS_OFF) : e == 5u ? (ui.ml.on ? LS_SEL : LS_OFF) :
+                      e == 6u ? (seq_fill ? LS_HELD : LS_OFF) : e == 7u && song.g[G_CLOCK] && midi_clock.resync ? LS_WAIT : LS_OFF;
+        const char *name = e < 4u ? SOLO[e] : e == 4u ? "ALL ON" : e == 5u ? "LEARN" : e == 6u ? "FILL" : song.g[G_CLOCK] ? "SYNC" : "TAP";
+        gcell(LC_X(e % 4u), GC_Y(1u + e / 4u), WK[e], name, (held >> WI[e]) & 1u ? LS_HELD : st, e == 7u ? bpm : 0);
     }
-    n[0] = 'C';
-    lcell(LC_X(0), 50, LC_H, n, ICON_MUTE, 0, "ALL", LS_OFF, 0);   /* (unmute all) */
-    n[0] = 'D';
-    lcell(LC_X(1), 50, LC_H, n, ICON_MIDI, 0, "LEARN", ui.ml.on ? LS_SEL : LS_OFF, 0);   /* (MIDI LEARN, 1.5) */
-    n[0] = 'E';
-    lcell(LC_X(2), 50, LC_H, n, ICON_STEPS, 0, "FILL", seq_fill ? LS_HELD : LS_OFF, 1);   /* (FILL while held, 1.5.5) */
-    n[0] = 'F';
-    lcell(LC_X(3), 50, LC_H, n, ICON_TEMPO, 0, song.g[G_CLOCK] ? "SYNC" : "TAP",
-          song.g[G_CLOCK] && midi_clock.resync ? LS_WAIT : LS_OFF, 0);
-    for (e = 0; e < NTRK; e++) {                        /* the black keys 1..4: MUTE, latched */
-        bnote(n, e);
-        lcell(LC_X(e), LM_Y, LM_H, n, ICON_MUTE, trk_icon(e, 0), 0, trk[e].p[P_MUTE] ? LS_MUTE : LS_OFF, 0);
-    }
+    lc_framed = 0;
 }
-static void layer_scl(void)                             /* KNOB 2's scales, 4 x 4, the one now selected */
+/* SEL SET (round 3, 2026-12-18): the sixteen scales are KNOB 2's values, not keys; a caption says so (novices pressed
+ * the key under MIN, which sets the ROOT) and whose root the keys set. 4 x 4 under the caption, the one now selected lit */
+static void layer_scl(void)
 {
     uint32_t i, sc = sel_key_scale();
+    const char *keys = "KEYS: ROOT";                    /* (60 cm rule 2026-12-18: the normal face; whose root it is
+                                                         * (ALL TRACKS or the track's) no longer fits beside it) */
+    cv_text(8, 1, &AF_M, "K2: SCALE", T_TEXT);
+    cv_text(232 - text_w(&AF_M, keys), 1, &AF_M, keys, T_TEXT);
     for (i = 0; i < 16u && i <= (uint32_t)TP[P_SCALE].max; i++) {
-        int32_t x = LC_X(i % 4u), y = 4 + 29 * (int32_t)(i / 4u);
+        int32_t x = LC_X(i % 4u), y = 21 + 25 * (int32_t)(i / 4u);
         uint16_t ink, fill = lc_fill(i == sc ? LS_SEL : LS_OFF, &ink);
-        fill = lc_box(x, y, LC_W, 25, fill);
-        GFX_HOOK_ALIGN(x, y, x + LC_W, y + 25, AL_HV, "scale cell name centred");
-        cv_text_in(x, y + CAP_IN(S, 25), LC_W, &AF_S, TP[P_SCALE].names[i], ink, fill);
+        fill = lc_box(x, y, LC_W, 22, fill);
+        GFX_HOOK_ALIGN(x, y, x + LC_W, y + 22, AL_HV, "scale cell name centred");
+        cv_text_in(x, y + CAP_IN(M, 22), LC_W, &AF_M, TP[P_SCALE].names[i], ink, fill);
     }
 }
 /* 1.4.1: the engine's quick actions (black keys 1..n) in a row of n cells under the engines, 18 px high, 4 px apart
@@ -1344,27 +1421,25 @@ static void eqa_row(uint32_t n)
         int32_t x = 6 + (int32_t)((w + 4u) * i), j;
         uint16_t ink, fill = lc_box(x, 100, (int32_t)w, 18, lc_fill(st, &ink));
         GFX_HOOK_ALIGN(x, 100, x + (int32_t)w, 118, AL_HV, "edit quick action cell name centred");
-        cv_text_in(x, 100 + CAP_IN(S, 18), (int32_t)w, &AF_S, a->name(TSEL, a->arg), ink, fill);
+        cv_text_in(x, 100 + CAP_IN(M, 18), (int32_t)w, &AF_M, a->name(TSEL, a->arg), ink, fill);   /* (round 3: M) */
         for (j = 0; a->kind == LK_HOLD && j < 4; j++)
             cv_rect(x + (int32_t)w - 7 + j, 102 + j, 4 - j, 1, ink);
     }
 }
-static void layer_edit(void)                            /* the engines from F3, INIT next (LY_INIT), CLEAN INIT after */
-{                                                        /* it (1.5.5), the sound under them (cells show the engine's
-                                                         * icon, not the key's note) */
-    uint32_t n = NENG_SHOWN < LY_INIT ? NENG_SHOWN : LY_INIT, cells = n + 2u, i, h = cells > 12u ? 20u : 28u;   /* 4 rows of 20: 8 px clear above the sound row */
+/* EDIT SET (the key-cell rule, round 3): the engines on the white keys from F3, INIT next (LY_INIT), CLEAN after it;
+ * every cell names its key over the engine; the black keys' quick actions (or the sound) under them */
+static void layer_edit(void)
+{
+    uint32_t n = NENG_SHOWN < LY_INIT ? NENG_SHOWN : LY_INIT, cells = n + 2u, i, h = cells > 12u ? 20u : 28u;
     uint32_t na = eqa_count(TSEL);
+    lc_framed = 1;
     for (i = 0; i < cells; i++) {
         int32_t x = LC_X(i % 4u), y = 4 + (int32_t)(h + 4u) * (int32_t)(i / 4u);
         const engine_t *en = ENGINES[eng_vis(i) % NENGINES];
-        if (i < n)
-            lcell(x, y, (int32_t)h, 0, engine_icon(en->name), 0, h > 24u ? en->name : eng_abbr(en->name),
-                  eng_vis(i) == TSEL->eng_req % NENGINES ? LS_SEL : LS_OFF, 0);
-        else
-            lcell(x, y, (int32_t)h, 0, i == n ? ICON_X_WARN : ICON_COUNT, 0, i == n ? "INIT" : "CLEAN",   /* (CLEAN: no
-                                                                                    * icon, the word fills the cell) */
-                  0 ? LS_DIM : LS_OFF, 0);
+        kcell(x, y, LC_W, (int32_t)h, KNAME[WK_I[i]], i < n ? (text_w(&AF_M, en->name) <= LC_W - 2 ? en->name : str_eq(en->name, "ENSEMB") ? "ENSEM" : eng_abbr(en->name)) : i == n ? "INIT" : "CLEAN",
+              kc_press(WK_I[i], i < n && eng_vis(i) == TSEL->eng_req % NENGINES ? LS_SEL : LS_OFF));
     }
+    lc_framed = 0;
     if (na)                                             /* the black keys' quick actions in the sound's place (KNOB 2 */
         eqa_row(na);                                    /* still shows its number) */
     else
@@ -1390,64 +1465,45 @@ static void layer_euclid(void)
         cv_rrect(x, y, 12, (int32_t)h, 2, c, T_SURF);
     }
 }
+/* SEQ TOOLS (the key-cell rule, as GLO SET): three rows of two lines, F3 .. B3, C4 .. F4 (the sequence's tools) and
+ * D5 .. G5 (x2 /2 CLR STP GEN). (drum_track() is 0 in Caravel: no lanes, no lane tools G4 .. C5.) EUCLID open: its cycle */
 static void layer_seq(void)
 {
-    uint32_t p, st = 0 ? LS_DIM : LS_OFF, drum = (uint32_t)drum_track(TSEL);
-    char n[3] = {0, 0, 0}, nm[8];
-    if (eu.on)
+    uint32_t p;
+    char nm[8];
+    if (eu.on) {
         layer_euclid();
-    for (p = 0; p < TL_DOUBLE && !eu.on; p++) {
-        if (!tl_cell(TSEL, p))
+        return;
+    }
+    lc_framed = 1;
+    for (p = 0; p < TL_N; p++) {
+        if (p < TL_DOUBLE && (p >= TL_LCLR || !tl_cell(TSEL, p)))
             continue;
-        n[0] = W_NOTE[p];
-        str_cpy(nm, TL_NAME[p], sizeof nm);
-        if (p >= TL_LCLR) {                             /* the lane's: "CLR BD" */
-            str_cpy(nm + str_len(nm), " ", 2);
-            str_cpy(nm + str_len(nm), drum_lane_abbr(TSEL, ui.lane), sizeof nm - str_len(nm));
-        }
-        lcell(LC_X(p % 4u), 4 + 32 * (int32_t)(p / 4u), 28, n, TL_ICON[p], 0, nm, st, 0);
+        str_cpy(nm, p == TL_LEFT ? "<SHIFT" : p == TL_RIGHT ? "SHIFT>" : p == TL_DOUBLE ? "x2" : p == TL_HALF ? "/2" :
+                p == TL_STEPCLR ? "DEL" : p == TL_GENERATE ? "GEN" : p == TL_REV ? "REV" : p == TL_RANDOM ? "RAND" :
+                TL_NAME[p], sizeof nm);                  /* (round 3: the names in M, 52 px) */
+        kcell(LC_X(p < TL_DOUBLE ? p % 4u : p - TL_DOUBLE), GC_Y(p < TL_DOUBLE ? p / 4u : 2u), LC_W, GC_H, KNAME[WK_I[p]], nm,
+              kc_press(WK_I[p], LS_OFF));
     }
-    if (!drum && !eu.on)                                /* a melodic track has the room: F5 CLEAR STEP as a full cell */
-        lcell(LC_X(0), 4 + 32 * 2, 28, "F", TL_ICON[TL_STEPCLR], 0, "CLR STEP", st, 0);
-    for (p = 0; drum && p < NLANE; p++) {               /* the lanes (black keys 1..8): 8 cells of 18 px, 1 px apart */
-        int32_t x = 6 + 19 * (int32_t)p;
-        uint16_t ink, fill = lc_box(x, 100, 18, 18, lc_fill(p == ui.lane % NLANE ? LS_SEL : LS_OFF, &ink));
-        GFX_HOOK_ALIGN(x, 100, x + 18, 118, AL_HV, "tools lane cell name centred");
-        cv_text_in(x, 100 + CAP_IN(S, 18), 18, &AF_S, drum_lane_abbr(TSEL, p), ink, fill);
-    }
-    for (p = TL_DOUBLE; !eu.on && p < TL_N; p++) {     /* D5 DOUBLE (x2), E5 HALF (/2), DRUM: F5 CLR (the step) at the row's end: */
-        if (p == TL_STEPCLR && !drum)
-            continue;
-        int32_t x = p == TL_GENERATE ? 212 : 160 + 26 * (int32_t)(p - TL_DOUBLE);   /* 24 px each, the name alone */
-        uint16_t ink, fill;
-        if (p == TL_GENERATE && drum)
-            continue;                                   /* (the drum track has "CLR" at that place; GEN is melodic) */
-        fill = lc_box(x, 100, 24, 18, lc_fill(st, &ink));
-        GFX_HOOK_ALIGN(x, 100, x + 24, 118, AL_HV, "tools resize cell name centred");
-        cv_text_in(x, 100 + CAP_IN(S, 18), 24, &AF_S, p == TL_DOUBLE ? "x2" : p == TL_HALF ? "/2" : "CLR", ink, fill);
-    }
+    lc_framed = 0;
 }
 
 /* REC: a row a key (26 px, 4 apart): the key's cell (its note, icon and name), then CLEAR's track and what it holds,
  * or the setting's three values, the one now with the selection's fill (as MENU > AUDIO steps them) */
-#define LR_KW 78                                         /* the key's cell; the values 46 px each: x 6 .. 234 */
-#define LR_VW 46
-#define LR_H 26
+#define LR_KW 54                                         /* the key's cell (the key over its row's name, as the key cells);
+                                                         * the values 54 px each: x 6 .. 234 (round 3: all in M) */
+#define LR_VW 54
+#define LR_H 28
 static void layer_rec(void)
 {
     uint32_t r, v;
-    char n[3] = {0, 0, 0}, b[16];
+    char b[16];
+    lc_framed = 1;
     for (r = 0; r < 4u; r++) {
-        int32_t y = 4 + (LR_H + 4) * (int32_t)r, x = 6, vx = 6 + LR_KW + 4;
+        int32_t y = 2 + (LR_H + 2) * (int32_t)r, x = 6, vx = 6 + LR_KW + 4;
         uint32_t dim = r == 0u && (0 || !rec_clearable());
-        uint16_t ink, fill = lc_box(x, y, LR_KW, LR_H, lc_fill(dim ? LS_DIM : LS_OFF, &ink));
-        n[0] = W_NOTE[r];
-        GFX_HOOK_ALIGN(0, y, 0, y + LR_H, AL_V, "rec layer key cell on its middle");
-        cv_text_on(x + 5, y + CAP_IN(S, LR_H), &AF_S, n, fill == T_RAISE || fill == T_SURF ? T_MID : ink, fill);
-        GFX_HOOK_ALIGN(0, y, 0, y + LR_H, AL_V, "rec layer key cell on its middle");
-        cv_icon_in(x + 15, y, 0, LR_H, 12, r ? RL_ICON[r - 1u] : ICON_CLEAR, ink, fill);
-        GFX_HOOK_ALIGN(0, y, 0, y + LR_H, AL_V, "rec layer key cell on its middle");
-        cv_text_r(x + LR_KW - 5, y + CAP_IN(S, LR_H), &AF_S, r ? RL_LABEL[r - 1u] : "CLEAR", ink, fill);
+        uint16_t ink, fill;
+        kcell(x, y, LR_KW, LR_H, KNAME[WK_I[r]], r ? RL_LABEL[r - 1u] : "CLEAR", dim ? LS_DIM : kc_press(WK_I[r], LS_OFF));
         if (r == 0u) {                                   /* "T2 SEQUENCE" / "T2 EMPTY" (a song playing: why not) */
             int32_t w = 234 - vx;
             b[0] = 'T';
@@ -1457,15 +1513,15 @@ static void layer_rec(void)
                 str_cpy(b, "STOP TO EDIT", sizeof b);
             fill = lc_box(vx, y, w, LR_H, lc_fill(dim ? LS_DIM : LS_OFF, &ink));
             GFX_HOOK_ALIGN(vx, y, vx + w, y + LR_H, AL_HV, "rec layer clear cell centred");
-            cv_text_in(vx, y + CAP_IN(S, LR_H), w, &AF_S, b, ink, fill);
+            cv_text_in(vx, y + CAP_IN(M, LR_H), w, &AF_M, b, ink, fill);
             continue;
         }
         for (v = 0; v < 3u; v++, vx += LR_VW + 4) {
             fill = lc_box(vx, y, LR_VW, LR_H, lc_fill(v == rp_get(RL_F[r - 1u]) ? LS_SEL : LS_OFF, &ink));
             GFX_HOOK_ALIGN(vx, y, vx + LR_VW, y + LR_H, AL_HV, "rec layer value cell centred");
-            cv_text_in(vx, y + CAP_IN(S, LR_H), LR_VW, &AF_S, rl_name(r - 1u, v), ink, fill);
+            cv_text_in(vx, y + CAP_IN(M, LR_H), LR_VW, &AF_M, rl_name(r - 1u, v), ink, fill);
         }
-    }
+    }    lc_framed = 0;
 }
 
 #if CARAVEL_UX_LAYERS
@@ -1473,12 +1529,13 @@ static void layer_rec(void)
 static int uxl_layer_cards(uint32_t l)
 {
     uint32_t k;
-    if (!uxl.play || l > LAYER_SCL || !l) return 0;
+    if ((!uxl.play && l == LAYER_EDIT) || l > LAYER_SCL || !l || (l == LAYER_SEQ && eu.on)) return 0;   /* (GLO SET, FX HOLD,
+                                                         * SEQ TOOLS, REC SET: the same cards in BUILD; EUCLID its own) */
     for (k=0;k<4u;k++) {
         char b[16], tag[4]; const char *unit="", *label="";
         int32_t ratio=0, v=0; const param_desc_t *d=0; int16_t *vp=0;
         if (l==LAYER_FX) {
-            static const char *const LAB[]={"FILTER","CRUSH","THROW","DEPTH"};
+            static const char *const LAB[]={"FILT","CRUSH","THROW","DEPTH"};   /* (FILT: FILTER is too wide in M) */
             label=perf_harm_on() && k==3u ? "SHIMR" : LAB[k];
             v=k==0u?(tf_eff(TSEL)<0?tf_eff(TSEL)*100/64:tf_eff(TSEL)*100/63):k==3u && !perf_harm_on()?100-perf_k[k]:perf_k[k];
             if(k==0u && !v) str_cpy(b,"OFF",sizeof b);
@@ -1488,14 +1545,17 @@ static int uxl_layer_cards(uint32_t l)
         } else if (l==LAYER_GLO) {
             tag[0]='T';tag[1]=(char)('1'+k);tag[2]=0;label=tag;
             d=&TP[P_LEVEL];v=trk[k].p[P_LEVEL];
-        } else { d=page_desc(&LY_SCL,k,&vp); if(d&&vp)v=*vp; if(k<2u && UXL_PLAY && !harm_has_key(TSEL)) v=k==0u?(int32_t)harmony_key_root_eff():(int32_t)harmony_key_scale_eff(); }
+        } else if (l==LAYER_REC) {                 /* CLICK COUNT LEVEL, an empty card */
+            if(k<3u){v=(int32_t)rp_get(RL_F[k]);label=RL_LABEL[k];str_cpy(b,rl_name(k,(uint32_t)v),sizeof b);ratio=v*500;}
+            else b[0]=0;
+        } else { d=page_desc(l==LAYER_SEQ?&LY_SEQ:&LY_SCL,k,&vp); if(d&&vp)v=*vp; if(k<2u && sel_key_shared()) v=k==0u?(int32_t)harmony_key_root_eff():(int32_t)harmony_key_scale_eff(); }
         if(d) {label=l==LAYER_GLO?tag:d->label;param_format(d,v,b,&unit);ratio=RATIO(d,v);
-               if(l==LAYER_SCL && k<2u && UXL_PLAY && !harm_has_key(TSEL)) label=k==0u?"H ROOT":"H SCL";}
+               if(l==LAYER_SCL && k<2u && sel_key_shared()) label=k==0u?"H ROOT":"H SCL";}
         cv_begin(57,44,T_BG);cv_bg=T_BG;
         cv_rrect(0,0,57,44,5,T_SURF,T_BG);
         /* the FX knobs say their scope: FILTER is the track's, the three live macros act on the whole mix */
         const uint16_t sc=l!=LAYER_FX?T_TEXT:k?T_THEME:T_ACCENT;
-        cv_text_on(5,1,&AF_S,label,sc,T_SURF);
+        cv_text_on(text_w(&AF_M,label)+8>57?3:5,0,&AF_M,label,sc,T_SURF);   /* (60 cm rule 2026-12-18: the label in M) */
         cv_free_text(5,18,&AF_M,b,T_TEXT,T_SURF,47);
         if(unit[0])cv_text_r(52,22,&AF_S,unit,T_MID,T_SURF);
         cv_rect(5,38,47,2,T_LINE);
@@ -1516,16 +1576,16 @@ static void layer_cards(uint32_t l)
     if (l == LAYER_FX) {                                /* FILTER CRUSH THROW DEPTH */
         int32_t m = tf_eff(TSEL);
         param_format(&TP[P_FILT], m, val, &unit);
-        draw_column(0, "FILTER", val, unit, m ? VAL(0u) : T_DIM, RATIO(&TP[P_FILT], m), ICON_CUTOFF);
+        draw_column(0, "FILT", val, unit, m ? VAL(0u) : T_TEXT, RATIO(&TP[P_FILT], m), ICON_CUTOFF);
         fmt_int(val, perf_k[1]);
-        draw_column(1, "CRUSH", perf_k[1] ? val : "OFF", perf_k[1] ? "%" : "", perf_k[1] ? VAL(1u) : T_DIM,
+        draw_column(1, "CRUSH", perf_k[1] ? val : "OFF", perf_k[1] ? "%" : "", perf_k[1] ? VAL(1u) : T_TEXT,
                     perf_k[1] * 10, ICON_BITS);
         fmt_int(val, perf_k[2]);
-        draw_column(2, "THROW", perf_k[2] ? val : "OFF", perf_k[2] ? "%" : "", perf_k[2] ? VAL(2u) : T_DIM,
+        draw_column(2, "THROW", perf_k[2] ? val : "OFF", perf_k[2] ? "%" : "", perf_k[2] ? VAL(2u) : T_TEXT,
                     perf_k[2] * 10, ICON_DELAY);
         if (perf_harm_on()) {                           /* OCT UP / DN playing: KNOB 4 is its shimmer (SHIMR) */
             fmt_int(val, perf_k[3]);
-            draw_column(3, "SHIMR", perf_k[3] ? val : "OFF", perf_k[3] ? "%" : "", perf_k[3] ? VAL(3u) : T_DIM,
+            draw_column(3, "SHIMR", perf_k[3] ? val : "OFF", perf_k[3] ? "%" : "", perf_k[3] ? VAL(3u) : T_TEXT,
                         perf_k[3] * 10, ICON_FEEDBACK);
         } else {
             fmt_int(val, 100 - perf_k[3]);
@@ -1534,7 +1594,7 @@ static void layer_cards(uint32_t l)
     } else if (l == LAYER_GLO) {                        /* T1..T4 LEVEL (the track's icon; muted: dim) */
         for (c = 0; c < NTRK; c++) {
             param_format(&TP[P_LEVEL], trk[c].p[P_LEVEL], val, &unit);
-            draw_column(c, "LEVEL", val, unit, glo_sounding(c) ? VAL(c) : T_DIM, RATIO(&TP[P_LEVEL], trk[c].p[P_LEVEL]),
+            draw_column(c, "LEVEL", val, unit, glo_sounding(c) ? VAL(c) : T_TEXT, RATIO(&TP[P_LEVEL], trk[c].p[P_LEVEL]),
                         trk_icon(c, 1));
         }
     } else if (l == LAYER_EDIT) {
@@ -1545,7 +1605,7 @@ static void layer_cards(uint32_t l)
         fmt_int(val, eu.steps);
         draw_column(1, "STEPS", val, "", VAL(1u), eu.steps * 1000 / NSTEP, ICON_STEPS);
         fmt_int(val, eu.rot);
-        draw_column(2, "ROT", val, "", eu.rot ? VAL(2u) : T_DIM, eu.steps > 1u ? eu.rot * 1000 / (eu.steps - 1u) : 0,
+        draw_column(2, "ROT", val, "", eu.rot ? VAL(2u) : T_TEXT, eu.steps > 1u ? eu.rot * 1000 / (eu.steps - 1u) : 0,
                     ICON_PHASE);
         if (drum_track(TSEL))
             draw_column(3, "LANE", drum_lane_name(TSEL, ui.lane), "", VAL(3u), -1, ICON_DRUM);
@@ -1554,7 +1614,7 @@ static void layer_cards(uint32_t l)
     } else if (l == LAYER_REC) {                        /* CLICK COUNT-IN LEVEL, an empty card */
         for (c = 0; c < 3u; c++) {
             uint32_t v = rp_get(RL_F[c]);
-            draw_column(c, RL_LABEL[c], rl_name(c, v), "", c < 2u && !v ? T_DIM : VAL(c), (int32_t)v * 500, RL_ICON[c]);
+            draw_column(c, RL_LABEL[c], rl_name(c, v), "", c < 2u && !v ? T_TEXT : VAL(c), (int32_t)v * 500, RL_ICON[c]);
         }
         draw_column(3, "", "", "", T_THEME, -1, ICON_NONE);
     } else {                                            /* the page's four (SCL: LY_SCL) */
@@ -1570,267 +1630,7 @@ static void layer_cards(uint32_t l)
 }
 
 #if CARAVEL_UX_EVOLVE
-/* ---- BUILD in PLAY's manner: the FX, EDIT, REC and SEQ layers, held (ui_uxl.c has SEL and GLO and the header) ----
- * The same plan: the four knobs round a small ring (name and value at the corners), what is chosen in the middle, the keys' cells as fields
- * below, the footer of the layer unchanged. The cells are the layer's own (the key map, the engines, the options, the tools); each
- * keeps its state (chosen, held, waiting, not available, muted). SEQ TOOLS with EUCLID open keeps its old drawing. */
-typedef struct { char name[12]; uint8_t st, col, row, span; } uly_cell_t;
-typedef struct {
-    char cn[4][10], cv[4][20], big[16], small[20];
-    int16_t ratio[4];
-    uint8_t dim[4], n, rows;
-    uly_cell_t c[40];
-} uly_t;
-static int uxl_eu_on(void) { return eu.on != 0; }
-static void uly_add(uly_t *m, const char *name, uint32_t st, uint32_t col, uint32_t row, uint32_t span)
-{
-    uly_cell_t *c;
-    if (m->n >= 40u)
-        return;
-    c = &m->c[m->n++];
-    str_cpy(c->name, name, sizeof c->name);
-    c->st = (uint8_t)(st & 7u);
-    c->col = (uint8_t)col;
-    c->row = (uint8_t)row;
-    c->span = (uint8_t)span;
-    if (row + 1u > m->rows)
-        m->rows = (uint8_t)(row + 1u);
-}
-static void uly_corner(uly_t *m, uint32_t k, const char *name, const char *val, const char *unit, int32_t ratio, uint32_t dim)
-{
-    str_cpy(m->cn[k], name, sizeof m->cn[k]);
-    str_cpy(m->cv[k], val, sizeof m->cv[k]);
-    if (unit && unit[0]) {
-        str_cpy(m->cv[k] + str_len(m->cv[k]), " ", sizeof m->cv[k] - str_len(m->cv[k]));
-        str_cpy(m->cv[k] + str_len(m->cv[k]), unit, sizeof m->cv[k] - str_len(m->cv[k]));
-    }
-    m->ratio[k] = (int16_t)ratio;
-    m->dim[k] = (uint8_t)dim;
-}
-static void uly_model(uint32_t l, uly_t *m)
-{
-    uint32_t i, p;
-    char b[24], tag[8], nm[16];
-    const char *unit;
-    memset(m, 0, sizeof *m);
-    if (l == LAYER_FX) {
-        uint32_t held = perf_kill ? 0u : perf_held | perf_latched, act = perf_act, ok = perf_avail(), e, st;
-        uint32_t ed = fx_key_held() ? key_place(fx_key_held() - 1u) : PF_KEYS;
-        int32_t mf = tf_eff(TSEL);
-        param_format(&TP[P_FILT], mf, b, &unit);
-        uly_corner(m, 0, "FILTER", b, unit, RATIO(&TP[P_FILT], mf), !mf);
-        fmt_int(b, perf_k[1]);
-        uly_corner(m, 1, "CRUSH", perf_k[1] ? b : "OFF", perf_k[1] ? "%" : "", perf_k[1] * 10, !perf_k[1]);
-        fmt_int(b, perf_k[2]);
-        uly_corner(m, 2, "THROW", perf_k[2] ? b : "OFF", perf_k[2] ? "%" : "", perf_k[2] * 10, !perf_k[2]);
-        fmt_int(b, perf_harm_on() ? perf_k[3] : 100 - perf_k[3]);
-        uly_corner(m, 3, perf_harm_on() ? "SHIMR" : "DEPTH", b, "%", (perf_harm_on() ? perf_k[3] : 100 - perf_k[3]) * 10, 0);
-        str_cpy(m->big, "FX", sizeof m->big);
-        str_cpy(m->small, fx_key_held() ? "ASSIGN" : ui.lock == LAYER_FX ? "LOCKED" : "HOLD", sizeof m->small);
-        for (p = 0; p < PF_KEYS; p++) {
-            e = perf_map[p];
-#if CARAVEL_STASIS2
-            {
-                uint32_t sv=uxl_stasis_cell_state(p);
-                st=sv==2u?LS_STASIS_ACTIVE:sv==3u?LS_STASIS_PENDING:sv==1u?LS_STASIS:
-                    p==ed?LS_SEL:e>=PF_NFX||!((ok>>e)&1u)?LS_DIM:
-                    !((held>>e)&1u)?LS_OFF:(act>>e)&1u?LS_HELD:LS_WAIT;
-                if(sv && p==ed)st|=LS_STASIS_PICK;
-            }
-#else
-            st = p == ed ? LS_SEL : uxl_fx_label(p) ? LS_OFF : e >= PF_NFX || !((ok >> e) & 1u) ? LS_DIM : !((held >> e) & 1u) ? LS_OFF
-               : (act >> e) & 1u ? LS_HELD : LS_WAIT;
-#endif
-            uly_add(m, uxl_fx_label(p) ? uxl_fx_label(p) : e < PF_NFX ? PF_CELL[e] : "", st, p % 4u, p / 4u, 1);
-        }
-        for (e = 0; e < NTRK; e++) {
-            str_cpy(b, "MUTE ", sizeof b);
-            b[5] = (char)('1' + e);
-            b[6] = 0;
-            uly_add(m, b, (held >> (PF_M1 + e)) & 1u ? LS_MUTE : LS_OFF, e, PF_KEYS / 4u, 1);
-        }
-    } else if (l == LAYER_EDIT) {
-        uint32_t total, cur = eng_list_pos(&total), e = TSEL->eng_req % NENGINES, n = NENG_SHOWN < LY_INIT ? NENG_SHOWN : LY_INIT, na = eqa_count(TSEL), u = user_of(TSEL);
-        const engine_t *en = ENGINES[e];
-        fmt_int(b, (int32_t)cur + 1);
-        str_cpy(tag, "/", sizeof tag);
-        fmt_int(tag + 1, (int32_t)total);
-        uly_corner(m, 0, "ENG", en->name, "", (int32_t)eng_rank(e) * 1000 / (NENG_SHOWN > 1 ? NENG_SHOWN - 1 : 1), 0);
-        uly_corner(m, 1, "No.", b, tag, total > 1u ? (int32_t)(cur * 1000u / (total - 1u)) : 0, 0);
-        uly_corner(m, 2, "FAV", preset_favorite() ? "ON" : "OFF", "", 0, 0);
-        if (u < UP_SLOTS) {
-            up_slot_label(tag, u);
-            up_name(u, nm);
-        } else {
-            tag[0] = (char)('0' + (cur + 1u) / 10u % 10u);
-            tag[1] = (char)('0' + (cur + 1u) % 10u);
-            tag[2] = 0;
-            str_cpy(nm, en->npresets ? en->presets[TSEL->preset % en->npresets].name : "", sizeof nm);
-        }
-        str_cpy(m->big, tag, sizeof m->big);
-        str_cpy(m->small, nm, sizeof m->small);
-        for (i = 0; i < n + 2u; i++)
-            uly_add(m, i < n ? ENGINES[eng_vis(i) % NENGINES]->name : i == n ? "INIT" : "CLEAN", i < n && eng_vis(i) == e ? LS_SEL : LS_OFF, i % 4u, i / 4u, 1);
-        for (i = 0; i < na; i++) {
-            const eqa_t *a = eqa_of(TSEL, i);
-            uint32_t on = a->on(TSEL, a->arg) != 0u, st = a->show == EQ_SHOW_MUTE ? (on ? LS_OFF : LS_MUTE) : on ? (a->kind == LK_HOLD ? LS_HELD : LS_SEL) : LS_OFF;
-            uly_add(m, a->name(TSEL, a->arg), st, i % 4u, (n + 2u + 3u) / 4u + i / 4u, 1);
-        }
-    } else if (l == LAYER_REC) {
-        for (i = 0; i < 3u; i++) {
-            uint32_t v = rp_get(RL_F[i]);
-            uly_corner(m, i, RL_LABEL[i], rl_name(i, v), "", (int32_t)v * 500, i < 2u && !v);
-        }
-        str_cpy(m->big, "REC", sizeof m->big);
-        m->small[0] = 'T';
-        m->small[1] = (char)('1' + song.sel);
-        str_cpy(m->small + 2, rec_clearable() ? " SEQUENCE" : " EMPTY", sizeof m->small - 2u);
-        uly_add(m, "CLEAR", rec_clearable() ? LS_OFF : LS_DIM, 0, 0, 1);
-        uly_add(m, m->small, LS_DIM, 1, 0, 3);
-        for (p = 0; p < 3u; p++) {
-            uly_add(m, RL_LABEL[p], LS_DIM, 0, p + 1u, 1);
-            for (i = 0; i < 3u; i++)
-                uly_add(m, rl_name(p, i), i == rp_get(RL_F[p]) ? LS_SEL : LS_OFF, i + 1u, p + 1u, 1);
-        }
-    } else {                                            /* LAYER_SEQ, EUCLID closed: the tools */
-        uint32_t drum = (uint32_t)drum_track(TSEL), row = 0;
-        for (i = 0; i < 4u; i++) {
-            int16_t *vp = 0;
-            const param_desc_t *d = page_desc(&LY_SEQ, i, &vp);
-            if (d && vp) {
-                param_format(d, *vp, b, &unit);
-                uly_corner(m, i, d->label, b, unit, d->max > d->min ? (*vp - d->min) * 1000 / (d->max - d->min) : 0, 0);
-            }
-        }
-        str_cpy(m->big, "TOOLS", sizeof m->big);
-        if (drum)
-            str_cpy(m->small, drum_lane_abbr(TSEL, ui.lane), sizeof m->small);
-        else
-            str_cpy(m->small, "SEQUENCE", sizeof m->small);
-        for (p = 0; p < TL_DOUBLE; p++) {
-            if (!tl_cell(TSEL, p))
-                continue;
-            str_cpy(nm, p == 2u ? "< SHIFT" : p == 3u ? "SHIFT >" : TL_NAME[p], sizeof nm);
-            if (p >= TL_LCLR) {
-                str_cpy(nm + str_len(nm), " ", 2);
-                str_cpy(nm + str_len(nm), drum_lane_abbr(TSEL, ui.lane), sizeof nm - str_len(nm));
-            }
-            uly_add(m, nm, LS_OFF, p % 4u, p / 4u, 1);
-            if (p / 4u + 1u > row)
-                row = p / 4u + 1u;
-        }
-        if (!drum)
-            uly_add(m, "CLR STP", LS_OFF, 0, row++, 1);
-        for (p = 0; drum && p < NLANE; p++)
-            uly_add(m, drum_lane_abbr(TSEL, p), p == ui.lane % NLANE ? LS_SEL : LS_OFF, p % 4u, row + p / 4u, 1);
-        if (drum)
-            row += (NLANE + 3u) / 4u;
-        uly_add(m, "x2", LS_OFF, 0, row, 1);
-        uly_add(m, "/2", LS_OFF, 1, row, 1);
-        uly_add(m, drum ? "CLR" : "GEN", LS_OFF, 2, row, 1);
-    }
-}
-static void uly_paint(const uly_t *m)
-{
-    static const int16_t START[4] = {277, 7, 187, 97};
-    uint32_t k, i;
-    int32_t cx = 120, cy = 76, pitch = m->rows <= 4u ? 19 : 15, y0 = 200 - (int32_t)m->rows * pitch + 4;
-    cv_rect(0, 0, 240, 240, T_BG);
-    for (k = 0; k < 4u; k++) {
-        int32_t x = (k & 1u) == 0u ? 4 : 236, y = k < 2u ? 34 : 78, r = clamp(m->ratio[k], 0, 1000);
-        const int fx = str_eq(m->big, "FX");           /* FX: FILTER is the track's, the other three the whole mix's */
-        const uint16_t sc = fx && !k ? T_ACCENT : T_THEME, nc = fx ? sc : m->dim[k] ? T_MID : T_TEXT;
-        if (!m->cn[k][0])
-            continue;
-        uxl_ring(cx, cy, 38, 49, START[k], START[k] + 76, START[k], START[k] + r * 76 / 1000, T_LINE, m->dim[k] ? T_DIM : sc);
-        uint16_t value_ink = !k && str_eq(m->cn[k], "FILTER") ? (m->dim[k] ? T_DIM : T_TEXT) : T_MID;
-        if (x < 120) {
-            cv_text(x, y, &AF_M, m->cn[k], nc);
-            cv_text(x, y + 20, &AF_S, m->cv[k], value_ink);
-        } else {
-            uxl_text_r(x, y, &AF_M, m->cn[k], nc);
-            uxl_text_r(x, y + 20, &AF_S, m->cv[k], value_ink);
-        }
-    }
-    uxl_text_c(cx, cy - 14, &AF_M, m->big, T_TEXT);
-    {
-        char f[24];
-        text_fit(f, sizeof f, m->small, &AF_S, 84);
-        uxl_text_c(cx, cy + 6, &AF_S, f, T_MID);
-    }
-    if (y0 < 104)
-        y0 = 104;
-    for (i = 0; i < m->n; i++) {
-        const uly_cell_t *c = &m->c[i];
-        int32_t x = 6 + (int32_t)c->col * 58, w = (int32_t)c->span * 54 + ((int32_t)c->span - 1) * 4, y = y0 + (int32_t)c->row * pitch, h = pitch - 4;
-        uint16_t fill = T_RAISE, ink = T_MID;
-        char f[16];
-        switch (c->st
-#if CARAVEL_STASIS2
-                & ~LS_STASIS_PICK
-#endif
-               ) {
-        case LS_SEL: case LS_WAIT: fill = T_THEME; ink = T_INK; break;
-        case LS_HELD: fill = T_ACCENT; ink = T_BG; break;
-#if CARAVEL_STASIS2
-        case LS_STASIS_ACTIVE: fill = T_ACCENT; ink = T_BG; break;
-        case LS_STASIS: case LS_STASIS_PENDING: fill = T_SURF; ink = T_TEXT; break;
-#endif
-        case LS_DIM: ink = T_DIM; break;
-        case LS_MUTE: fill = T_KEY; ink = T_INK; break;
-        default: break;
-        }
-        cv_rrect(x, y, w, h, 4, fill, T_BG);
-#if CARAVEL_STASIS2
-        if((c->st & ~LS_STASIS_PICK)==LS_STASIS){
-            cv_frame(x+1,y+1,w-2,h-2,T_ACCENT);
-            cv_rect(x+3,y+h-3,w-6,2,T_ACCENT);
-        }else if((c->st & ~LS_STASIS_PICK)==LS_STASIS_ACTIVE){
-            cv_frame(x+1,y+1,w-2,h-2,T_TEXT);
-            cv_rect(x+3,y+h-3,w-6,2,T_BG);
-        }else if((c->st & ~LS_STASIS_PICK)==LS_STASIS_PENDING){
-            uint32_t j;
-            cv_frame(x+1,y+1,w-2,h-2,T_THEME);
-            for(j=0u;j<4u;j++)
-                cv_rect(x+4+(w-8)*(int32_t)j/4,y+h-6,(w-12)/4,3,
-                        j<(uint32_t)uxl_new_step?T_ACCENT:T_MID);
-        }
-        if(c->st & LS_STASIS_PICK)
-            cv_rect(x+w-8,y+2,4,3,T_TEXT);
-#endif
-        text_fit(f, sizeof f, c->name, &AF_S, w - 4);
-        cv_text_on(x + (w - text_w(&AF_S, f)) / 2, y + (h > 14 ? 1 : 0), &AF_S, f, ink, fill);
-    }
-}
-static void uxl_layer_body_more(uint32_t l)
-{
-    static uly_t m;
-    static uint32_t last;
-    uint32_t h = 2166136261u, i;
-    const uint8_t *b;
-    uly_model(l, &m);
-    b = (const uint8_t *)&m;
-    for (i = 0; i < sizeof m; i++)
-        h = (h ^ b[i]) * 16777619u;
-    h ^= l << 24;
-    if (!ui.force && h == last)
-        return;
-    last = h;
-    cv_begin(240, 120, T_BG);
-    cv_bg = T_BG;
-    cv_oy = -28;
-    uxl_y0 = 28;
-    uly_paint(&m);
-    cv_oy = 0;
-    cv_blit(0, 28);
-    cv_begin(240, 54, T_BG);
-    cv_bg = T_BG;
-    cv_oy = -148;
-    uxl_y0 = 148;
-    uly_paint(&m);
-    cv_oy = 0;
-    cv_blit(0, 148);
-}
+static int uxl_eu_on(void) { return eu.on != 0; }   /* (ui_uxl.c: SEQ TOOLS with EUCLID open keeps its old drawing) */
 #endif
 #if CARAVEL_UX_LAYERS && CARAVEL_STASIS2
 /* The actual keyboard cells own FRZ/NEW/REL and the only progress
@@ -1867,13 +1667,8 @@ static void draw_layer(void)
         fx_foot = (uint8_t)(l == LAYER_FX && fx_key_held());
         ui.force = 1;
     }
-#if CARAVEL_UX_EVOLVE
-    if (uxl_layer_page()) {                             /* BUILD, SEL and GLO: the ring and the fields (ui_uxl.c); the footer below is the layer's own */
-        uxl_layer_body(l);
-        goto uxl_foot;
-    }
-#endif
     layer_cards(l);
+    sig += ly_held() * 2654435761u;                     /* (the key cells' press feedback) */
     if (l == LAYER_FX)
     {
         uint32_t p;
@@ -1885,9 +1680,9 @@ static void draw_layer(void)
     else if (l == LAYER_GLO)
         sig += perf_solo * 31u + (uint32_t)song.g[G_CLOCK] * 5u + ui.ml.on * 7u + seq_fill * 1009u +
                (uint32_t)(trk[0].p[P_MUTE] | trk[1].p[P_MUTE] << 1 | trk[2].p[P_MUTE] << 2 | trk[3].p[P_MUTE] << 3) * 131u +
-               midi_clock.resync * 65537u;
+               midi_clock.resync * 65537u + glo_held() * 2654435761u + (uint32_t)song.g[G_BPM] * 40503u;
     else if (l == LAYER_SCL)
-        sig += (uint32_t)TSEL->p[P_SCALE] * 31u;
+        sig += sel_key_scale() * 31u + (uint32_t)sel_key_shared() * 7u + song.sel * 977u;
     else if (l == LAYER_REC)
         sig += (uint32_t)ui_rec_prefs * 31u + (uint32_t)0 * 3u + (uint32_t)rec_clearable() * 5u + song.sel * 977u;
     else if (l == LAYER_SEQ)
@@ -1915,9 +1710,6 @@ static void draw_layer(void)
             layer_edit();
         cv_blit(0, Y_GRAPH);
     }
-#if CARAVEL_UX_EVOLVE
-uxl_foot:
-#endif
 #if CARAVEL_UX_LAYERS
     if (uxl.play && l <= LAYER_SCL) {
         const char *hint = l==LAYER_FX ?
@@ -1926,7 +1718,7 @@ uxl_foot:
 #else
             "B4 HOLD C5 ADD F5 BLEND G5 REL" :
 #endif
-            l==LAYER_GLO ? "KEYS MUTE/SOLO  PLAY RESTART" : "D5 PREV E5 NEXT F5 HOLD G5 RESET";
+            l==LAYER_GLO ? (song.g[G_CLOCK] ? "PLAY BAR SYNC  OCT+ NEXT BAR" : "PLAY RESTART  OCT+ NEXT BAR") : "D5-G5: PREV NEXT HOLD RST";
         cv_begin(240,H_FOOT,T_BG);cv_bg=T_BG;
 #if CARAVEL_STASIS2
         if(l==LAYER_FX&&song.g[G_RTYPE]==3u){
@@ -1940,8 +1732,8 @@ uxl_foot:
             ui.foot_sig=0;return;
         }
 #endif
-        cv_free_text(4,0,&AF_S,ui.msg_t?ui.msg:hint,T_TEXT,T_BG,232);
-        cv_text(4,19,&AF_S,layer_locked()?"TAP KEY: CLOSE":"RELEASE KEY: PLAY",T_MID);
+        cv_free_text(4,0,&AF_M,ui.msg_t?ui.msg:hint,T_TEXT,T_BG,232);   /* (60 cm rule 2026-12-18: both rows in M) */
+        cv_text(4,19,&AF_M,layer_locked()?"TAP KEY: CLOSE":"RELEASE KEY: PLAY",T_TEXT);
         cv_blit(0,Y_FOOT);ui.foot_sig=0;return;
     }
 #endif
@@ -1954,7 +1746,17 @@ uxl_foot:
         int h = help_on() && help_row(l == LAYER_GLO && song.g[G_CLOCK] ? "[KEYS]F4: NEXT PULSE[K1-4]LEVELS" :
                                      l == LAYER_SEQ && eu.on ? H_EUCLID : HELP_LAYER[l], 21);   /* 1.5, HELP ON: a
                                                          * second row, what this one does not say */
-        cv_key_row(8, 232, h ? 2 : 9, ft, ft[2].act ? 3u : 2u, 7u, T_BG);
+        kh_face = &AF_M;                               /* (60 cm rule 2026-12-18: the layers' words in M; three hints
+                                                         * too wide for a row: the last one on a second row) */
+        uint32_t n = ft[2].act ? 3u : 2u, i;
+        int32_t need = -6;
+        for (i = 0; i < n; i++)
+            need += kh_w(ft[i].key, ft[i].act) + 6;
+        if (!h && n == 3u && need > 224) {
+            cv_key_row(8, 232, 1, ft, 2u, 3u, T_BG);
+            cv_key_row(8, 232, 20, ft + 2, 1u, 1u, T_BG);
+        } else
+            cv_key_row(8, 232, h ? 2 : 9, ft, n, 7u, T_BG);
         cv_blit(0, Y_FOOT);
         ui.foot_sig = 0;
     }

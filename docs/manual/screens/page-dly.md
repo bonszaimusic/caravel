@@ -21,15 +21,15 @@ Image *dly*: `in BUILD, tap FX, turn SELECT +1, turn K1 -1, turn SELECT +1`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | HOLD [FX] · BUILD · T1 · IN PLAY · QUICK |
+| Header | HOLD [FX] QUICK |
 | Body | 1 · 3 |
 | Body | 1/8 |
 | Body | 4 |
 | Body | 2 |
 | Body | TIME · FDBK · COLR · MIX |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · DELAY · REVERB |
-| Footer |  |
+| Body | ALL · DELAY · REVERB |
+| Footer | HOLD [FX] QUICK |
 
 ### Knobs
 

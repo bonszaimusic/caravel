@@ -52,14 +52,14 @@ What this manual says is checked against the firmware named at the end of each c
   - [4.7 INSERT and INSERT 2: an effect on one track](04-fx.md#47-insert-and-insert-2-an-effect-on-one-track)
   - [4.8 SLICER: chop the track in time](04-fx.md#48-slicer-chop-the-track-in-time)
   - [4.9 FX HOLD: effects on the keys](04-fx.md#49-fx-hold-effects-on-the-keys)
-- **[5 SEL: harmony and scales](05-sel.md)**: The HARMONY area of PLAY, keys, scales and chords, and SCALE SET.
+- **[5 SEL: harmony and scales](05-sel.md)**: The HARMONY area of PLAY, keys, scales and chords, and SEL SET.
   - [5.1 CHORDS: chords on the keys](05-sel.md#51-chords-chords-on-the-keys)
   - [5.2 HARM: what the track does with harmony](05-sel.md#52-harm-what-the-track-does-with-harmony)
   - [5.3 GLOBAL HARMONY and PROGRESSION: one key for all tracks](05-sel.md#53-global-harmony-and-progression-one-key-for-all-tracks)
-  - [5.4 SCALE SET: root, scale and chord at a glance](05-sel.md#54-scale-set-root-scale-and-chord-at-a-glance)
+  - [5.4 SEL SET: root, scale and chord at a glance](05-sel.md#54-sel-set-root-scale-and-chord-at-a-glance)
 - **[6 ENV: envelopes and macros](06-env.md)**: The SHAPE area of PLAY, the envelope and its destinations, the macros.
   - [6.1 ENV: the envelope](06-env.md#61-env-the-envelope)
-  - [6.2 MACRO: four knobs for many parameters](06-env.md#62-macro-four-knobs-for-many-parameters)
+  - [6.2 MACRO 1-4: four knobs for many parameters](06-env.md#62-macro-1-4-four-knobs-for-many-parameters)
   - [6.3 ENV DEST: what the envelope moves](06-env.md#63-env-dest-what-the-envelope-moves)
   - [6.4 MACRO MAP: what a macro moves](06-env.md#64-macro-map-what-a-macro-moves)
 - **[7 LFO: modulation](07-lfo.md)**: The MOVE area of PLAY, the LFOs, RANDOM, JOURNEY and ELASTIC.
@@ -77,11 +77,11 @@ What this manual says is checked against the firmware named at the end of each c
   - [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices)
   - [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have)
   - [8.5 EDIT SET: engine and sound](08-edit.md#85-edit-set-engine-and-sound)
-- **[9 GLO: mix and tempo](09-glo.md)**: The MIX area of PLAY, the mix and tempo pages of BUILD and GLOBAL SET: mute, solo, fill and tap tempo.
-  - [9.1 LEVEL and TEMPO: the mix in PLAY](09-glo.md#91-level-and-tempo-the-mix-in-play)
-  - [9.2 MIXER: level, pan and reverb per track](09-glo.md#92-mixer-level-pan-and-reverb-per-track)
-  - [9.3 CLOCK: tempo, swing and the clock source](09-glo.md#93-clock-tempo-swing-and-the-clock-source)
-  - [9.4 GLOBAL SET: mute, solo, fill and tempo](09-glo.md#94-global-set-mute-solo-fill-and-tempo)
+- **[9 GLO: mix and tempo](09-glo.md)**: The MIX area of PLAY, the mix and tempo pages of BUILD and GLO SET: mute, solo, fill and tap tempo.
+  - [9.1 CLOCK: tempo, swing and the clock source](09-glo.md#91-clock-tempo-swing-and-the-clock-source)
+  - [9.2 LEVEL: the mix in PLAY](09-glo.md#92-level-the-mix-in-play)
+  - [9.3 MIXER: level, pan and reverb per track](09-glo.md#93-mixer-level-pan-and-reverb-per-track)
+  - [9.4 GLO SET: mute, solo, fill and tempo](09-glo.md#94-glo-set-mute-solo-fill-and-tempo)
 - **[10 ARP: arpeggiator](10-arp.md)**: The ARP area of PLAY and the arpeggiator pages.
   - [10.1 ARP: turn the arpeggiator on](10-arp.md#101-arp-turn-the-arpeggiator-on)
   - [10.2 MORE and ARP 2: swing, chance, hold and order](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order)

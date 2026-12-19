@@ -21,21 +21,20 @@ Image *mod*: `in BUILD, tap LFO, turn SELECT +4, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
-| Body | NO SOURCE |
-| Body | 1 · 2 · 3 · 4 |
-| Body | OFF · OFF · 4 |
-| Body | SLOT · SRCE · DEST · AMNT |
-| Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · MOD · SPRINGS |
+| Header | BUILD · T1 · ACID · IN PLAY |
+| Body | MATRIX SOURCE |
+| Body | OFF · NOTE · BI |
+| Body | SYNC · TRIG · POL |
+| Body | K1 · K2 · K3 |
+| Body | ALL · LFO2 SYNC · MOD |
 | Footer |  |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 |  | nothing |
-| K2 | ? | NO SOURCE, OFF → NO DEST, LFO1 |
-| K3 | ? | OFF → PITCH |
-| K4 | ? | AMNT → +1% |
+| K1 | ? | MATRIX SOURCE, OFF → 4BAR |
+| K2 | ? | NOTE → FREE |
+| K3 | ? | BI → UNI |
+| K4 |  | nothing |
 <!-- /manual:generated -->

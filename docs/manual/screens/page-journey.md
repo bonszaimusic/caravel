@@ -13,31 +13,28 @@ Explained in [7 LFO: modulation, 7.3 JOURNEY: from snapshot to snapshot](../07-l
 
 ### Screen
 
-Reached with: `in BUILD, tap LFO, turn SELECT -4, wait 2000` (from power-on).
+Reached with: `in BUILD, tap LFO, turn SELECT +8, wait 2000` (from power-on).
 
 ![page-journey, journey](../img/page-journey-journey.png)
 
-Image *journey*: `in BUILD, tap LFO, turn SELECT -4, wait 2000`
+Image *journey*: `in BUILD, tap LFO, turn SELECT +8, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | BUILD · JOURNEY · IN PLAY · T1 · ANLG ACID |
-| Body | K1 · SCOPE · THIS · K2 · TRANSP · FREE |
-| Body | K3 · WAIT |
-| Body | DEFAULT · RND · SNAP |
-| Body | EDIT · ENV · LFO · FX · ARP · SEL · GLO |
+| Header | BUILD · T1 · SPRINGS · IN PLAY |
+| Body | K1 · COUPLE · OFF · K2 · REFLE… |
+| Body | K3 · SEED · K4 · SYNC · FREE |
+| Body | OFF |
+| Body | -- · -- · -- · -- |
+| Body | FREE · FREE · FREE · FREE |
 | Footer |  |
 
 ### Knobs
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | ? | THIS → ALL |
-| K2 | ? | FREE → CONT |
+| K1 | ? | OFF →  |
+| K2 |  | nothing |
 | K3 |  | nothing |
-| K4 |  | nothing |
-
-### Messages seen
-
-`JOURNEY: ALL TRACKS`, `TRANSPORT CONTINUE`, `JOURNEY WAIT 1 BAR`
+| K4 | ? | FREE → 1/8 |
 <!-- /manual:generated -->

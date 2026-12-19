@@ -52,7 +52,7 @@ static const char *const SND_LBL[NE7][8] = {
     {"MODEL", "STRC", "BRIT", "DAMP", "POS", "ACC", "BOW", "EXC"},
     {"OSC1", "OSC2", "DTN", "MIX", "CUT", "RES", "STATE", "VINT"},
     {"WAVE", "PW", "SUB1", "SUB2", "CUT", "RES", "DRV", "BODY"},
-    {"SPREAD", "DETUNE", "COUPLE", "TOPO", "CHAR", "DRIFT", "RATE", "TONE"},
+    {"WIDTH", "DTUNE", "COUPLE", "TOPO", "CHAR", "DRIFT", "RATE", "TONE"},
     {"REG", "MORPH", "TONE", "DRIFT", "ENS", "RATE", "TEXT", "MIX"},
     {"MODE", "COLR", "FREQ", "RES", "TRK", "DENS", "DRFT", "DIRT"},
 };
@@ -686,7 +686,7 @@ static void cues(void)
         for (unsigned play = 0; play < 2u; play++) {
             unsigned ink[2];
             for (unsigned st = 0; st < 2u; st++) {
-                context(); use_engine(0, n);
+                context(); use_engine(0, n); ui.msg_t = 0;   /* (the load's HOLD [SAVE] UNDO: not part of this frame) */
                 const int *set = st ? C[i].sounding_set : C[i].silent_set;
                 trk[0].p[set[0]] = (int16_t)set[1];
                 trk[0].p[P_E0 + k] = n == 2u ? 90 : 100;

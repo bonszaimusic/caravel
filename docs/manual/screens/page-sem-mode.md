@@ -21,13 +21,13 @@ Image *sem-mode*: `in BUILD, tap SAVE, turn SELECT +2, turn K2 +2, wait 2000, ta
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | SEM · IN PLAY · BUILD · T1 · SEM BRASS |
+| Header | BUILD · T1 · SEM · IN PLAY |
 | Body | 2 |
 | Body | 3 |
 | Body | STATE |
 | Body | TYPE · SHP · SPRD |
 | Body | K1 · K2 · K3 |
-| Body | 1 ALL · SEM MODE · VOICE |
+| Body | ALL · SEM MODE · VOICE |
 | Footer |  |
 
 ### Knobs

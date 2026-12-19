@@ -21,7 +21,7 @@ Image *tools*: `in BUILD, tap SAVE, turn SELECT +4, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | PROJECT · USER · PRESET · PHRASE · TOOLS |
 | Body | K1 · PAT · CLEAR |
 | Body | K2 · SOUND · INIT |

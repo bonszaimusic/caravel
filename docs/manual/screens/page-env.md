@@ -21,11 +21,11 @@ Image *env*: `in BUILD, tap ENV, wait 2000`
 
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
-| Header | ANALOG · IN PLAY · BUILD · T1 · ACID |
+| Header | BUILD · T1 · ACID · IN PLAY |
 | Body | 1 · 2 · 3 · 4 |
 | Body | ATK · DEC · SUS · REL |
 | Body | K1 · K2 · K3 · K4 |
-| Body | 1 ALL · ENV · MACRO · DEST |
+| Body | ALL · ENV · MAC 1-4 |
 | Footer |  |
 
 ### Knobs

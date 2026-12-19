@@ -60,7 +60,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - bounce — task: [7.4 ELASTIC and SPRINGS: knobs that spring back](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: play-all play-lean build -->
 - bow — task: [14.3 EDIT 2: how it is played](14-phys.md#143-edit-2-how-it-is-played) <!-- views: play-all play-lean build -->
 - bowed — task: [14.3 EDIT 2: how it is played](14-phys.md#143-edit-2-how-it-is-played) <!-- views: play-all play-lean build -->
-- BPM — task: [9.1 LEVEL and TEMPO: the mix in PLAY](09-glo.md#91-level-and-tempo-the-mix-in-play) <!-- views: play-all play-lean -->
+- BPM — task: [9.1 CLOCK: tempo, swing and the clock source](09-glo.md#91-clock-tempo-swing-and-the-clock-source) <!-- views: play-all play-lean build -->
 - brightness — task: [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen) <!-- views: build -->
 - broken chord — task: [10.1 ARP: turn the arpeggiator on](10-arp.md#101-arp-turn-the-arpeggiator-on) <!-- views: play-all play-lean build -->
 - browse presets — task: [12.3 PRESETS: the factory sounds](12-save.md#123-presets-the-factory-sounds) <!-- views: play-all build -->
@@ -80,17 +80,17 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - change the engine — task: [12.3 PRESETS: the factory sounds](12-save.md#123-presets-the-factory-sounds) <!-- views: play-all build -->
 - character — task: [17.3 EDIT 2: character, drift and tone](17-drone.md#173-edit-2-character-drift-and-tone) <!-- views: play-all play-lean build -->
 - choir — task: [18.2 EDIT 1: the timbre](18-ensemble.md#182-edit-1-the-timbre) <!-- views: play-all play-lean build -->
-- choose a scale — task: [5.4 SCALE SET: root, scale and chord at a glance](05-sel.md#54-scale-set-root-scale-and-chord-at-a-glance) <!-- views: build -->
+- choose a scale — task: [5.4 SEL SET: root, scale and chord at a glance](05-sel.md#54-sel-set-root-scale-and-chord-at-a-glance) <!-- views: build -->
 - choose a sound — task: [12.3 PRESETS: the factory sounds](12-save.md#123-presets-the-factory-sounds) <!-- views: play-all build -->
 - choose delay or STASIS — task: [4.2 FX MODE and DELAY: the creative effect](04-fx.md#42-fx-mode-and-delay-the-creative-effect) <!-- views: play-all build -->
 - choose engine — task: [8.5 EDIT SET: engine and sound](08-edit.md#85-edit-set-engine-and-sound) <!-- views: play-all play-lean build -->
 - choose pages for PLAY — task: [2.6 Page sets: what PLAY shows](02-workflow.md#26-page-sets-what-play-shows) <!-- views: play-all play-lean build -->
 - chord entry — task: [21.3 CONTROL: how buttons and knobs react](21-system.md#213-control-how-buttons-and-knobs-react) <!-- views: build -->
-- chord latch — task: [5.1 CHORDS: chords on the keys](05-sel.md#51-chords-chords-on-the-keys) <!-- views: play-all play-lean -->
+- chord latch — task: [5.1 CHORDS: chords on the keys](05-sel.md#51-chords-chords-on-the-keys) <!-- views: play-all play-lean build -->
 - chord mode — task: [5.2 HARM: what the track does with harmony](05-sel.md#52-harm-what-the-track-does-with-harmony) <!-- views: play-all play-lean build -->
 - chord progression — task: [5.3 GLOBAL HARMONY and PROGRESSION: one key for all tracks](05-sel.md#53-global-harmony-and-progression-one-key-for-all-tracks) <!-- views: play-all play-lean build -->
-- `CHORDS` — PLAY page of [SEL]: [5.1](05-sel.md#51-chords-chords-on-the-keys) <!-- views: play-all play-lean -->
-- CHORDS: chords on the keys — section: [5.1](05-sel.md#51-chords-chords-on-the-keys) <!-- views: play-all play-lean -->
+- `CHORDS` — page of [SEL], in BUILD `HARM`: [5.1](05-sel.md#51-chords-chords-on-the-keys) <!-- views: play-all play-lean -->
+- CHORDS: chords on the keys — section: [5.1](05-sel.md#51-chords-chords-on-the-keys) <!-- views: play-all play-lean build -->
 - `CHORUS` — page of [FX]: [4.5](04-fx.md#45-chorus) <!-- views: play-all build -->
 - CHORUS — section: [4.5](04-fx.md#45-chorus) <!-- views: play-all build -->
 - chorus — task: [18.3 EDIT 2: the ensemble](18-ensemble.md#183-edit-2-the-ensemble) <!-- views: play-all play-lean build -->
@@ -99,8 +99,8 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - clear the sequence — task: [11.9 REC SET: click, count-in and clearing](11-seq.md#119-rec-set-click-count-in-and-clearing) <!-- views: build -->
 - click — task: [11.9 REC SET: click, count-in and clearing](11-seq.md#119-rec-set-click-count-in-and-clearing) <!-- views: build -->
 - click — task: [21.4 AUDIO: speaker, USB, click and tuning](21-system.md#214-audio-speaker-usb-click-and-tuning) <!-- views: build -->
-- `CLOCK` — page of [GLO]: [9.3](09-glo.md#93-clock-tempo-swing-and-the-clock-source) <!-- views: play-all build -->
-- CLOCK: tempo, swing and the clock source — section: [9.3](09-glo.md#93-clock-tempo-swing-and-the-clock-source) <!-- views: play-all build -->
+- `CLOCK` — page of [GLO]: [9.1](09-glo.md#91-clock-tempo-swing-and-the-clock-source) <!-- views: play-all play-lean build -->
+- CLOCK: tempo, swing and the clock source — section: [9.1](09-glo.md#91-clock-tempo-swing-and-the-clock-source) <!-- views: play-all play-lean build -->
 - color — task: [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen) <!-- views: build -->
 - colour — task: [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen) <!-- views: build -->
 - connect a computer — task: [20.1 The connections](20-connectivity.md#201-the-connections) <!-- views: play-all play-lean build -->
@@ -189,7 +189,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - exciter — task: [14.3 EDIT 2: how it is played](14-phys.md#143-edit-2-how-it-is-played) <!-- views: play-all play-lean build -->
 - ext start — task: [21.5 SYSTEM: start, help and the device](21-system.md#215-system-start-help-and-the-device) <!-- views: build -->
 - external clock — task: [20.4 External clock: playing in time with other gear](20-connectivity.md#204-external-clock-playing-in-time-with-other-gear) <!-- views: play-all play-lean build -->
-- external clock — task: [9.3 CLOCK: tempo, swing and the clock source](09-glo.md#93-clock-tempo-swing-and-the-clock-source) <!-- views: play-all build -->
+- external clock — task: [9.1 CLOCK: tempo, swing and the clock source](09-glo.md#91-clock-tempo-swing-and-the-clock-source) <!-- views: play-all play-lean build -->
 - External clock: playing in time with other gear — section: [20.4](20-connectivity.md#204-external-clock-playing-in-time-with-other-gear) <!-- views: play-all play-lean build -->
 - external controller — task: [20.3 MIDI LEARN: a controller's knob on any parameter](20-connectivity.md#203-midi-learn-a-controllers-knob-on-any-parameter) <!-- views: play-all play-lean build -->
 
@@ -199,7 +199,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - favourite — task: [12.3 PRESETS: the factory sounds](12-save.md#123-presets-the-factory-sounds) <!-- views: play-all build -->
 - favourite — task: [8.5 EDIT SET: engine and sound](08-edit.md#85-edit-set-engine-and-sound) <!-- views: play-all play-lean build -->
 - feedback — task: [4.2 FX MODE and DELAY: the creative effect](04-fx.md#42-fx-mode-and-delay-the-creative-effect) <!-- views: play-all build -->
-- fill — task: [9.4 GLOBAL SET: mute, solo, fill and tempo](09-glo.md#94-global-set-mute-solo-fill-and-tempo) <!-- views: build -->
+- fill — task: [9.4 GLO SET: mute, solo, fill and tempo](09-glo.md#94-glo-set-mute-solo-fill-and-tempo) <!-- views: build -->
 - `FILTER` — PLAY page of [FX]: [4.6](04-fx.md#46-filter-the-fx-hold-knobs-without-holding) <!-- views: play-all play-lean -->
 - `FILTER` — page of [EDIT]: [8.4](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
 - filter — task: [8.1 KNOBS: the four main controls](08-edit.md#81-knobs-the-four-main-controls) <!-- views: play-all play-lean -->
@@ -226,12 +226,12 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - gate — task: [4.8 SLICER: chop the track in time](04-fx.md#48-slicer-chop-the-track-in-time) <!-- views: play-all build -->
 - generate a melody — task: [Page Page 2: VARY, new melodies from the loop](11-seq.md#page-2-vary-new-melodies-from-the-loop) <!-- views: play-all play-lean -->
 - glide — task: [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices) <!-- views: play-all play-lean build -->
+- `GLO SET` — quick layer: hold [GLO]: [9.4](09-glo.md#94-glo-set-mute-solo-fill-and-tempo) <!-- views: build -->
+- GLO SET: mute, solo, fill and tempo — section: [9.4](09-glo.md#94-glo-set-mute-solo-fill-and-tempo) <!-- views: build -->
 - `GLOBAL HARMONY` — page of [SEL], in BUILD `HARMONY`: [5.3](05-sel.md#53-global-harmony-and-progression-one-key-for-all-tracks) <!-- views: play-all play-lean -->
 - GLOBAL HARMONY and PROGRESSION: one key for all tracks — section: [5.3](05-sel.md#53-global-harmony-and-progression-one-key-for-all-tracks) <!-- views: play-all play-lean build -->
 - global key — task: [5.3 GLOBAL HARMONY and PROGRESSION: one key for all tracks](05-sel.md#53-global-harmony-and-progression-one-key-for-all-tracks) <!-- views: play-all play-lean build -->
 - global scale — task: [5.3 GLOBAL HARMONY and PROGRESSION: one key for all tracks](05-sel.md#53-global-harmony-and-progression-one-key-for-all-tracks) <!-- views: play-all play-lean build -->
-- `GLOBAL SET` — quick layer: hold [GLO]: [9.4](09-glo.md#94-global-set-mute-solo-fill-and-tempo) <!-- views: build -->
-- GLOBAL SET: mute, solo, fill and tempo — section: [9.4](09-glo.md#94-global-set-mute-solo-fill-and-tempo) <!-- views: build -->
 - Glossary of terms — section: [1.4](01-overview.md#14-glossary-of-terms) <!-- views: play-all play-lean build -->
 - go back to the stock firmware — task: [21.8 Installing, updating and backing up](21-system.md#218-installing-updating-and-backing-up) <!-- views: play-all play-lean build -->
 - granular — task: [4.3 STASIS: REGION, TEXTURE and SETUP](04-fx.md#43-stasis-region-texture-and-setup) <!-- views: play-all build -->
@@ -247,11 +247,12 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - hall — task: [4.4 REVERB](04-fx.md#44-reverb) <!-- views: play-all build -->
 - hard sync — task: [13.2 EDIT 1: the oscillators](13-analog.md#132-edit-1-the-oscillators) <!-- views: play-all play-lean build -->
 - Hardware overview — section: [1.3](01-overview.md#13-hardware-overview) <!-- views: play-all play-lean build -->
+- `HARM` — BUILD page of [SEL], in PLAY `CHORDS`: [5.1](05-sel.md#51-chords-chords-on-the-keys) <!-- views: build -->
 - `HARM` — page of [SEL]: [5.2](05-sel.md#52-harm-what-the-track-does-with-harmony) <!-- views: play-all play-lean build -->
 - HARM: what the track does with harmony — section: [5.2](05-sel.md#52-harm-what-the-track-does-with-harmony) <!-- views: play-all play-lean build -->
 - `HARMONY` — BUILD page of [SEL], in PLAY `GLOBAL HARMONY`: [5.3](05-sel.md#53-global-harmony-and-progression-one-key-for-all-tracks) <!-- views: build -->
 - `HARMONY` — BUILD page of [SEL], in PLAY `PROGRESSION`: [5.3](05-sel.md#53-global-harmony-and-progression-one-key-for-all-tracks) <!-- views: build -->
-- harmony root — task: [5.1 CHORDS: chords on the keys](05-sel.md#51-chords-chords-on-the-keys) <!-- views: play-all play-lean -->
+- harmony root — task: [5.1 CHORDS: chords on the keys](05-sel.md#51-chords-chords-on-the-keys) <!-- views: play-all play-lean build -->
 - help hints — task: [21.5 SYSTEM: start, help and the device](21-system.md#215-system-start-help-and-the-device) <!-- views: build -->
 - hide a page — task: [2.6 Page sets: what PLAY shows](02-workflow.md#26-page-sets-what-play-shows) <!-- views: play-all play-lean build -->
 - high pass — task: [15.4 SEM MODE: filter type and pulse width](15-sem.md#154-sem-mode-filter-type-and-pulse-width) <!-- views: play-all play-lean build -->
@@ -278,10 +279,9 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 
 **J**
 
-- `JOURNEY` — BUILD page of [LFO], in PLAY `JOURNEY SETUP`: [7.3](07-lfo.md#73-journey-from-snapshot-to-snapshot) <!-- views: build -->
 - `JOURNEY` — PLAY page of [LFO]: [7.3](07-lfo.md#73-journey-from-snapshot-to-snapshot) <!-- views: play-all -->
 - journey — task: [7.3 JOURNEY: from snapshot to snapshot](07-lfo.md#73-journey-from-snapshot-to-snapshot) <!-- views: play-all build -->
-- `JOURNEY SETUP` — page of [LFO], in BUILD `JOURNEY`: [7.3](07-lfo.md#73-journey-from-snapshot-to-snapshot) <!-- views: play-all -->
+- `JOURNEY SETUP` — BUILD page of [LFO]: [7.3](07-lfo.md#73-journey-from-snapshot-to-snapshot) <!-- views: build -->
 - JOURNEY: from snapshot to snapshot — section: [7.3](07-lfo.md#73-journey-from-snapshot-to-snapshot) <!-- views: play-all build -->
 
 **K**
@@ -302,8 +302,8 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - latch — task: [10.2 MORE and ARP 2: swing, chance, hold and order](10-arp.md#102-more-and-arp-2-swing-chance-hold-and-order) <!-- views: play-all play-lean build -->
 - LED brightness — task: [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen) <!-- views: build -->
 - legato — task: [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices) <!-- views: play-all play-lean build -->
-- `LEVEL` — PLAY page of [GLO]: [9.1](09-glo.md#91-level-and-tempo-the-mix-in-play) <!-- views: play-all play-lean -->
-- LEVEL and TEMPO: the mix in PLAY — section: [9.1](09-glo.md#91-level-and-tempo-the-mix-in-play) <!-- views: play-all play-lean -->
+- `LEVEL` — PLAY page of [GLO]: [9.2](09-glo.md#92-level-the-mix-in-play) <!-- views: play-all play-lean -->
+- LEVEL: the mix in PLAY — section: [9.2](09-glo.md#92-level-the-mix-in-play) <!-- views: play-all play-lean -->
 - `LFO` — BUILD page of [LFO], in PLAY `LFO SOURCE`: [7.6](07-lfo.md#76-lfo-dest-lfo-source-and-lfo-sync-the-lfo-in-detail) <!-- views: build -->
 - LFO — task: [7.1 LFO LIVE: the LFO while you play](07-lfo.md#71-lfo-live-the-lfo-while-you-play) <!-- views: play-all play-lean -->
 - LFO 2 — task: [7.7 LFO2 and LFO2 SYNC: a second LFO for the MOD matrix](07-lfo.md#77-lfo2-and-lfo2-sync-a-second-lfo-for-the-mod-matrix) <!-- views: play-all build -->
@@ -332,17 +332,17 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - `LOOP` — PLAY page of [SEQ]: [11.2](11-seq.md#112-loop-capture-what-you-play) <!-- views: play-all play-lean -->
 - LOOP: capture what you play — section: [11.2](11-seq.md#112-loop-capture-what-you-play) <!-- views: play-all play-lean -->
 - looper — task: [11.2 LOOP: capture what you play](11-seq.md#112-loop-capture-what-you-play) <!-- views: play-all play-lean -->
-- loudness — task: [9.1 LEVEL and TEMPO: the mix in PLAY](09-glo.md#91-level-and-tempo-the-mix-in-play) <!-- views: play-all play-lean -->
+- loudness — task: [9.2 LEVEL: the mix in PLAY](09-glo.md#92-level-the-mix-in-play) <!-- views: play-all play-lean -->
 - low pass — task: [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
 
 **M**
 
-- `MACRO` — page of [ENV]: [6.2](06-env.md#62-macro-four-knobs-for-many-parameters) <!-- views: play-all play-lean build -->
-- macro — task: [6.2 MACRO: four knobs for many parameters](06-env.md#62-macro-four-knobs-for-many-parameters) <!-- views: play-all play-lean build -->
+- macro — task: [6.2 MACRO 1-4: four knobs for many parameters](06-env.md#62-macro-1-4-four-knobs-for-many-parameters) <!-- views: play-all play-lean build -->
+- `MACRO 1-4` — page of [ENV]: [6.2](06-env.md#62-macro-1-4-four-knobs-for-many-parameters) <!-- views: play-all play-lean build -->
+- MACRO 1-4: four knobs for many parameters — section: [6.2](06-env.md#62-macro-1-4-four-knobs-for-many-parameters) <!-- views: play-all play-lean build -->
 - macro amount — task: [6.4 MACRO MAP: what a macro moves](06-env.md#64-macro-map-what-a-macro-moves) <!-- views: play-all build -->
 - `MACRO MAP` — page of [ENV]: [6.4](06-env.md#64-macro-map-what-a-macro-moves) <!-- views: play-all build -->
 - MACRO MAP: what a macro moves — section: [6.4](06-env.md#64-macro-map-what-a-macro-moves) <!-- views: play-all build -->
-- MACRO: four knobs for many parameters — section: [6.2](06-env.md#62-macro-four-knobs-for-many-parameters) <!-- views: play-all play-lean build -->
 - mallet — task: [14.2 EDIT 1: the model and its body](14-phys.md#142-edit-1-the-model-and-its-body) <!-- views: play-all play-lean build -->
 - map a knob — task: [20.3 MIDI LEARN: a controller's knob on any parameter](20-connectivity.md#203-midi-learn-a-controllers-knob-on-any-parameter) <!-- views: play-all play-lean build -->
 - map a macro — task: [6.4 MACRO MAP: what a macro moves](06-env.md#64-macro-map-what-a-macro-moves) <!-- views: play-all build -->
@@ -359,15 +359,15 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - metronome — task: [21.4 AUDIO: speaker, USB, click and tuning](21-system.md#214-audio-speaker-usb-click-and-tuning) <!-- views: build -->
 - MIDI channel — task: [20.2 The MIDI tab: which channel plays which track](20-connectivity.md#202-the-midi-tab-which-channel-plays-which-track) <!-- views: build -->
 - MIDI clock — task: [20.4 External clock: playing in time with other gear](20-connectivity.md#204-external-clock-playing-in-time-with-other-gear) <!-- views: play-all play-lean build -->
-- MIDI clock — task: [9.3 CLOCK: tempo, swing and the clock source](09-glo.md#93-clock-tempo-swing-and-the-clock-source) <!-- views: play-all build -->
+- MIDI clock — task: [9.1 CLOCK: tempo, swing and the clock source](09-glo.md#91-clock-tempo-swing-and-the-clock-source) <!-- views: play-all play-lean build -->
 - MIDI in — task: [20.2 The MIDI tab: which channel plays which track](20-connectivity.md#202-the-midi-tab-which-channel-plays-which-track) <!-- views: build -->
 - MIDI learn — task: [20.3 MIDI LEARN: a controller's knob on any parameter](20-connectivity.md#203-midi-learn-a-controllers-knob-on-any-parameter) <!-- views: play-all play-lean build -->
-- MIDI learn — task: [9.4 GLOBAL SET: mute, solo, fill and tempo](09-glo.md#94-global-set-mute-solo-fill-and-tempo) <!-- views: build -->
+- MIDI learn — task: [9.4 GLO SET: mute, solo, fill and tempo](09-glo.md#94-glo-set-mute-solo-fill-and-tempo) <!-- views: build -->
 - MIDI LEARN: a controller's knob on any parameter — section: [20.3](20-connectivity.md#203-midi-learn-a-controllers-knob-on-any-parameter) <!-- views: play-all play-lean build -->
 - MIDI out — task: [20.1 The connections](20-connectivity.md#201-the-connections) <!-- views: play-all play-lean build -->
 - MIDI routing — task: [20.2 The MIDI tab: which channel plays which track](20-connectivity.md#202-the-midi-tab-which-channel-plays-which-track) <!-- views: build -->
-- `MIXER` — page of [GLO]: [9.2](09-glo.md#92-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
-- MIXER: level, pan and reverb per track — section: [9.2](09-glo.md#92-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
+- `MIXER` — page of [GLO]: [9.3](09-glo.md#93-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
+- MIXER: level, pan and reverb per track — section: [9.3](09-glo.md#93-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
 - `MOD` — page of [LFO]: [7.8](07-lfo.md#78-mod-the-modulation-matrix) <!-- views: play-all build -->
 - mod matrix — task: [7.8 MOD: the modulation matrix](07-lfo.md#78-mod-the-modulation-matrix) <!-- views: play-all build -->
 - mod wheel — task: [7.8 MOD: the modulation matrix](07-lfo.md#78-mod-the-modulation-matrix) <!-- views: play-all build -->
@@ -384,12 +384,13 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - morph two tracks — task: [7.5 PAIR: two tracks, one sound between them](07-lfo.md#75-pair-two-tracks-one-sound-between-them) <!-- views: play-all build -->
 - motion recording — task: [11.7 More step pages](11-seq.md#117-more-step-pages) <!-- views: build -->
 - mutate — task: [Page Page 2: VARY, new melodies from the loop](11-seq.md#page-2-vary-new-melodies-from-the-loop) <!-- views: play-all play-lean -->
-- mute a track — task: [9.2 MIXER: level, pan and reverb per track](09-glo.md#92-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
-- mute a track — task: [9.4 GLOBAL SET: mute, solo, fill and tempo](09-glo.md#94-global-set-mute-solo-fill-and-tempo) <!-- views: build -->
+- mute a track — task: [9.3 MIXER: level, pan and reverb per track](09-glo.md#93-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
+- mute a track — task: [9.4 GLO SET: mute, solo, fill and tempo](09-glo.md#94-glo-set-mute-solo-fill-and-tempo) <!-- views: build -->
 - my sounds — task: [12.2 USER: your own sounds](12-save.md#122-user-your-own-sounds) <!-- views: play-all build -->
 
 **N**
 
+- new project — task: [12.1 The save pages](12-save.md#121-the-save-pages) <!-- views: play-all play-lean build -->
 - noise — task: [13.2 EDIT 1: the oscillators](13-analog.md#132-edit-1-the-oscillators) <!-- views: play-all play-lean build -->
 - noise colour — task: [19.2 EDIT 1: source and filter](19-noise.md#192-edit-1-source-and-filter) <!-- views: play-all play-lean build -->
 - noise distortion — task: [19.3 EDIT 2: movement](19-noise.md#193-edit-2-movement) <!-- views: play-all play-lean build -->
@@ -408,7 +409,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - octave range — task: [10.1 ARP: turn the arpeggiator on](10-arp.md#101-arp-turn-the-arpeggiator-on) <!-- views: play-all play-lean build -->
 - omni — task: [20.2 The MIDI tab: which channel plays which track](20-connectivity.md#202-the-midi-tab-which-channel-plays-which-track) <!-- views: build -->
 - One button, two ways in — section: [2.5](02-workflow.md#25-one-button-two-ways-in) <!-- views: play-all play-lean build -->
-- one knob for several parameters — task: [6.2 MACRO: four knobs for many parameters](06-env.md#62-macro-four-knobs-for-many-parameters) <!-- views: play-all play-lean build -->
+- one knob for several parameters — task: [6.2 MACRO 1-4: four knobs for many parameters](06-env.md#62-macro-1-4-four-knobs-for-many-parameters) <!-- views: play-all play-lean build -->
 - oscillator — task: [8.2 EDIT 1 and EDIT 2: the engine's own pages](08-edit.md#82-edit-1-and-edit-2-the-engines-own-pages) <!-- views: play-all play-lean build -->
 - overdub — task: [11.2 LOOP: capture what you play](11-seq.md#112-loop-capture-what-you-play) <!-- views: play-all play-lean -->
 
@@ -417,17 +418,16 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - page map — task: [2.8 Where each page is](02-workflow.md#28-where-each-page-is) <!-- views: play-all play-lean build -->
 - page set — task: [2.6 Page sets: what PLAY shows](02-workflow.md#26-page-sets-what-play-shows) <!-- views: play-all play-lean build -->
 - Page sets: what PLAY shows — section: [2.6](02-workflow.md#26-page-sets-what-play-shows) <!-- views: play-all play-lean build -->
-- `PAIR` — BUILD page of [LFO], in PLAY `PAIR SETUP`: [7.5](07-lfo.md#75-pair-two-tracks-one-sound-between-them) <!-- views: build -->
 - `PAIR` — PLAY page of [LFO]: [7.5](07-lfo.md#75-pair-two-tracks-one-sound-between-them) <!-- views: play-all -->
 - pair — task: [7.5 PAIR: two tracks, one sound between them](07-lfo.md#75-pair-two-tracks-one-sound-between-them) <!-- views: play-all build -->
-- `PAIR SETUP` — page of [LFO], in BUILD `PAIR`: [7.5](07-lfo.md#75-pair-two-tracks-one-sound-between-them) <!-- views: play-all -->
+- `PAIR SETUP` — BUILD page of [LFO]: [7.5](07-lfo.md#75-pair-two-tracks-one-sound-between-them) <!-- views: build -->
 - PAIR: two tracks, one sound between them — section: [7.5](07-lfo.md#75-pair-two-tracks-one-sound-between-them) <!-- views: play-all build -->
 - pan — task: [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices) <!-- views: play-all play-lean build -->
-- pan — task: [9.2 MIXER: level, pan and reverb per track](09-glo.md#92-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
-- panorama — task: [9.2 MIXER: level, pan and reverb per track](09-glo.md#92-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
+- pan — task: [9.3 MIXER: level, pan and reverb per track](09-glo.md#93-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
+- panorama — task: [9.3 MIXER: level, pan and reverb per track](09-glo.md#93-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
 - parameter lock — task: [11.7 More step pages](11-seq.md#117-more-step-pages) <!-- views: build -->
 - performance effects — task: [4.9 FX HOLD: effects on the keys](04-fx.md#49-fx-hold-effects-on-the-keys) <!-- views: build -->
-- performance knob — task: [6.2 MACRO: four knobs for many parameters](06-env.md#62-macro-four-knobs-for-many-parameters) <!-- views: play-all play-lean build -->
+- performance knob — task: [6.2 MACRO 1-4: four knobs for many parameters](06-env.md#62-macro-1-4-four-knobs-for-many-parameters) <!-- views: play-all play-lean build -->
 - phaser — task: [4.7 INSERT and INSERT 2: an effect on one track](04-fx.md#47-insert-and-insert-2-an-effect-on-one-track) <!-- views: play-all build -->
 - phrase — task: [12.4 PHRASES: ready-made sequences](12-save.md#124-phrases-ready-made-sequences) <!-- views: play-all build -->
 - `PHRASES` — page of [SAVE]: [12.4](12-save.md#124-phrases-ready-made-sequences) <!-- views: play-all build -->
@@ -440,7 +440,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - pitch bend drum — task: [14.3 EDIT 2: how it is played](14-phys.md#143-edit-2-how-it-is-played) <!-- views: play-all play-lean build -->
 - pitch envelope — task: [6.3 ENV DEST: what the envelope moves](06-env.md#63-env-dest-what-the-envelope-moves) <!-- views: play-all build -->
 - PLAY — section: [2.2](02-workflow.md#22-play) <!-- views: play-all play-lean build -->
-- play chords — task: [5.1 CHORDS: chords on the keys](05-sel.md#51-chords-chords-on-the-keys) <!-- views: play-all play-lean -->
+- play chords — task: [5.1 CHORDS: chords on the keys](05-sel.md#51-chords-chords-on-the-keys) <!-- views: play-all play-lean build -->
 - polyphony — task: [21.6 VOICES: how many notes each track plays](21-system.md#216-voices-how-many-notes-each-track-plays) <!-- views: build -->
 - portamento — task: [8.3 VOICE and VOICE 2: how notes share the voices](08-edit.md#83-voice-and-voice-2-how-notes-share-the-voices) <!-- views: play-all play-lean build -->
 - preferences — task: [21.1 The menu: open, move, close](21-system.md#211-the-menu-open-move-close) <!-- views: play-all play-lean build -->
@@ -463,10 +463,9 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 
 **R**
 
-- `RAND SETUP` — page of [LFO], in BUILD `RANDOM`: [7.2](07-lfo.md#72-random-a-random-change-and-back) <!-- views: play-all -->
-- `RANDOM` — BUILD page of [LFO], in PLAY `RAND SETUP`: [7.2](07-lfo.md#72-random-a-random-change-and-back) <!-- views: build -->
 - `RANDOM` — PLAY page of [LFO]: [7.2](07-lfo.md#72-random-a-random-change-and-back) <!-- views: play-all play-lean -->
 - random — task: [7.2 RANDOM: a random change, and back](07-lfo.md#72-random-a-random-change-and-back) <!-- views: play-all play-lean build -->
+- `RANDOM SETUP` — BUILD page of [LFO]: [7.2](07-lfo.md#72-random-a-random-change-and-back) <!-- views: build -->
 - RANDOM: a random change, and back — section: [7.2](07-lfo.md#72-random-a-random-change-and-back) <!-- views: play-all play-lean build -->
 - randomize — task: [7.2 RANDOM: a random change, and back](07-lfo.md#72-random-a-random-change-and-back) <!-- views: play-all play-lean build -->
 - ratchet — task: [11.7 More step pages](11-seq.md#117-more-step-pages) <!-- views: build -->
@@ -495,11 +494,11 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - `REVERB` — page of [FX], in BUILD `HALL`: [4.4](04-fx.md#44-reverb) <!-- views: play-all -->
 - REVERB — section: [4.4](04-fx.md#44-reverb) <!-- views: play-all build -->
 - reverb — task: [4.4 REVERB](04-fx.md#44-reverb) <!-- views: play-all build -->
-- reverb amount — task: [9.2 MIXER: level, pan and reverb per track](09-glo.md#92-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
+- reverb amount — task: [9.3 MIXER: level, pan and reverb per track](09-glo.md#93-mixer-level-pan-and-reverb-per-track) <!-- views: play-all build -->
 - reverb send — task: [4.1 SENDS: where the track's sound goes](04-fx.md#41-sends-where-the-tracks-sound-goes) <!-- views: play-all play-lean build -->
 - reverse the notes — task: [Page Page 2: VARY, new melodies from the loop](11-seq.md#page-2-vary-new-melodies-from-the-loop) <!-- views: play-all play-lean -->
 - room — task: [4.4 REVERB](04-fx.md#44-reverb) <!-- views: play-all build -->
-- root note — task: [5.4 SCALE SET: root, scale and chord at a glance](05-sel.md#54-scale-set-root-scale-and-chord-at-a-glance) <!-- views: build -->
+- root note — task: [5.4 SEL SET: root, scale and chord at a glance](05-sel.md#54-sel-set-root-scale-and-chord-at-a-glance) <!-- views: build -->
 
 **S**
 
@@ -510,11 +509,11 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - saw bass — task: [16.2 EDIT 1: the oscillator and the subs](16-hades.md#162-edit-1-the-oscillator-and-the-subs) <!-- views: play-all play-lean build -->
 - scale on the keys — task: [21.3 CONTROL: how buttons and knobs react](21-system.md#213-control-how-buttons-and-knobs-react) <!-- views: build -->
 - scale per track — task: [5.2 HARM: what the track does with harmony](05-sel.md#52-harm-what-the-track-does-with-harmony) <!-- views: play-all play-lean build -->
-- `SCALE SET` — quick layer: hold [SEL]: [5.4](05-sel.md#54-scale-set-root-scale-and-chord-at-a-glance) <!-- views: build -->
-- SCALE SET: root, scale and chord at a glance — section: [5.4](05-sel.md#54-scale-set-root-scale-and-chord-at-a-glance) <!-- views: build -->
 - screen saver — task: [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen) <!-- views: build -->
 - second LFO — task: [7.7 LFO2 and LFO2 SYNC: a second LFO for the MOD matrix](07-lfo.md#77-lfo2-and-lfo2-sync-a-second-lfo-for-the-mod-matrix) <!-- views: play-all build -->
 - sections — task: [12.5 TOOLS: clear and start over](12-save.md#125-tools-clear-and-start-over) <!-- views: play-all build -->
+- `SEL SET` — quick layer: hold [SEL]: [5.4](05-sel.md#54-sel-set-root-scale-and-chord-at-a-glance) <!-- views: build -->
+- SEL SET: root, scale and chord at a glance — section: [5.4](05-sel.md#54-sel-set-root-scale-and-chord-at-a-glance) <!-- views: build -->
 - sem filter — task: [15.3 EDIT 2: the filter and VINT](15-sem.md#153-edit-2-the-filter-and-vint) <!-- views: play-all play-lean build -->
 - sem in play — task: [15.1 SOUND in PLAY: where SEM's knobs are](15-sem.md#151-sound-in-play-where-sems-knobs-are) <!-- views: play-all play-lean build -->
 - sem knobs — task: [15.1 SOUND in PLAY: where SEM's knobs are](15-sem.md#151-sound-in-play-where-sems-knobs-are) <!-- views: play-all play-lean build -->
@@ -531,13 +530,13 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - settings — task: [21.1 The menu: open, move, close](21-system.md#211-the-menu-open-move-close) <!-- views: play-all play-lean build -->
 - `SETUP` — page of [FX]: [SETUP:](04-fx.md#setup-the-history) <!-- views: play-all build -->
 - setup — task: [21.1 The menu: open, move, close](21-system.md#211-the-menu-open-move-close) <!-- views: play-all play-lean build -->
-- shuffle — task: [9.1 LEVEL and TEMPO: the mix in PLAY](09-glo.md#91-level-and-tempo-the-mix-in-play) <!-- views: play-all play-lean -->
+- shuffle — task: [9.1 CLOCK: tempo, swing and the clock source](09-glo.md#91-clock-tempo-swing-and-the-clock-source) <!-- views: play-all play-lean build -->
 - signal path — task: [2.7 What a setting applies to](02-workflow.md#27-what-a-setting-applies-to) <!-- views: play-all play-lean build -->
 - slave — task: [20.4 External clock: playing in time with other gear](20-connectivity.md#204-external-clock-playing-in-time-with-other-gear) <!-- views: play-all play-lean build -->
 - `SLICER` — page of [FX]: [4.8](04-fx.md#48-slicer-chop-the-track-in-time) <!-- views: play-all build -->
 - SLICER: chop the track in time — section: [4.8](04-fx.md#48-slicer-chop-the-track-in-time) <!-- views: play-all build -->
 - snapshot — task: [7.2 RANDOM: a random change, and back](07-lfo.md#72-random-a-random-change-and-back) <!-- views: play-all play-lean build -->
-- solo a track — task: [9.4 GLOBAL SET: mute, solo, fill and tempo](09-glo.md#94-global-set-mute-solo-fill-and-tempo) <!-- views: build -->
+- solo a track — task: [9.4 GLO SET: mute, solo, fill and tempo](09-glo.md#94-glo-set-mute-solo-fill-and-tempo) <!-- views: build -->
 - song — task: [12.5 TOOLS: clear and start over](12-save.md#125-tools-clear-and-start-over) <!-- views: play-all build -->
 - song mode — task: [12.5 TOOLS: clear and start over](12-save.md#125-tools-clear-and-start-over) <!-- views: play-all build -->
 - sound — task: [8.1 KNOBS: the four main controls](08-edit.md#81-knobs-the-four-main-controls) <!-- views: play-all play-lean -->
@@ -551,9 +550,8 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - sound path — task: [2.7 What a setting applies to](02-workflow.md#27-what-a-setting-applies-to) <!-- views: play-all play-lean build -->
 - speaker — task: [21.4 AUDIO: speaker, USB, click and tuning](21-system.md#214-audio-speaker-usb-click-and-tuning) <!-- views: build -->
 - spread — task: [8.4 FILTER, SEM MODE and MORE: what only some engines have](08-edit.md#84-filter-sem-mode-and-more-what-only-some-engines-have) <!-- views: play-all play-lean build -->
-- `SPRING` — BUILD page of [LFO], in PLAY `SPRING SETUP`: [7.4](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: build -->
 - spring — task: [7.4 ELASTIC and SPRINGS: knobs that spring back](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: play-all play-lean build -->
-- `SPRING SETUP` — page of [LFO], in BUILD `SPRING`: [7.4](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: play-all -->
+- `SPRING SETUP` — BUILD page of [LFO]: [7.4](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: build -->
 - `SPRINGS` — page of [LFO]: [7.4](07-lfo.md#74-elastic-and-springs-knobs-that-spring-back) <!-- views: play-all play-lean build -->
 - square — task: [13.2 EDIT 1: the oscillators](13-analog.md#132-edit-1-the-oscillators) <!-- views: play-all play-lean build -->
 - start with the master — task: [20.4 External clock: playing in time with other gear](20-connectivity.md#204-external-clock-playing-in-time-with-other-gear) <!-- views: play-all play-lean build -->
@@ -574,21 +572,20 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - sub oscillator — task: [13.2 EDIT 1: the oscillators](13-analog.md#132-edit-1-the-oscillators) <!-- views: play-all play-lean build -->
 - sub oscillator — task: [16.2 EDIT 1: the oscillator and the subs](16-hades.md#162-edit-1-the-oscillator-and-the-subs) <!-- views: play-all play-lean build -->
 - sustain — task: [6.1 ENV: the envelope](06-env.md#61-env-the-envelope) <!-- views: play-all play-lean build -->
-- swing — task: [9.1 LEVEL and TEMPO: the mix in PLAY](09-glo.md#91-level-and-tempo-the-mix-in-play) <!-- views: play-all play-lean -->
+- swing — task: [9.1 CLOCK: tempo, swing and the clock source](09-glo.md#91-clock-tempo-swing-and-the-clock-source) <!-- views: play-all play-lean build -->
 - switch between PLAY and BUILD — task: [2.1 Two levels](02-workflow.md#21-two-levels) <!-- views: play-all play-lean build -->
 - sympathetic strings — task: [14.2 EDIT 1: the model and its body](14-phys.md#142-edit-1-the-model-and-its-body) <!-- views: play-all play-lean build -->
 - sync — task: [20.4 External clock: playing in time with other gear](20-connectivity.md#204-external-clock-playing-in-time-with-other-gear) <!-- views: play-all play-lean build -->
-- sync — task: [9.3 CLOCK: tempo, swing and the clock source](09-glo.md#93-clock-tempo-swing-and-the-clock-source) <!-- views: play-all build -->
+- sync — task: [9.1 CLOCK: tempo, swing and the clock source](09-glo.md#91-clock-tempo-swing-and-the-clock-source) <!-- views: play-all play-lean build -->
 - system menu — task: [21.1 The menu: open, move, close](21-system.md#211-the-menu-open-move-close) <!-- views: play-all play-lean build -->
 - SYSTEM: start, help and the device — section: [21.5](21-system.md#215-system-start-help-and-the-device) <!-- views: build -->
 
 **T**
 
-- tap tempo — task: [9.4 GLOBAL SET: mute, solo, fill and tempo](09-glo.md#94-global-set-mute-solo-fill-and-tempo) <!-- views: build -->
+- tap tempo — task: [9.4 GLO SET: mute, solo, fill and tempo](09-glo.md#94-glo-set-mute-solo-fill-and-tempo) <!-- views: build -->
 - tape stop — task: [4.9 FX HOLD: effects on the keys](04-fx.md#49-fx-hold-effects-on-the-keys) <!-- views: build -->
-- `TEMPO` — PLAY page of [GLO]: [9.1](09-glo.md#91-level-and-tempo-the-mix-in-play) <!-- views: play-all play-lean -->
-- tempo — task: [9.1 LEVEL and TEMPO: the mix in PLAY](09-glo.md#91-level-and-tempo-the-mix-in-play) <!-- views: play-all play-lean -->
-- tempo — task: [9.4 GLOBAL SET: mute, solo, fill and tempo](09-glo.md#94-global-set-mute-solo-fill-and-tempo) <!-- views: build -->
+- tempo — task: [9.1 CLOCK: tempo, swing and the clock source](09-glo.md#91-clock-tempo-swing-and-the-clock-source) <!-- views: play-all play-lean build -->
+- tempo — task: [9.4 GLO SET: mute, solo, fill and tempo](09-glo.md#94-glo-set-mute-solo-fill-and-tempo) <!-- views: build -->
 - tempo-synced envelope — task: [6.3 ENV DEST: what the envelope moves](06-env.md#63-env-dest-what-the-envelope-moves) <!-- views: play-all build -->
 - `TEXTURE` — page of [FX]: [TEXTURE:](04-fx.md#texture-how-the-grains-sound) <!-- views: play-all build -->
 - texture — task: [18.3 EDIT 2: the ensemble](18-ensemble.md#183-edit-2-the-ensemble) <!-- views: play-all play-lean build -->
@@ -608,10 +605,10 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - `TOOLS` — page of [SAVE]: [12.5](12-save.md#125-tools-clear-and-start-over) <!-- views: play-all build -->
 - TOOLS: clear and start over — section: [12.5](12-save.md#125-tools-clear-and-start-over) <!-- views: play-all build -->
 - topology — task: [17.2 EDIT 1: the network](17-drone.md#172-edit-1-the-network) <!-- views: play-all play-lean build -->
-- track level — task: [9.1 LEVEL and TEMPO: the mix in PLAY](09-glo.md#91-level-and-tempo-the-mix-in-play) <!-- views: play-all play-lean -->
+- track level — task: [9.2 LEVEL: the mix in PLAY](09-glo.md#92-level-the-mix-in-play) <!-- views: play-all play-lean -->
 - track or global — task: [2.7 What a setting applies to](02-workflow.md#27-what-a-setting-applies-to) <!-- views: play-all play-lean build -->
 - trance gate — task: [4.8 SLICER: chop the track in time](04-fx.md#48-slicer-chop-the-track-in-time) <!-- views: play-all build -->
-- transpose — task: [5.4 SCALE SET: root, scale and chord at a glance](05-sel.md#54-scale-set-root-scale-and-chord-at-a-glance) <!-- views: build -->
+- transpose — task: [5.4 SEL SET: root, scale and chord at a glance](05-sel.md#54-sel-set-root-scale-and-chord-at-a-glance) <!-- views: build -->
 - tremolo — task: [7.1 LFO LIVE: the LFO while you play](07-lfo.md#71-lfo-live-the-lfo-while-you-play) <!-- views: play-all play-lean -->
 - TRS — task: [20.1 The connections](20-connectivity.md#201-the-connections) <!-- views: play-all play-lean build -->
 - tune — task: [21.4 AUDIO: speaker, USB, click and tuning](21-system.md#214-audio-speaker-usb-click-and-tuning) <!-- views: build -->
@@ -628,7 +625,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - USB — task: [20.1 The connections](20-connectivity.md#201-the-connections) <!-- views: play-all play-lean build -->
 - USB audio — task: [20.1 The connections](20-connectivity.md#201-the-connections) <!-- views: play-all play-lean build -->
 - usb audio level — task: [21.4 AUDIO: speaker, USB, click and tuning](21-system.md#214-audio-speaker-usb-click-and-tuning) <!-- views: build -->
-- USB clock — task: [9.3 CLOCK: tempo, swing and the clock source](09-glo.md#93-clock-tempo-swing-and-the-clock-source) <!-- views: play-all build -->
+- USB clock — task: [9.1 CLOCK: tempo, swing and the clock source](09-glo.md#91-clock-tempo-swing-and-the-clock-source) <!-- views: play-all play-lean build -->
 - USB MIDI — task: [20.1 The connections](20-connectivity.md#201-the-connections) <!-- views: play-all play-lean build -->
 - `USER` — page of [SAVE]: [12.2](12-save.md#122-user-your-own-sounds) <!-- views: play-all build -->
 - user preset — task: [12.2 USER: your own sounds](12-save.md#122-user-your-own-sounds) <!-- views: play-all build -->
@@ -649,7 +646,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - voices — task: [21.6 VOICES: how many notes each track plays](21-system.md#216-voices-how-many-notes-each-track-plays) <!-- views: build -->
 - VOICES: how many notes each track plays — section: [21.6](21-system.md#216-voices-how-many-notes-each-track-plays) <!-- views: build -->
 - voicing — task: [5.2 HARM: what the track does with harmony](05-sel.md#52-harm-what-the-track-does-with-harmony) <!-- views: play-all play-lean build -->
-- volume — task: [9.1 LEVEL and TEMPO: the mix in PLAY](09-glo.md#91-level-and-tempo-the-mix-in-play) <!-- views: play-all play-lean -->
+- volume — task: [9.2 LEVEL: the mix in PLAY](09-glo.md#92-level-the-mix-in-play) <!-- views: play-all play-lean -->
 - vowel — task: [18.2 EDIT 1: the timbre](18-ensemble.md#182-edit-1-the-timbre) <!-- views: play-all play-lean build -->
 
 **W**

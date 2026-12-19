@@ -35,13 +35,13 @@ How to choose DRONE: [8.5 EDIT SET](08-edit.md#85-edit-set-engine-and-sound).
 | PLAY page | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
 | `KNOBS` | `COUPL` | `CHAR` | `DRIFT` | `TONE` |
-| `EDIT` | `SPREAD` | `DETUNE` | `TOPO` | `RATE` |
-| `EDIT 1` | `SPREAD` | `DETUNE` | `COUPL` | `TOPO` |
+| `EDIT` | `WIDTH` | `DTUNE` | `TOPO` | `RATE` |
+| `EDIT 1` | `WIDTH` | `DTUNE` | `COUPL` | `TOPO` |
 | `ENGINE 2` | `CHAR` | `DRIFT` | `RATE` | `TONE` |
 
 <!-- manual:example
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, long press HOME, tap EDIT -> "COUPL" and "CHAR" and "DRIFT" and "TONE" and "KNOBS"
-in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, long press HOME, tap EDIT, tap EDIT -> "SPREAD" and "DETUNE" and "TOPO" and "RATE"
+in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, long press HOME, tap EDIT, tap EDIT -> "WIDTH" and "DTUNE" and "TOPO" and "RATE"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT -> "EDIT 1" and "COUPL"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, long press HOME, tap EDIT, tap EDIT, tap EDIT, tap EDIT -> "ENGINE 2" and "CHAR"
 -->
@@ -56,16 +56,16 @@ in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, long press HOME, tap 
 
 | Knob | On the screen | What it does |
 | --- | --- | --- |
-| K1 | `SPREAD` | Opens the generators from unison (`0 %`) to a chord of fifths and octave (`100 %`). |
-| K2 | `DETUNE` | Detunes them against each other: slow beating. |
+| K1 | `WIDTH` | Opens the generators from unison (`0 %`) to a chord of fifths and octave (`100 %`). |
+| K2 | `DTUNE` | Detunes them against each other: slow beating. |
 | K3 | `COUPL` | How strongly the generators modulate each other: from pure to rough and metallic. |
 | K4 | `TOPO` | Who modulates whom: `PAIRS`, `CHAIN`, `RING` (the whole drone moves with the note), `CELLPAIR`, `CELLCHN`, `CELLRING` (single cells take new notes). |
 
-<!-- maintainer: SPREAD ratios 1 : 5/4 : 3/2 : 2 at 127, DETUNE about +-20 ct, COUPLE = phase modulation: from
+<!-- maintainer: WIDTH (SPREAD until 2026-12-18) ratios 1 : 5/4 : 3/2 : 2 at 127, DETUNE about +-20 ct, COUPLE = phase modulation: from
      docs/drone-engine.md, not checked on the emulator (sound). -->
 
 <!-- manual:example
-in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, tap EDIT, wait 1500 -> "SPREAD" and "DETUNE" and "COUPL" and "TOPO" and "PAIRS"
+in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, tap EDIT, wait 1500 -> "WIDTH" and "DTUNE" and "COUPL" and "TOPO" and "PAIRS"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, tap EDIT, wait 1500, turn K4 +1 -> "CHAIN"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, tap EDIT, wait 1500, turn K4 +2 -> "RING"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, tap EDIT, wait 1500, turn K4 +3 -> "CELLPAIR"
@@ -111,11 +111,11 @@ in BUILD, tap SAVE, turn SELECT +2, turn K2 +4, wait 2000, tap EDIT, turn SELECT
      (presets 5..15 are cell modes); STILL AIR PAIRS and CELL AIR CELLPAIR are checked below. -->
 
 <!-- manual:example
-in BUILD, hold EDIT, C4 -> "1 /16" and "STILL AIR"
-in BUILD, hold EDIT, C4, turn K2 +5 -> "6 /16" and "CELL AIR"
-in BUILD, hold EDIT, C4, turn K2 +15 -> "16 /16" and "MOON PULSE"
+in BUILD, hold EDIT, C4 -> "1" and "/16" and "STILL AIR"
+in BUILD, hold EDIT, C4, turn K2 +5 -> "6" and "/16" and "CELL AIR"
+in BUILD, hold EDIT, C4, turn K2 +15 -> "16" and "/16" and "MOON PULSE"
 in BUILD, hold EDIT, C4, turn K2 +5, let go, wait 1500, tap EDIT, wait 1500 -> "CELLPAIR" and header "CELL AIR"
-in BUILD, hold EDIT, C4, turn K2 +1, let go, wait 1500, tap EDIT, wait 1500 -> "PAIRS" and header "OPEN FIFTH"
+in BUILD, hold EDIT, C4, turn K2 +1, let go, wait 1500, tap EDIT, wait 1500 -> "PAIRS" and header "OPEN"
 -->
 
 <!-- manual:screens -->

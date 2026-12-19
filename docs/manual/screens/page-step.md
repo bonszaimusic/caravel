@@ -22,7 +22,7 @@ Image *step*: `in BUILD, tap SEQ`
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
 | Header | BUILD · T1 · HOLD [SEQ] QUICK |
-| Body | icon · STEP · icon · NOTE · icon · TIME · icon · FLAG |
+| Body | icon · STEP · NOTE · icon · TIME · FLAG |
 | Body | 1 · /16 · REST |
 | Body | -- · - |
 | Body | C4 |
@@ -36,7 +36,7 @@ Image *step*: `in BUILD, tap SEQ`
 | K1 | icon | 1 → 2 |
 | K2 | ? | TIME, REST, -- → LEN, F3, 1 |
 | K3 |  | nothing |
-| K4 | icon | - → ACC |
+| K4 | FLAG | - → ACC |
 
 ### Messages seen
 

@@ -136,6 +136,7 @@ static void uxl_ring_build(void);
 #if FELUCCA_PAIR_MORPH && FELUCCA_HOME_PERF && CARAVEL_UX_LAYERS && CARAVEL_UX_EVOLVE && CARAVEL_UX_SHARED_PAGES && CARAVEL_FX_ARCH_V2 && CARAVEL_STASIS2 && !FELUCCA_FM4 && FXA_SHM_PAGES && defined(CARAVEL_SHIMMER_OFF) && CARAVEL_SHIMMER_OFF
 #define UXL_BUILD_PAGE_SETS 1
 static int uxl_build_order_turn(uint32_t fam, int32_t dir, int wrap);
+static int uxl_build_now(void);
 #endif
 /* SYSTEM > PLAY LAYOUT (profile ESSENTIAL/AMBIENT/FULL/CUSTOM, ui_layout_profile.h): only where the profile decides which pages PLAY shows.
  * With the four PLAY sets (UXL_BUILD_PAGE_SETS) it does not (#59, owner 2026-12-05): no row, no menu code; the bytes of the profile stay
@@ -152,7 +153,6 @@ static int uxl_build_now(void);
 static void uxl_page_pos(char *out, uint32_t cap);
 static int uxl_layer_page(void);
 static void uxl_layer_header(void);
-static void uxl_layer_body(uint32_t l);
 #endif
 #if !CARAVEL_UX_LAYERS
 #define UXL_ON 0
@@ -514,10 +514,11 @@ enum { LK_OFF, LK_LABEL, LK_TALL };
 static uint32_t large_kind(void)
 {
     uint32_t g;
+    if (ui.layer)                                       /* (60 cm rule 2026-12-18: a quick layer's card labels in M,
+                                                         * LARGE or not) */
+        return LK_LABEL;
     if (!(ui_prefs & PREF_LARGE))
         return LK_OFF;
-    if (ui.layer)
-        return LK_LABEL;
 #if FELUCCA_PAIR_MORPH
     if (ui.home && ep.on) return LK_LABEL;
 #endif
@@ -781,6 +782,10 @@ static uint32_t stasis_fx_page(uint32_t at,int32_t dir,int wrap)
 }
 #endif
 
+/* UX 2026-12-17: after a change SAVE held takes back, "HOLD [SAVE] UNDO" (undo_cue); a message the change says
+ * itself after it (the preset's name, the tool's result) comes first, the hint second. ui_draw ends the window */
+static uint8_t undo_cue_on __attribute__((section(".pool")));
+#define UNDO_CUE "HOLD [SAVE] UNDO"
 /* transient message in the top bar, right of the transport and the BPM: a + b */
 static void ui_say(const char *a, const char *b)
 {
@@ -790,9 +795,18 @@ static void ui_say(const char *a, const char *b)
     str_cpy(ui.msg + n, b, sizeof ui.msg - n);
     ui.msg_t = 40;
     ui.msg2[0] = 0;
+    if (undo_cue_on) {
+        undo_cue_on = 0;
+        str_cpy(ui.msg2, UNDO_CUE, sizeof ui.msg2);
+    }
 }
 
 static void ui_message(const char *s) { ui_say(s, ""); }
+static void undo_cue(void)
+{
+    ui_message(UNDO_CUE);
+    undo_cue_on = 1;
+}
 /* a message led by an icon: its first byte (ui_draw.c draw_head draws the icon, then the words) */
 #define MSG_NOFILE "\x01"                      /* the no-file icon (ICON_X_NOFILE) */
 /* a missing sample (ui_input.c sample_notice): NO SAMPLE (SAMPLE NOT FOUND, the SLICES page's, is 4 px too wide
@@ -847,6 +861,7 @@ static uint32_t midi_lit_ms[NTRK];
 static int midi_lit(uint32_t k) { return midi_lit_ms[k % NTRK] && (fm1_ms | 1u) - midi_lit_ms[k % NTRK] < MLIT_MS; }
 static void help_start(void) { ui.help_t = (uint8_t)(help_on() ? HELP_FRAMES : 0u); }
 extern uint8_t link_setup_row;
+extern uint8_t link_chords_row;
 extern uint8_t chord_ext_row;
 extern uint8_t harmony_edit_dur;
 static void page_entered(void)
@@ -855,7 +870,12 @@ static void page_entered(void)
     uxl_build_page_changed();
 #endif
     const page_t *pg = cur_page();
+#if UXL_BUILD_PAGE_SETS
+    if (!ui.home && pg->graph == GR_LINK) link_setup_row = 0, link_chords_row = (uint8_t)uxl_build_now();   /* BUILD: CHORDS, the
+                                                                                    * first view (PLAY: its HARM extra sets it) */
+#else
     if (!ui.home && pg->graph == GR_LINK) link_setup_row = 0;
+#endif
     if (!ui.home && pg->graph == GR_CHORD) chord_ext_row = 0;        /* the CHORD KEYS row first */
     if (!ui.home && str_eq(pg->title, "HARMONY")) harmony_edit_dur = 0;   /* first SCL tap opens the global setup */
     harmony_del = 0;
@@ -866,7 +886,7 @@ static void page_entered(void)
     song.seq_mode = !ui.home && pg->fam == FAM_SEQ;
     ui.entry_open = 0;
     ui.hot_t = 0;                                /* clear the previous page's emphasis */
-    ui.act = pg->graph == GR_USER ? 4u : 0u;     /* the save screen is ready for OCT+ */
+    ui.act = pg->graph == GR_USER ? 4u : pg->graph == GR_PATS ? 2u : 0u;   /* the save screen (PHRASES: LOAD) is ready for OCT+ */
 #if CARAVEL_REVERB_MINIMAL && !CARAVEL_STASIS2
     if (!ui.home && pg->graph == GR_STLAYER) ui.act = 4u;
 #endif
@@ -1098,7 +1118,7 @@ static void note_name(char *b, uint32_t n)
 /* Logical order without renumbering saved PAGES references from V1..V3. */
 static uint32_t hp_global_page(uint32_t at,int32_t dir) {
     uint8_t pages[3];uint32_t n=0,pos=0;
-    static const char*const names[]={"MIXER","CLOCK","SONG"};
+    static const char*const names[]={"CLOCK","MIXER","SONG"};   /* (CLOCK first: the tempo page, as PLAY's [GLO]) */
     for(uint32_t j=0;j<3;j++)for(uint32_t i=0;i<NPAGES;i++)if(PAGES[i].fam==FAM_GLO&&str_eq(PAGES[i].title,names[j]))pages[n++]=i;
     for(uint32_t i=0;i<n;i++)if(pages[i]==at)pos=i;
     return pages[clamp((int32_t)pos+dir,0,(int32_t)n-1)];
@@ -1145,7 +1165,10 @@ static void open_family(uint32_t fam)
     }
 #endif
 #if FELUCCA_HOME_PERF
-    if(fam==FAM_GLO){ui.page=hp_global_page(ui.fam_last[FAM_GLO],0);ui.fam_last[FAM_GLO]=ui.page;ui.home=0;page_entered();return;}
+    if(fam==FAM_GLO){                                  /* GLO again: next page, as every other button (PLAY too) */
+        uint32_t p=hp_global_page(ui.fam_last[FAM_GLO],0);
+        if(!ui.home&&cur_page()->fam==FAM_GLO){p=hp_global_page(ui.page,1);if(p==ui.page)p=hp_global_page(ui.page,-8);}
+        ui.page=(uint8_t)p;ui.fam_last[FAM_GLO]=ui.page;ui.home=0;page_entered();return;}
 #endif
     if (fam == FAM_SCL) {
         if (!ui.home && cur_page()->fam == fam) {
@@ -1158,6 +1181,9 @@ static void open_family(uint32_t fam)
                     ui.home = 0;
                     page_entered();
                     link_setup_row = 0;
+#if UXL_BUILD_PAGE_SETS
+                    link_chords_row = 1;                /* CHORDS first, as PLAY */
+#endif
                     break;
                 }
         }
@@ -1180,8 +1206,16 @@ static void open_family(uint32_t fam)
         ui.page = (uint8_t)i;                         /* SAVE enters the PROJECT screen: what is saved first is everything (nothing picked: OCT+ does nothing until
                                                        * an action is; the sound save of 1.5's quick save is USER, one tap on) */
     } else {
-        uint32_t i = ui.fam_last[fam];
-        ui.page = (uint8_t)(i && i < NPAGES && PAGES[i].fam == fam && page_visible(i) ? i : page_first(fam));
+        uint32_t i = ui.fam_last[fam], first = page_first(fam);
+#if UXL_BUILD_PAGE_SETS
+        uint32_t j;                                     /* BUILD opens [LFO] as PLAY does: on the LFO's amounts (PLAY's LFO LIVE: */
+        for (j = 0; fam == FAM_LFO && uxl_build_now() && j < NPAGES; j++)   /* RATE PIT FLT AMP; LFO DEST: PIT FLT SHP AMP) */
+            if (PAGES[j].fam == FAM_LFO && PAGES[j].id[0] == P_LD_PIT && page_visible(j)) {
+                first = j;
+                break;
+            }
+#endif
+        ui.page = (uint8_t)(i && i < NPAGES && PAGES[i].fam == fam && page_visible(i) ? i : first);
     }
     ui.fam_last[fam] = ui.page;
     ui.home = 0;
@@ -1230,6 +1264,9 @@ static void scl_page_turn(int32_t dir)   /* +1 / -1: SELECT, stops at the ends; 
     uint8_t steps[8], count = 0;
     uint32_t mode = harm_role(TSEL);
     int32_t at, pos = 0;
+#if UXL_BUILD_PAGE_SETS
+    steps[count++] = 6; /* CHORDS: PLAY's first SEL page, the same knobs (guess test 2026-12-18) */
+#endif
     steps[count++] = 0; /* HARM */
     if (harm_has_key(TSEL)) steps[count++] = 1; /* KEY */
     if (mode == HROLE_CHORD && TSEL->p[P_CHRD] != CH_BUS) steps[count++] = 2; /* SHAPE */
@@ -1237,14 +1274,14 @@ static void scl_page_turn(int32_t dir)   /* +1 / -1: SELECT, stops at the ends; 
     if (harm_retrig_bits(TSEL)) steps[count++] = 7; /* RETRIG: spare K4 on the second HARM row */
     steps[count++] = 4; /* GLOBAL HARMONY ON/ROOT/SCALE on its own screen */
     steps[count++] = 5; /* PROGRESSION */
-    at = pg->graph == GR_LINK ? (link_setup_row ? 7 : 0) :
+    at = pg->graph == GR_LINK ? (link_setup_row ? 7 : link_chords_row ? 6 : 0) :
          pg->graph == GR_SCALE ? 1 :
          pg->graph == GR_CHORD ? (chord_ext_row ? 3 : 2) :
          pg->graph == GR_HARMONY ? 4 + clamp(harmony_edit_dur, 0, 1) : 0;
     for (uint32_t i = 0; i < count; i++)
         if (steps[i] == at) pos = (int32_t)i;
     uint32_t next = steps[!dir ? (uint32_t)(pos + 1) % count : (uint32_t)clamp(pos + (dir > 0 ? 1 : -1), 0, (int32_t)count - 1)];
-    uint32_t graph = next == 0 || next == 7 ? GR_LINK :
+    uint32_t graph = next == 0 || next == 6 || next == 7 ? GR_LINK :
                      next == 1 ? GR_SCALE : (next == 2 || next == 3) ? GR_CHORD : GR_HARMONY;
     if (at == (int32_t)next) return;
     for (uint32_t i = 0; i < NPAGES; i++) {
@@ -1255,10 +1292,11 @@ static void scl_page_turn(int32_t dir)   /* +1 / -1: SELECT, stops at the ends; 
             page_entered();
         }
         link_setup_row = next == 7;
+        link_chords_row = next == 6;
         chord_ext_row = next == 3;
         harmony_edit_dur = next == 5u;
         harmony_del = 0;
-        ui_message(next == 0 ? "HARM" : next == 1 ? "KEY" :
+        ui_message(next == 6 ? "CHORDS" : next == 0 ? "HARM" : next == 1 ? "KEY" :
                    next == 2 ? "CHORD SHAPE" : next == 3 ? "EXT DETAILS" : next == 7 ? "RETRIG" :
                    next == 4 ? "GLOBAL HARMONY" : "PROGRESSION");
         ui.force = 1;
@@ -1487,6 +1525,7 @@ static void load_begin(track_t *t, uint32_t what)
     }
     if (undo_depth++)
         return;
+    undo_cue();                                   /* (UX 2026-12-17: say how to take it back) */
     undo_loop = 0;
     motion_restore(t);
     if (undo.keep && undo.trk == i + 1u && !(undo.what & UNDO_MOT) && track_sig(t) == undo.after) {
@@ -1554,6 +1593,7 @@ static void edit_undo_take(track_t *t, uint32_t tag, uint32_t what)
 {
     uint32_t i = trk_index(t);
     undo_loop = 0;
+    undo_cue();
     if (tag && tag == undo_mot_tag && undo.keep && undo.trk == i + 1u && undo.what == what &&
         edit_sig(t) == undo.after && fm1_ms - undo.t_ms < 1500u)
         return;
@@ -2255,6 +2295,19 @@ static void preset_step(int32_t direction)
               (cur + (direction > 0 ? 1u : total - 1u)) % total);
 }
 
+/* The PRESETS strip (owner 2026-12-19): turning PRESETS shows, on the lower half of the screen, the sound now loaded with its
+ * engine, and the ones before and after it in the list the knob walks (LIST: ALL, FAV, a category); the page above goes on
+ * (ui_draw.c draw_strip). It stays STRIP_MS after the last detent; a button or another knob takes it away at once. Not on the
+ * PRESETS page: that is the list */
+#define STRIP_MS 2500u
+static struct { uint32_t ms; uint8_t on; } strip __attribute__((section(".pool")));
+static void strip_show(void) { strip.ms = fm1_ms; strip.on = 1; }
+static void strip_poll(uint32_t pressed)         /* ui_input, every pass */
+{
+    if (strip.on && (pressed || panel_role != EN_PRESET || fm1_ms - strip.ms >= STRIP_MS))
+        strip.on = 0, ui.force = 1;
+}
+
 /* Seven display rows. FAV and a category use a bounded window, not a repeating carousel.
  * Return total for an empty row; a current sound not in the list shows the start. */
 static uint32_t preset_visible(uint32_t cur, uint32_t total, uint32_t row)
@@ -2337,12 +2390,12 @@ static uint32_t act_cols(void)                   /* the columns that are actions
     return m;
 }
 
-/* the action OCT+ does: its column + 1, 0 = none picked yet (PHRASES has LOAD only) */
+/* the action OCT+ does: its column + 1, 0 = none picked yet */
 static uint32_t act_col(void)
 {
     if (!ui.home && cur_page()->graph == GR_SONG) return 1u;
     if (!ui.home && cur_page()->graph == GR_EVENTS) return 5u;
-    return !ui.home && cur_page()->graph == GR_PATS ? 2u : ui.act;
+    return ui.act;                               /* (PHRASES: LOAD picked on entry, its knob picks or drops it as on USER) */
 }
 
 static const char *act_name(uint32_t c)          /* column c's action (the footer hint) */
@@ -2354,7 +2407,7 @@ static const char *act_name(uint32_t c)          /* column c's action (the foote
         return stasis_layer_can_cancel() ? "CANCEL" : song.g[G_STMODE] == 1 ? "BLEND" : "ADD";
 #endif
     if (cur_page()->graph == GR_EVENTS) return ev_act_name();
-    if (cur_page()->graph == GR_SLOTS && c == 1u) return ui.proj_erase ? "ERASE" : "INIT";
+    if (cur_page()->graph == GR_SLOTS && c == 1u) return ui.proj_erase ? "ERASE" : "NEW";
     if (cur_page()->graph == GR_TOOLS) {
         static const char *const actions[] = {"CLEAR", "INIT", "DELETE", "CLEAR"};
         return (c & 3u) == 1u && ui.tl_clean ? "CLEAN" : actions[c & 3u];   /* (1.5.5: KNOB 2 on: CLEAN INIT) */

@@ -147,6 +147,7 @@ int UXL_FRAMES_MAIN(int argc, char **argv)
                     context(); memset(&play_sets, 0, sizeof play_sets);
                     uxl.play = 0; song.sel = 0;
                     set_engine_of(&trk[0], ei);
+                    ui.msg_t = 0;                             /* (the load's HOLD [SAVE] UNDO: a message, not this rest frame) */
                     ui.page = (uint8_t)pg;
                     if (!page_visible(pg)) continue;
                     ui.hot_t = (uint8_t)(hot ? 40 : 0);

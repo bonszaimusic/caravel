@@ -8,6 +8,7 @@ static void midi_test_reset(void)
 {
     ui_power_on();
     for(uint32_t t=0;t<NTRK;t++){set_engine_of(&trk[t],0);trk[t].p[P_VOICE]=V_POLY;}
+    ui.msg_t = 0;                                       /* (the loads' undo cue: a clean header) */
     memset(midi_ch, 0, sizeof midi_ch); memset(midi_notes, 0, sizeof midi_notes);
     memset(midi_owners, 0, sizeof midi_owners); memset(midi_bend_q8, 0, sizeof midi_bend_q8);
     memset(midi_bend_target, 0, sizeof midi_bend_target); memset(&midi_clock, 0, sizeof midi_clock);
@@ -781,15 +782,15 @@ static int learn_test(void)
     turn(EN_ALGO, 1); turn(EN_ALGO, 1); turn(EN_ALGO, 1); for (i = MI_MIDIIN; i < MI_LCLEAR; i++) turn(EN_PRESET, 1);   /* (1.5.5: past T1..T4 CHANNEL) */
     ok = ui.menu == 1 && ui.menu_sel == MI_LCLEAR && menu_tab() == MTAB_MIDI && str_eq(MI_NAME[MI_LCLEAR], "LEARN CLEAR") &&
          ml_count() == ML_N && oct_leds() == OCT_BREATH && !menu_valued(MI_LCLEAR) && menu_valued(MI_MIDIIN);
-    turn(EN_K1, 3); press(B_OCTDN);
-    ok &= ml_count() == ML_N && ui.menu == 1;                           /* (knobs, OCT-: nothing) */
+    turn(EN_K4, -3); press(B_OCTDN);                                      /* (its own knob: the page's fourth row) */
+    ok &= ml_count() == ML_N && ui.menu == 1 && ui.menu_sel == MI_LCLEAR;  /* (its knob left, OCT-: nothing) */
     press(B_OCTUP);
     ok &= !ml_count() && msg_is("LEARN CLEARED") && ui.menu == 1 && KB_OCTAVE(song.sel) == 0 && oct_leds() == 0u;
     memcpy(before, trk[1].p, sizeof before);
     press(B_HOME);
     queued(0xB0, 74, 3, 1);
     ok &= !memcmp(before, trk[1].p, sizeof before) && trk[0].p[P_E4] == 3;   /* (CC74: the standard map again) */
-    hold(B_HOME); press(B_OCTUP);
+    hold(B_HOME); turn(EN_K4, 1);                                        /* (its knob right: as OCT+) */
     ok &= msg_is("NOTHING LEARNED") && ui.menu_sel == MI_LCLEAR;
     press(B_HOME);
     bad += check("MENU > MIDI > LEARN CLEAR: OCT+ clears every CC (LEARN CLEARED; none: NOTHING LEARNED)", ok);

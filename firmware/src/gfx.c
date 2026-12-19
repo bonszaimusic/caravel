@@ -209,12 +209,15 @@ static uint32_t cv_lower_blits;
 /* screen rows that blits may reach (cv_clip_y0 .. cv_clip_y1-1): a BUILD body drawn inside a PLAY page keeps PLAY's head and strip
  * rows untouched, so they never flash empty between the body and their repaint (ui_uxl.c uxl_extra_draw). Default: the whole screen. */
 static uint32_t cv_clip_y0 = 0u, cv_clip_y1 = 240u;
+/* the first screen row nothing may be painted on, for blits and fills (240: none; fills: ui_graph.c lcd_fill_lim): a strip
+ * keeps the rows below it while the page above goes on painting (ui_draw.c ui_draw, the PRESETS strip) */
+static uint32_t cv_lim = 240u;
 static void cv_blit_rows(uint32_t x, uint32_t y, uint32_t r0)
 {
-    uint32_t h = cv_h, a, b;
+    uint32_t h = cv_h, a, b, end = cv_clip_y1 < cv_lim ? cv_clip_y1 : cv_lim;
     if (y + r0 < cv_clip_y0) r0 = cv_clip_y0 - y;       /* r0 > cv_h is caught below */
     a = r0;
-    b = (y + h > cv_clip_y1) ? (cv_clip_y1 > y ? cv_clip_y1 - y : 0u) : h;
+    b = (y + h > end) ? (end > y ? end - y : 0u) : h;
     if (b > h) b = h;
     cv_h = b;                                           /* the hook and the sizes see only what is sent */
     GFX_HOOK_BLIT(x, y, a);
@@ -763,14 +766,15 @@ static int32_t cv_keycap(int32_t x, int32_t y, uint32_t id, uint16_t fill, uint1
 /* a key hint: the keycap, then what it does (S, TEXT); unavailable: a DIM keycap and a DIM word. The word sits on
  * the keycap's centre line (S caps 9 rows, the keycap's 7). act may be 0 (the keycap alone); returns the end x */
 #define KH_GAP 4                                  /* keycap -> its word */
-static int32_t kh_w(uint32_t id, const char *act) { return kc_w(id) + (act && act[0] ? KH_GAP + text_w(&AF_S, act) : 0); }
+static const aafont_t *kh_face = &AF_M;           /* the words' face (60 cm rule 2026-12-18: M everywhere) */
+static int32_t kh_w(uint32_t id, const char *act) { return kc_w(id) + (act && act[0] ? KH_GAP + text_w(kh_face, act) : 0); }
 /* .. its ink: the keycap to the word's last inked column (centring a hint by what is seen) */
 static int32_t kh_ink(uint32_t id, const char *act)
 {
     int32_t b[4];
     if (!act || !act[0])
         return kc_w(id);
-    text_ink(&AF_S, act, b);
+    text_ink(kh_face, act, b);
     return kc_w(id) + KH_GAP + b[2];
 }
 static int32_t cv_key_hint(int32_t x, int32_t y, uint32_t id, const char *act, int on, uint16_t under)
@@ -778,7 +782,7 @@ static int32_t cv_key_hint(int32_t x, int32_t y, uint32_t id, const char *act, i
     x = cv_keycap(x, y, id, on ? T_KEY : T_DIM, T_INK, under);
     if (act && act[0]) {
         GFX_HOOK_ALIGN(0, y, 0, y + KC_H, AL_V | AL_PASS, "key hint word on its keycap's line");
-        x = cv_text_on(x + KH_GAP, y - 1, &AF_S, act, on ? T_TEXT : T_DIM, under);
+        x = cv_text_on(x + KH_GAP, kh_face == &AF_S ? y - 1 : y - 3, kh_face, act, on ? T_TEXT : T_DIM, under);
     }
     return x;
 }

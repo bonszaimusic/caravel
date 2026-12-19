@@ -575,8 +575,8 @@ static const preset_t DRONE_PRESETS[] = {
 static const engine_t ENG_DRONE = {
     .name = "DRONE", .page_title = {"NETWORK", "DRIFT TONE"},
     .edit = {
-        {"SPREAD", F_PCT, 0, 127, 64, 0, 0},
-        {"DETUNE", F_PCT, 0, 127, 30, 0, 0},
+        {"WIDTH", F_PCT, 0, 127, 64, 0, 0},     /* (UX gap round 2026-12-18: 5 letters, M at 60 cm; was SPREAD) */
+        {"DTUNE", F_PCT, 0, 127, 30, 0, 0},     /* (was DETUNE, S on the card) */
         {"COUPLE", F_PCT, 0, 127, 40, 0, 0},
         {"TOPO", F_ENUM, 0, 5, 3, N_DRONE_TOPO, 0},
         {"CHAR", F_PCT, 0, 127, 30, 0, 0},

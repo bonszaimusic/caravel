@@ -7,7 +7,7 @@ No firmware/emulator build, deployment or source-tree mutation. Differences to t
   * the documentation comes from a PINNED commit (--docs-commit) that must descend from the release commit and may differ
     from it only in documentation files (docs/, CHANGELOG.md, RELEASE-NOTES.md, README.md): published pages can be
     corrected without a new release, and unreleased work of main never leaks onto the site;
-  * guides, release notes (docs/release-2.2.0.md) and docs/screens-and-sets.md; the 1.0 audio diagrams are NOT published
+  * guides, release notes (docs/release-2.3.0.md) and docs/screens-and-sets.md; the 1.0 audio diagrams are NOT published
     (they show the 1.x FX routing with AFTERBURNER);
   * no Academy: the lessons were written for the 1.x screens and live in the /v1/ archive;
   * the user manual (/manual/) replaced the guides: web/guide_redirects.py says per page whether it redirects to a manual
@@ -30,7 +30,7 @@ import v1_docs
 from v1_docs import GUIDES, PIN, STYLE, digest, read_source, relative, render, source_path, title, tree
 
 PAGES = {**{f"docs/tutorials/{name}.md": f"tutorials/{name}/index.html" for name in GUIDES},
-         "docs/release-2.2.0.md": "tutorials/release-notes/index.html",
+         "docs/release-2.3.0.md": "tutorials/release-notes/index.html",
          "docs/screens-and-sets.md": "tutorials/screens-and-sets/index.html",
          "docs/engines/overview.md": "tutorials/engines/index.html",
          "docs/engines/tips.md": "tutorials/engine-tips/index.html"}
@@ -79,11 +79,11 @@ def landing(text, version):
     if text.count("<main>") != 1 or text.count(EDITOR_OLD) != 1:
         raise ValueError("landing markers changed")
     notice = (f'<section class="box" id="v2-release-status"><span class="tag">CARAVEL {html.escape(version)}</span>'
-              '<h2>NOISE, ELASTIC SYNC and LOOP VARY</h2>'
+              '<h2>Easier to read, PLAY and BUILD alike, sounds shown while you turn PRESETS</h2>'
               '<p><a href="tutorials/release-notes/">Release notes and compatibility</a> · '
               f'<a href="{guide_redirects.target("tutorials/screens-and-sets/index.html", "index.html")}">Screens and sets</a> · '
               f'<a href="{guide_redirects.target("tutorials/index.html", "index.html")}">MANUAL — every page and every knob</a></p>'
-              '<p>FORMAT 2 is unchanged. Projects of 2.1 and 1.x open here (the AFTERBURNER values of a 1.x project are ignored '
+              '<p>FORMAT 2 is unchanged. Projects of 2.2, 2.1 and 1.x open here (the AFTERBURNER values of a 1.x project are ignored '
               'and saving writes AFTERBURNER = OFF). A project that uses NOISE or ELASTIC SYNC does not open on 2.1, so keep a '
               'backup before you upgrade.</p>'
               '<p>The <strong>Caravel 1.x Academy</strong> (old controls) stays frozen in the '
