@@ -6,7 +6,7 @@
   python3 web/pages_plan.py --pins web/pages_pins.json [--version X.Y.Z | --tag vX.Y.Z]   (writes GITHUB_ENV / GITHUB_OUTPUT)
 
 Rules: the default site is the CURRENT line. A 2.x release is built with its own tag; 1.x only exists as the /v1/ archive,
-rebuilt from the pinned legacy tag, and 0.x is the frozen Classic archive. Anything else is refused, so a retriggered old
+rebuilt from the pinned legacy tag, and 0.x is no longer published. Anything else is refused, so a retriggered old
 workflow can never put an old release at the default URLs. No network except `gh release view` for the selected tag.
 """
 import argparse
@@ -39,7 +39,7 @@ def plan(version, pins):
         raise ValueError("Invalid release version")
     if not FULL.fullmatch(version):
         raise ValueError("Refusing release %s: the default site is the current 2.x line (1.x is rebuilt as the /v1/ archive from "
-                         "its pinned tag, Classic is bundled from the frozen archive)" % version)
+                         "its pinned tag, 0.x is no longer published)" % version)
     legacy = pins["legacy"]
     return {"VER": version, "RELEASE_TAG": "v" + version, "EMU_VERSION": "v" + version.lower(),
             "DOCS_COMMIT": (pins.get("docs") or {}).get(version, ""),

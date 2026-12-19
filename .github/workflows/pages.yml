@@ -4,7 +4,7 @@
 # package/source/notices; never relabel main.
 #
 # The site: the CURRENT release (2.x) at the root, the 1.x site as the /v1/ archive (rebuilt from its pinned tag with that
-# tag's own tooling), frozen Classic under /classic/ and /0.13/. main only contributes the composition scripts, the guides
+# tag's own tooling). main only contributes the composition scripts, the guides
 # of a pinned documentation commit and the pins (web/pages_pins.json); it never builds a release.
 # Triggers: a published release, or a manual run. A push to main does NOT run this workflow: a push can never deploy by
 # itself. Run it manually with deploy=false first (full build and every check, nothing is published), then with deploy=true.
@@ -76,7 +76,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Download both complete release inventories (and the frozen Classic archive of the 1.x release)
+      - name: Download both complete release inventories (and the 0.13 archive that the 1.x tag's site build reads)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -91,7 +91,7 @@ jobs:
           git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
           "$RUNNER_TEMP/emsdk/emsdk" install 3.1.64
           "$RUNNER_TEMP/emsdk/emsdk" activate 3.1.64
-      - name: Build, verify and compose the site (2.x default, 1.x archive, frozen Classic)
+      - name: Build, verify and compose the site (2.x default, 1.x archive)
         run: |
           . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           sh build/site-content/web/pages_site.sh build/site-content build/current "$RUNNER_TEMP/release" "$VER" "$DOCS_COMMIT" \

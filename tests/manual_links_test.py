@@ -82,6 +82,11 @@ class ManualLinksTest(unittest.TestCase):
             (root / "tutorials/index.html").write_text('<a href="../manual/missing.html">x</a>')
             bad, _ = L.check(root)
             self.assertTrue(any("missing.html" in b for b in bad))
+            # redirects of old URLs name the target from the site root
+            (root / "tutorials/index.html").write_text('<a href="/caravel/manual/">x</a>')
+            self.assertEqual(L.check(root)[0], [])
+            (root / "tutorials/index.html").write_text('<a href="/caravel/manual/missing/">x</a>')
+            self.assertTrue(any("missing" in b for b in L.check(root)[0]))
 
 
 if __name__ == "__main__":

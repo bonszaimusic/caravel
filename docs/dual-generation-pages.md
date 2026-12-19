@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 bonszaimusic -->
-# Caravel Pages: current release, 1.x archive and frozen Classic
+# Caravel Pages: current release and 1.x archive
 
-The website is composed from three already verified, independently complete static sites. The composition does not
+The website is composed from two already verified, independently complete static sites. The composition does not
 build or change firmware. **No public deployment occurs merely because this source exists:** the workflow runs only for
 a published release or when started by hand, and a manual run can build and verify without deploying (`deploy` = false).
 
@@ -10,20 +10,20 @@ a published release or when started by hand, and a manual run can build and veri
 
 | Path | Content |
 | --- | --- |
-| `/caravel/` | Current release (2.x): landing page, with links to the 1.x archive, the recovery installer and Classic |
+| `/caravel/` | Current release (2.x): landing page, with links to the 1.x archive and the recovery installer |
 | `/caravel/emulator/` | Current emulator (new screens). The Academy and the FX integration panel are hidden here, see below |
-| `/caravel/webapp/installer/` | Current installer with its breaking-update backup/acknowledgement guard; texts corrected for 2.x |
+| `/caravel/webapp/installer/` | Current installer with its breaking-update automatic backup and one question; texts corrected for 2.x, no Classic return, no checkboxes |
 | `/caravel/webapp/editor/` | Current editor |
 | `/caravel/tutorials/` | Guides of the current release (pinned documentation commit), release notes, screens and sets |
 | `/caravel/v1/...` | Complete 1.x site (1.2.2) as an archive, rebuilt from its own tag: emulator **with the Academy lessons**, installer with the W2 recovery (UBOOT) button, editor, 1.x guides, firmware |
-| `/caravel/0.13/...`, `/caravel/classic/...` | Frozen Classic 0.13.0 site, byte for byte |
+| `/caravel/0.13/`, `/caravel/classic/` | Redirects to the current pages: the 0.x generation (Classic) left the site on 2026-12-19 |
 | `/caravel/versions/`, `/caravel/versions.json` | Generation chooser; `default` is the current release, `v1` the archive |
 
-Old root URLs keep working: version-unique downloads of 1.x and Classic (`/firmware/caravel-1.2.2.fwsc`, ...) stay
-byte-identical at the root, old-only HTML pages redirect into `/v1/` or `/0.13/` (query and hash kept). A path that exists
-in several generations means the **current** release; use `/v1/` or `/0.13/` for the older page. The three generations share
-one origin; `/` and `/v1/` use the same `caravel-v1-*` browser storage keys (FORMAT 2 is shared), Classic's `felucca-*` keys stay
-isolated.
+Old root URLs of 1.x keep working: version-unique downloads (`/firmware/caravel-1.2.2.fwsc`, ...) stay byte-identical at the
+root, old-only HTML pages redirect into `/v1/` (query and hash kept). The known addresses of the 0.x site (`RETIRED` in
+`web/default_routes.py`) redirect to the page that replaced them; its downloads are only on the GitHub releases page. A path
+that exists in both generations means the **current** release; use `/v1/` for the older page. Both share one origin and the
+same `caravel-v1-*` browser storage keys (FORMAT 2 is shared).
 
 ## How the site is built
 
@@ -34,10 +34,11 @@ isolated.
    downloaded inventory against that tag and *its* `web/emu/build.sh` builds the emulator (label `v<version>` via `EMU_VERSION`).
    `web/emulator_academy.py` switches the Academy off and hides the FX integration panel (see below), `web/make_site.py` writes the site,
    `web/v2_docs.py` adds the guides, `web/installer_texts.py` corrects the installer texts.
-3. **1.x archive:** `web/legacy_v1_site.sh` runs the complete 1.x pipeline (frozen Classic, make_site, Academy overlay, 1.x
+3. **1.x archive:** `web/legacy_v1_site.sh` runs the complete 1.x pipeline (make_site, Academy overlay, 1.x
    guides, generation checks, W2 recovery installer) from the **pinned 1.x tag with that tag's own tooling**. Building an old
    tag with newer tooling is what broke the push run of 2026-12-06; it is no longer possible.
-4. `web/dual_site.py --current` composes: current at the root, the 1.x site as `/v1/`, Classic as `/classic/` and `/0.13/`, re-verifies
+   That tag's tooling still reads the 0.13 archive of its release; nothing of it is published.
+4. `web/dual_site.py` composes: current at the root, the 1.x site as `/v1/` (its installer without the Classic return), re-verifies
    every input and the assembled default (release identity, installer guard, WASM, generation checks).
 
 `web/pages_pins.json` holds the pins: the 1.x release/tag/commit of the archive and, per 2.x release, the documentation commit.
@@ -57,13 +58,13 @@ isolated.
   adding an overlay for 2.x.
 - **FX integration panel hidden.** The 2.x profile of the emulator shows "SHIMMER · AUDIO PROBE" (an integration aid, "not the final
   native UI"); the public page hides it by CSS in the composition (`web/emulator_academy.py`), the tag's sources are untouched.
-- **Installer texts for 2.x.** The template of a tag is fixed and still says "Caravel 1.x", "will not load in 1.0.0", "Continue to
-  install Caravel 1.0.0". `web/installer_texts.py` rewrites exactly those texts (6 dictionary keys in Japanese and English, 6 phrases)
-  in the assembled page: the template blob must be one reviewed in the script (v2.0.0: `486ed3c0…`; the next release needs a new
-  review, a changed template fails `tests/installer_texts_test.py`), the guard controls, the embedded libraries and the package
-  metadata are not touched, and `dual_site` and `check_generation_site.mjs` verify the result like any site. The Japanese texts are a
-  translation of the English ones; messages inside the shared libraries (`fm1ota.js`, `generation.js`, "1.x protocol") are
-  byte-paired with the editor by `check_generation_site.mjs` and stay as they are.
+- **Installer page for 2.x.** The template of a tag is fixed. `web/installer_texts.py` makes the published page from it: the
+  notice and the question speak of the release (Japanese and English), the "Classic 0.13 return" and the two checkboxes
+  before Install are cut (owner 2026-12-19). What protects the data stays: on a running Caravel the installer saves a complete
+  backup file first and asks once more before it writes; `web/test_breaking_behavior.mjs PAGE` runs the same scenarios on the
+  resulting page. The template blob must be one reviewed in the script; a changed template fails
+  `tests/installer_texts_test.py`. The embedded libraries and the package metadata are not touched, and `dual_site` and
+  `check_generation_site.mjs` verify the result like any site.
 - **W2 recovery installer** stays on the 1.x archive (`/v1/webapp/installer/`, UBOOT button for M-Flasher). The firmware still
   accepts the UBOOT request (protocol 18), so the button works for a 2.x device; the 2.x landing links to it. The W2 overlay is not
   applied to the 2.x installer: its hashes and the page text are specific to the 1.x installer.

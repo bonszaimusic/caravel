@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Simulated DOM + MIDI installer guard. No browser, USB or firmware writes.
-// Run: node web/test_breaking_behavior.mjs
+// Run: node web/test_breaking_behavior.mjs [PAGE]   (PAGE: the page web/installer_texts.py makes from the template: no checkboxes,
+// no Classic return; the same scenarios must hold)
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { classicEditorBackup, bkCrc } from "./fm1backup.js";
 
-const html = fs.readFileSync(new URL("./index_pkg.html", import.meta.url), "utf8");
+const html = fs.readFileSync(process.argv[2] ?? new URL("./index_pkg.html", import.meta.url), "utf8");
+const simple = !!process.argv[2];
 let script = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
 assert(script?.includes("/*LIB*/") && script.includes("/*META*/"));
 if (process.env.INSTALLER_RACE_NEGATIVE) {
@@ -80,6 +82,7 @@ async function setup({loader=false,supported=true,protocol17=false,failBackup=fa
     stats,el,
     click:()=>el("go").listeners.click(),
     unlock(){
+      if(simple){assert.equal(el("go").disabled,false,"install is ready once the package is verified");return;}
       el("brk-understand").checked=true;el("brk-understand").listeners.input();
       el("brk-backup").checked=true;el("brk-backup").listeners.input();
       assert.equal(el("go").disabled,false);
@@ -88,6 +91,12 @@ async function setup({loader=false,supported=true,protocol17=false,failBackup=fa
 }
 let passed=0;
 function pass(what){console.log("breaking behavior: "+what+" ok");passed++;}
+if(simple){
+  assert(!/brk-understand|brk-backup|brkReady|classic-go|Classic 0\.13 return/.test(html),"checkboxes and Classic return are cut");
+  const late=await setup({answers:[false]});
+  assert.equal(late.el("go").disabled,false);late.el("go").disabled=true;
+  pass("no checkbox, no Classic return; install waits only for the verified package");
+} else {
 const locked=await setup({answers:[true,true]});
 assert.equal(locked.el("go").disabled,true);
 await locked.click();
@@ -101,6 +110,7 @@ locked.el("brk-understand").checked=true;locked.el("brk-understand").listeners.i
 assert.equal(locked.el("go").disabled,false);
 assert(!html.includes('id="brk-type"'),"no redundant typed UPDATE field");
 pass("both checkboxes are required; no typed UPDATE");
+}
 const complete=await setup({answers:[true]});complete.unlock();await complete.click();
 assert.deepEqual(complete.stats.events,["backup","download","install"]);
 pass("backup and download before write");
@@ -139,7 +149,7 @@ const checking=racing.el("stock-file").listeners.change();
 const installing=racing.click();await new Promise(r=>setImmediate(r));
 assert.equal(racing.stats.writes,1);assert.equal(racing.el("go").disabled,true);
 finishStock();await checking;
-for(const id of ["go","stock-go","classic-go"])assert.equal(racing.el(id).disabled,true,"late stock validation must retain the active update lock: "+id);
+for(const id of simple?["go","stock-go"]:["go","stock-go","classic-go"])assert.equal(racing.el(id).disabled,true,"late stock validation must retain the active update lock: "+id);
 finishInstall();await installing;
 assert.equal(racing.el("go").disabled,false);
 pass("late stock-file validation cannot unlock a running update");
@@ -153,6 +163,7 @@ async function prepareClassic(answer) {
   assert.equal(scene.el("classic-go").disabled,false);
   return scene;
 }
+if(!simple){
 const classicReturn=await prepareClassic(true);await classicReturn.el("classic-go").listeners.click();
 assert.deepEqual(classicReturn.stats.events,["backup","download","download","install"]);
 assert.match(classicReturn.stats.confirmations[0],/BOTH.*1\.x.*Classic-restore/s);
@@ -165,4 +176,5 @@ const classicCancel=await prepareClassic(false);await classicCancel.el("classic-
 assert.deepEqual(classicCancel.stats.events,["backup","download","download"]);
 assert.equal(classicCancel.stats.writes,0);assert.equal(classicCancel.el("classic-go").disabled,false);
 pass("Classic return cancel after both downloads sends no update and unlocks controls");
+}
 console.log("breaking behavior: "+passed+" simulated scenarios passed");

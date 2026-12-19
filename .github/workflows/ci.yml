@@ -29,8 +29,6 @@ jobs:
       - name: Check release website and workflow behavior
         run: |
           python3 tests/site_release_test.py
-          # Classic is transported byte-for-byte, not regenerated from 1.x guides.
-          python3 tests/frozen_classic_test.py
           python3 tests/default_routes_test.py
           python3 tests/dual_site_test.py
           node web/generation_storage_test.mjs

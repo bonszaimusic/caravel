@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 bonszaimusic
-"""Correct the release-specific texts of the 2.x installer page (the tag's page still speaks of Caravel 1.x and 1.0.0).
+"""Make the published 2.x installer page from the page of the release tag: its texts, no Classic return, no checkboxes.
 
-The installer template of a release tag is fixed: web/index_pkg.html of v2.0.0 carries the texts written for 1.0.0 ("will not
-load in 1.0.0", "Continue to install Caravel 1.0.0", "Caravel 1.x cannot open ..."). The Pages job rewrites ONLY those texts in the
-assembled site, never the guard wiring, the embedded libraries or the package metadata:
+The installer template of a release tag is fixed: web/index_pkg.html carries texts written for 1.0.0, a way back to 0.13
+(Classic) and two checkboxes that had to be ticked before Install. The Pages job changes exactly this in the assembled site:
 
-  * the template blob must be one reviewed here (APPROVED); a later release needs a new review, so an unseen template is refused;
-  * every key / phrase must be found the expected number of times, and the replaced page must still contain the guard controls;
-  * nothing else in the site changes (checked), the original and the result are recorded in a receipt outside the site.
+  * the texts of DICTIONARY speak of the release ({V});
+  * the "Classic 0.13 return" box and its script are cut (owner 2026-12-19: no Classic on the site);
+  * the two checkboxes are cut (owner 2026-12-19). What protects the data stays: on a running Caravel the installer saves a
+    complete backup file first and asks once more before it writes.
+
+The template blob must be one reviewed here (APPROVED), every piece must be found the expected number of times, and the result
+must still contain the backup and the question; otherwise the job fails. The embedded libraries and the package metadata are
+not touched. The original and the result are recorded in a receipt outside the site.
 
   python3 web/installer_texts.py --site SITE --version 2.0.0 --template-blob <git blob of web/index_pkg.html> --receipt FILE
 """
@@ -28,36 +32,24 @@ APPROVED = {
 
 # key -> (Japanese, English); {V} is the release version. No quotes or backslashes: the values live in JS string literals.
 DICTIONARY = {
+    "brkTag": ("インストールの前に", "Before you install"),
     "brkLead": (
-        "FORMAT 2: Caravel 2.x は 1.x で保存したプロジェクトを開けますが、旧 0.x リリースで保存したデータは開けません。",
-        "FORMAT 2: Caravel 2.x opens projects saved by 1.x, but not data saved by an older 0.x release."),
+        "FM-1 で Caravel が動いている場合、インストーラーはまず全体バックアップをファイルに保存します。このファイルは残しておいてください。",
+        "If your FM-1 runs Caravel, the installer first saves a complete backup as a file. Keep that file."),
     "brk1": (
-        "0.x のプロジェクト、ユーザー音色、お気に入り、設定、バックアップは {V} では読み込めません。FM-1 のメモリには残りますが（消去するか上書き保存するまで）、読めるのは旧ファームウェアだけです。1.x のデータは読み込めますが、AFTERBURNER は別です。{V} には AFTERBURNER がないため、その値は無視され、プロジェクトを保存すると AFTERBURNER = OFF になります。",
-        "Projects, user sounds, favourites, settings and backups of 0.x firmware will not load in {V}. They stay untouched in the FM-1's memory until you erase or save over them, but only the old firmware can read them. Data of 1.x loads, except AFTERBURNER: {V} has no AFTERBURNER, so its values are ignored and saving a project writes AFTERBURNER = OFF."),
-    "brk3": (
-        "操作と画面を組み替えました（新しい PLAY / BUILD ページ、PLAY セット、トラックごとの相対 WET/DRY）。先にリリースノートを読んでください。",
-        "The screens and controls were rearranged (new PLAY and BUILD pages, PLAY sets, relative WET/DRY per track). Read the release notes first."),
+        "1.x と 2.x のプロジェクトは {V} で開けます（1.x の AFTERBURNER は除く）。0.x のデータは開けません。",
+        "Projects of 1.x and 2.x open in {V}, those of 1.x without their AFTERBURNER. Data of 0.x versions does not open."),
     "brk4": (
-        "1.x に戻すには 1.x ファームウェアをもう一度インストールし、アップグレード前に保存したバックアップを読み込みます。{V} で保存したプロジェクトは AFTERBURNER = OFF になります。Classic に戻すには Classic をインストールし直し、Classic のバックアップを復元します。Classic は 1.x や 2.x で作ったデータを読めません。",
-        "Going back to 1.x means reinstalling the 1.x firmware and restoring the backup saved before upgrading; a project saved with {V} stores AFTERBURNER = OFF. Going back to Classic means reinstalling Classic and restoring the Classic backup saved before upgrading. Firmware reinstall alone does not restore old data. Classic cannot read anything made in 1.x or 2.x."),
-    "brkUnderstand": (
-        "0.x リリースのデータが {V} で読み込めなくなること、1.x プロジェクトの AFTERBURNER が保持されないことを理解しました。",
-        "I understand that data of 0.x releases will not load in {V}, and that AFTERBURNER of 1.x projects is not kept."),
+        "元に戻すには、以前のファームウェアをもう一度インストールし、そのバックアップを読み込みます。",
+        "To go back, install the old firmware again and load its backup."),
     "brkConfirm": (
-        "全体バックアップファイルはパソコンに保存できましたか？ 続けると Caravel {V} を書き込みます。0.x のプロジェクトと音色は {V} では開けません。1.x プロジェクトの AFTERBURNER は保持されません。",
-        "Has the complete backup file been saved to this computer? Continue to install Caravel {V}. Projects and sounds of 0.x releases will not open in it; AFTERBURNER of 1.x projects is not kept."),
+        "全体バックアップファイルはパソコンに保存できましたか？ 続けると Caravel {V} を書き込みます。",
+        "Is the complete backup file saved on this computer? Continue to install Caravel {V}."),
 }
-# Other English-only phrases of the page: (old, new, expected count).
-PHRASES = (
-    ("Return from 1.x to Classic 0.13.0", "Return from 1.x / 2.x to Classic 0.13.0", 1),
-    ("Back up 1.x and return to Classic", "Back up 1.x / 2.x and return to Classic", 1),
-    ("Your 1.x backup can only be restored after reinstalling 1.x. The return requires a running 1.x device;",
-     "Your 1.x / 2.x backup can only be restored after reinstalling that release. The return requires a running 1.x or 2.x device;", 1),
-    ("Connect the running 1.x device first", "Connect the running 1.x / 2.x device first", 1),
-    ("This return is only for a running 1.x device", "This return is only for a running 1.x / 2.x device", 1),
-    ("the new 1.x backup and Caravel-Classic-restore JSON", "the new 1.x / 2.x backup and Caravel-Classic-restore JSON", 1),
-)
-GUARDS = ('id="breaking"', 'id="brk-understand"', 'id="brk-backup"', "const brkReady = ")
+# Texts of the cut parts: both languages of each key go.
+DROPPED = ("brk2", "brk3", "brkUnderstand", "brkBackup")
+GUARDS = ('id="breaking"', "await captureBackup(", 'confirm(t("brkConfirm"))', 'confirm(t("brkNoAutoConfirm"))',
+          'confirm(t("brkLoaderConfirm"))')
 
 
 def fail(message):
@@ -75,10 +67,61 @@ def rewrite(text, version):
             fail("installer text %s expected twice (ja, en), found %d" % (key, len(found)))
         values = iter((ja, en))
         text = pattern.sub(lambda m: m[1] + '"' + next(values).replace("{V}", version) + '",', text)
-    for old, new, count in PHRASES:
-        if text.count(old) != count:
-            fail("installer phrase not found %d time(s): %r" % (count, old))
-        text = text.replace(old, new)
+    for key in DROPPED:
+        text, count = re.subn(r'(?m)^\s+%s: ".*",\n' % re.escape(key), "", text)
+        if count != 2:
+            fail("installer text %s expected twice (ja, en), found %d" % (key, count))
+    return remove_checkboxes(remove_classic_return(text))
+
+
+def _cut(text, what, start, end, keep_end=False):
+    """Cut from start to end. Both must be found, start exactly once."""
+    if text.count(start) != 1:
+        fail("%s: expected once, found %d" % (what, text.count(start)))
+    begin = text.index(start)
+    stop = text.find(end, begin + len(start))
+    if stop < 0:
+        fail("%s: no end" % what)
+    return text[:begin] + text[stop if keep_end else stop + len(end):]
+
+
+def _replace(text, old, new):
+    if text.count(old) != 1:
+        fail("installer part expected once, found %d: %s" % (text.count(old), old))
+    return text.replace(old, new)
+
+
+def remove_classic_return(text):
+    """Cut the way back to 0.13 (box and script); also used for the installer of the 1.x archive."""
+    if 'id="classic-go"' not in text and '$("classic-' not in text:
+        return text
+    text = _cut(text, "Classic box", '    <section class="box sec" lang="en">\n      <span class="tag">Classic 0.13 return</span>', "    </section>\n")
+    text = _cut(text, "Classic state", "let classicBackup = null, classicImage = null;\nconst classicReady = ", ";\n")
+    # The installer of the 1.x archive (W2 recovery) locks with "busy" and has the UBOOT button on the same line.
+    for what, pattern in (("go", r'  \$\("classic-go"\)\.disabled = (?:on|busy) \|\| !classicReady\(\);[ \n]'),
+                          ("fields", r'  for \(const id of \["classic-backup","classic-package","classic-confirm"\]\) \$\(id\)\.disabled = (?:on|busy);\n')):
+        text, count = re.subn(pattern, "", text)
+        if count != 1:
+            fail("Classic lock (%s): expected once, found %d" % (what, count))
+    text = _cut(text, "Classic script", '$("classic-confirm").addEventListener("input"', '$("stock-go").addEventListener("click"', keep_end=True)
+    if re.search(r'classic-(?:go|backup|package|confirm)|classicReady|classicImage|Caravel-Classic-restore', text):
+        fail("a part of the Classic return is left in the installer")
+    return text
+
+
+def remove_checkboxes(text):
+    """Cut the two acknowledgements: Install is ready as soon as the package is verified. Backup and question stay."""
+    for key in ("brk-understand", "brk-backup"):
+        text = _cut(text, key, '      <p class="small"><label><input type="checkbox" id="%s">' % key, "</p>\n")
+    for key in ("brk2", "brk3"):
+        text = _replace(text, '        <li data-t="%s"></li>\n' % key, "")
+    text = _cut(text, "brkReady", "const brkReady = ", "\n")
+    text = _replace(text, '$("go").disabled = on || !image || !brkReady();', '$("go").disabled = on || !image;')
+    text = _replace(text, "if (writing || !image || !brkReady()) return;", "if (writing || !image) return;")
+    text = _replace(text, '  for (const id of ["brk-understand", "brk-backup"]) $(id).disabled = on; };\n', "};\n")
+    text = _cut(text, "checkbox listener", 'for (const id of ["brk-understand", "brk-backup"]) $(id).addEventListener(', "\n")
+    if re.search(r"brk-understand|brk-backup|brkReady|brkUnderstand|brkBackup", text):
+        fail("a part of the checkboxes is left in the installer")
     return text
 
 
@@ -99,7 +142,8 @@ def apply(site, version, template_blob):
     return {"schema": 1, "kind": "installer-texts", "version": version, "template_blob": template_blob,
             "installer_sha256": {"before": hashlib.sha256(original.encode()).hexdigest(),
                                  "after": hashlib.sha256(result.encode()).hexdigest()},
-            "keys": sorted(DICTIONARY), "phrases": len(PHRASES)}
+            "keys": sorted(DICTIONARY), "dropped": sorted(DROPPED),
+            "removed": ["classic-return", "checkboxes"]}
 
 
 def main():
@@ -117,7 +161,7 @@ def main():
     except (ValueError, OSError) as error:
         sys.exit("installer texts refused: " + str(error))
     receipt.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
-    print("installer texts of release %s corrected (%d keys, %d phrases)" % (args.version, len(DICTIONARY), len(PHRASES)))
+    print("installer page of release %s: %d texts, no Classic return, no checkboxes" % (args.version, len(DICTIONARY)))
 
 
 if __name__ == "__main__":

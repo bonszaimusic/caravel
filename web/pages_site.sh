@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 bonszaimusic
-# Build the complete Pages site: the current 2.x release at the root, the 1.x archive under /v1/, frozen Classic under
-# /classic/ and /0.13/. The Pages workflow and a local (docker) run use exactly this script.
+# Build the complete Pages site: the current 2.x release at the root, the 1.x archive under /v1/.
+# The Pages workflow and a local (docker) run use exactly this script.
 #
 #   web/pages_site.sh CONTENT CUR_TREE CUR_REL VER DOCS_COMMIT LEG_TREE LEG_REL LEG_ZIP LEG_VER OUT WORK
 #
@@ -11,6 +11,7 @@
 # CUR_REL      flat download of that release (SHA256SUMS inventory)
 # DOCS_COMMIT  pinned commit of the guides (empty: the release commit itself)
 # LEG_TREE     checkout of the pinned 1.x tag, LEG_REL its release download, LEG_ZIP its Caravel-0.13.0-frozen-site.zip
+#              (only an input of that tag's own site build; nothing of it is published)
 # OUT          new directory, the site; WORK a scratch directory
 # Needs emcc (Emscripten 3.1.64) in PATH, Python 3 with Pillow and fonttools, node, git. No deployment, no GitHub write.
 # The 1.x site is built by web/legacy_v1_site.sh with the tooling of ITS tag; the current one by the tooling of ITS tag.
@@ -57,7 +58,7 @@ PY
 )
 python3 "$content/web/v2_docs.py" --site "$work/current-base" --source "$content" --release-commit "$rel_commit" \
     --docs-commit "$docs" --out "$work/current-site"
-# The installer template of the tag still speaks of 1.x / 1.0.0: correct only those texts (pinned template blob, guard untouched).
+# The installer template of the tag: texts of this release, without the Classic return and the checkboxes (pinned template blob).
 python3 "$content/web/installer_texts.py" --site "$work/current-site" --version "$VER" \
     --template-blob "$(git -C "$cur" hash-object web/index_pkg.html)" --receipt "$work/installer-texts.json"
 node "$content/web/check_generation_site.mjs" "$work/current-site"
@@ -65,13 +66,13 @@ node "$content/web/check_generation_site.mjs" "$work/current-site"
 # 3. The 1.x archive from its own tag, with its own tooling.
 sh "$content/web/legacy_v1_site.sh" "$leg" "$legrel" "$legzip" "$legver" "$work/legacy-site" "$work/legacy-work"
 
-# 4. Composition: 2.x default, 1.x archive, frozen Classic. dual_site re-verifies every input and the assembled default.
-python3 "$content/web/dual_site.py" --classic "$work/legacy-work/classic-frozen" --v1 "$work/legacy-site/v1" \
+# 4. Composition: 2.x default, 1.x archive. dual_site re-verifies every input and the assembled default.
+python3 "$content/web/dual_site.py" --v1 "$work/legacy-site/v1" \
     --current "$work/current-site" --out "$out"
 
 # 5. The user manual under /manual/, from CONTENT's docs/manual (the chapters the gate checks), with the release label of
 #    the newest released CHANGELOG heading. Its own --check fails the build on a dead link inside the manual or a broken view
-#    switch. The archives (/v1/, /classic/, /0.13/) are not touched.
+#    switch. The archive (/v1/) is not touched.
 [ ! -e "$out/manual" ] || { echo "pages_site: the composed site already has /manual/" >&2; exit 2; }
 python3 "$content/web/manual_site.py" --out "$out/manual" --release --check
 # The manual is linked prominently: a highlighted MANUAL entry in the headers of landing page, emulator, installer and editor,
