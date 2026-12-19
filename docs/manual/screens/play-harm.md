@@ -23,7 +23,8 @@ Image *chords*: `in PLAY, tap SEL`
 | --- | --- |
 | Header | PLAY · ACID · 120 · icon |
 | Body | HARM |
-| Body | HOLD · PREV · NEXT · HOLD · RST |
+| Body | HOLD |
+| Body | PREV · NEXT · HOLD · RST |
 | Body | SEL · D5 · E5 · F5 · G5 |
 | Body | 1 · 3 |
 | Body | OFF · OFF |

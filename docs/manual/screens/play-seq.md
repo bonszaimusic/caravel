@@ -27,7 +27,8 @@ Image *vary*: `in PLAY, tap SEQ, turn SELECT +1`
 | --- | --- |
 | Header | PLAY · ACID · 120 · icon |
 | Body | LOOP · 1/2 · EMPTY |
-| Body | HOLD · PAUS · UNDO · CLR |
+| Body | HOLD |
+| Body | PAUS · UNDO · CLR |
 | Body | SEQ · D5 · E5 · F5 · G5 |
 | Body | PLAY, THEN REC |
 | Body | STEP SEQ: HOLD HOME |

@@ -8722,8 +8722,8 @@ static void uxl_build_columns(const dual_t *dd, unsigned act, const page_t *cons
         } else if (uxl_morph_has(r)) cv_rect(x - 2, 185, 5, 5, T_THEME);
     }
     if (ui.msg_t) {                                    /* (60 cm rule 2026-12-18: in M, over the marks' row while it shows) */
-        cv_rect(4, 183, 232, 16, T_BG);
-        cv_free_text(8, 184, &AF_M, ui.msg, T_TEXT, T_BG, 224);
+        cv_rect(4, 184, 232, 14, T_BG);                /* (below the K tags' lower edge) */
+        cv_free_text(8, 184 - AF_M_CAP_Y + 1, &AF_M, ui.msg, T_TEXT, T_BG, 224);   /* capitals y185..195, a bracket to 198: whole above the strip (y199) */
     }
     if (uxl_in_extra) uxl_strip_play(UXL_STRIP_PLAY_Y);   /* a BUILD body inside PLAY: PLAY's strip in the same blit (the BUILD strip, put right over by PLAY's, flickered rows 218-219) */
     else uxl_strip_build(UXL_STRIP_PLAY_Y);
@@ -9294,6 +9294,20 @@ static int uxl_save_page(void)
 #endif
     return cur_page()->fam == FAM_SAVE || cur_page()->graph == GR_TRK;
 }
+/* the SAVE pages' foot: OCT+ left, EDIT NAME in the middle, OCT- right (no: 0, none). "SAVE NAME CANCEL" is as wide as
+ * the row: it goes out to x 2..237 and the middle one sits between the others (2.3.0 drew OCT- over NAME); a longer
+ * action leaves no room and NAME gives way */
+static void uxl_sv_keys(const char *act, const char *no, int edit, int ready)
+{
+    const int32_t wl = act[0] && act[0] != '-' ? kh_w(KC_OCTUP, act) : 0, wr = no ? kh_w(KC_OCTDN, no) : 0;
+    const int32_t we = edit ? kh_w(KC_EDIT, "NAME") : 0, in = we && wl + we + wr > 216 ? 2 : 6;
+    const int32_t lo = in + wl, hi = 240 - in - wr;
+    if (wl) cv_key_hint(in, 222, KC_OCTUP, act, ready ? 1 : 0, T_BG);         /* (dim while the picked action would do nothing) */
+    if (we && hi - lo - we >= 4)
+        cv_key_hint(in == 6 && lo + 6 <= 120 - we / 2 && 120 + we - we / 2 + 6 <= hi ? 120 - we / 2 : (lo + hi - we) / 2,
+                    222, KC_EDIT, "NAME", 1, T_BG);
+    if (wr) cv_key_hint(hi, 222, KC_OCTDN, no, 1, T_BG);
+}
 static void uxl_sv_win(uint32_t cur, uint32_t n, uint32_t *first)
 {
     uint32_t f = cur > 0u ? cur - 1u : 0u;
@@ -9722,10 +9736,7 @@ static void uxl_save_paint_c(const uxl_save_t *m)
     if(m->kind>=2)return;
     {
         const char *wa=m->ha+5,*wb=m->hb+5;
-        int32_t y=222;
-        if(!(wa[0]=='-'||!wa[0]))cv_key_hint(6,y,KC_OCTUP,wa,m->ready?1:0,T_BG);
-        if(m->edit)cv_key_hint(120-kh_w(KC_EDIT,"NAME")/2,y,KC_EDIT,"NAME",1,T_BG);
-        if(!pl||wb[0]=='C')cv_key_hint(234-kh_w(KC_OCTDN,wb),y,KC_OCTDN,wb,1,T_BG);   /* (PLAY has no page to go BACK to) */
+        uxl_sv_keys(wa,!pl||wb[0]=='C'?wb:0,m->edit,m->ready);                /* (PLAY has no page to go BACK to) */
     }
 }
 #endif
@@ -9818,12 +9829,7 @@ static void uxl_save_paint(const uxl_save_t *m)
         return;
     {                                                                 /* the keys as keycaps: OCT+ (when it does something), EDIT NAME, OCT- */
         const char *wa = m->ha + 5, *wb = m->hb + 5;
-        int32_t y = 222;
-        if (!(wa[0] == '-' || !wa[0]))
-            cv_key_hint(6, y, KC_OCTUP, wa, m->ready ? 1 : 0, T_BG);          /* (dim while the picked action would do nothing) */
-        if (m->edit)
-            cv_key_hint(120 - kh_w(KC_EDIT, "NAME") / 2, y, KC_EDIT, "NAME", 1, T_BG);
-        cv_key_hint(234 - kh_w(KC_OCTDN, wb), y, KC_OCTDN, wb, 1, T_BG);
+        uxl_sv_keys(wa, wb, m->edit, m->ready);
     }
 }
 static void uxl_save_build(void)

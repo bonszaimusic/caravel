@@ -22,7 +22,8 @@ Image *sends*: `in PLAY`
 | Part | Texts as drawn (left to right, top to bottom) |
 | --- | --- |
 | Header | PLAY · ACID · 120 · icon |
-| Body | HOLD · FRZ · NEW · REL |
+| Body | HOLD |
+| Body | FRZ · NEW · REL |
 | Body | FX · D5 · E5 · F5 |
 | Body | DRY · STS · REV |
 | Body | 1 · 2 |

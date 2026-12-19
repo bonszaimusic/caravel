@@ -33,7 +33,7 @@ Tap [SAVE] in BUILD or in PLAY: the save pages open on `PROJECT`. A **project** 
 sequences. There are four project slots, A to D. Turn SELECT for the other save pages.
 
 <!-- manual:covers play-save 8fde644e44fe -->
-<!-- manual:covers page-project 2cfa14b90126 -->
+<!-- manual:covers page-project 44c1936b7512 -->
 
 **For:** saving, loading and starting over with the whole project.
 
@@ -101,7 +101,7 @@ in BUILD, tap SAVE, turn K4 +1, tap OCT+, tap OCT+, wait 1500, tap EDIT -> "NAME
 **Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [SAVE], page 2 of 5; in BUILD: tap [SAVE], turn SELECT +1 · applies to: all tracks
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-user 4f86fec35fd3 -->
+<!-- manual:covers page-user 5f830527dde2 -->
 
 **For:** keeping the sound of the selected track in one of 32 slots, to load it on any track later.
 

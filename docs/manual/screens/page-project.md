@@ -36,6 +36,6 @@ Image *project*: `in BUILD, tap SAVE, wait 2000`
 | --- | --- | --- |
 | K1 | D | SLOT → B |
 | K2 | K4 | BACK → NEW, OCT+, CANCEL |
-| K3 | K4 | BACK → LOAD, OCT+, CANCEL |
+| K3 | K2 | EDIT, BACK, NAME → LOAD, OCT+, CANCEL |
 | K4 | K4 | BACK → SAVE, OCT+, CANCEL |
 <!-- /manual:generated -->

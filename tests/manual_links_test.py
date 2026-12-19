@@ -29,6 +29,10 @@ class ManualLinksTest(unittest.TestCase):
             (root / "manual/print.html").write_text("<html></html>")
         return root
 
+    def test_the_landing_counts_the_manual_chapters(self):
+        chapters = len(list((ROOT / "docs/manual").glob("[0-9][0-9]-*.md")))
+        self.assertIn(f"<p>{chapters} chapters from", Path(L.__file__).read_text(encoding="utf-8"))
+
     def test_adds_links_once_and_leaves_archives(self):
         with tempfile.TemporaryDirectory() as d:
             root = self.site(Path(d))

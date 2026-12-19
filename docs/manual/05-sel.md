@@ -26,7 +26,7 @@ The HARMONY area of PLAY, keys, scales and chords, and SEL SET.
 **Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ● — in PLAY: tap [SEL], page 1 of 4; in BUILD: tap [SEL] (page `HARM`) · applies to: this track
 <!-- /manual:where-out -->
 
-<!-- manual:covers play-harm 5b20f24c67c2 -->
+<!-- manual:covers play-harm 0a0246a808cd -->
 
 **For:** playing chords from single keys, and holding them. The same page opens first in BUILD too (tap [SEL]; the strip
 says `CHORDS`), with the same knobs: `tap SEL, turn K2` picks a chord, `tap SEL, turn K4` latches, in both modes.

@@ -847,7 +847,6 @@ static void uxl_b_mod(const uxl_mod_snap_t *v,const char *amount)
 static void uxl_b_side(unsigned k,const char *name,const char *turn,unsigned hot,int val,const char *choice)
 {
     int cx=(k&2u)?204:36,y=(k&1u)?144:68,x0=cx-14;
-    uxl_b_text(cx,y+1,hot==k&&turn&&!choice?turn:name,hot==k?T_TEXT:T_THEME);
     if(choice)uxl_dc_chip(cx,y+18,52,18,choice,T_THEME);
     else{
         int hx=x0+val*27/127;
@@ -855,6 +854,8 @@ static void uxl_b_side(unsigned k,const char *name,const char *turn,unsigned hot
         if(val)cv_line_t(x0,y+27,hx,y+27,T_THEME,2);
         uxl_dc_handle(hx,y+27,hot==k,T_THEME,(int)k,T_BG);
     }
+    /* after the handle: the turned one's glow reaches into the value's last rows */
+    uxl_b_text(cx,y+1,hot==k&&turn&&!choice?turn:name,hot==k?T_TEXT:T_THEME);
     uxl_dc_ktag(cx,y+37,k,1,hot==k);
 }
 static void uxl_b_region(const uxl_chorus_view_t *v,const uint8_t arc[3],

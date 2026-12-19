@@ -65,7 +65,7 @@ loops (see LOOP below).
 **Where:** PLAY·ALL ● · PLAY·LEAN ● · BUILD ○ — in PLAY: tap [SEQ]
 <!-- /manual:where-out -->
 
-<!-- manual:covers play-seq 25f18f3b0006 -->
+<!-- manual:covers play-seq 94690fae3626 -->
 
 A **loop** is a short phrase that Caravel records while you play and then repeats. Caravel listens all the
 time: tap [REC] and it keeps what you just played. Chapter [3 First steps](03-first-steps.md) walks through it step by

@@ -103,7 +103,7 @@ static UXL_PC_UNUSED void uxl_pc_hold_kb(int y,const char *hold2,int nw,const ch
     uint16_t ink=plain?T_INK:ux.light?uxl_pc_rgb(255,255,255):uxl_pc_rgb(20,4,30);
     const aafont_t *face=&AF_M;
     cv_rect(8,y,224,33,T_BG);                              /* a picture under the row must not show in the gaps */
-    cv_text_on(28-(int)(text_w(&AF_M,"HOLD")+1)/2,y+1,&AF_M,"HOLD",T_TEXT,T_BG);   /* (HOLD in M: 40 px, x 8..47; T_TEXT: full contrast) */
+    cv_text_on(28-(int)(text_w(&AF_M,"HOLD")+1)/2,y+1-AF_M_CAP_Y,&AF_M,"HOLD",T_TEXT,T_BG);   /* (HOLD in M: 40 px, x 8..47; its ink rows y+1..y+11, clear of the chip at y+14) */
     cv_rrect(8,y+14,39,18,3,ne,T_BG);
     if(!(held||blink_on))cv_rrect(9,y+15,37,16,3,T_BG,ne);
     cv_text_on(8+(39-text_w(&AF_M,hold2))/2,y+14+CAP_IN(M,18),&AF_M,hold2,(held||blink_on)?ink:ne,(held||blink_on)?ne:T_BG);

@@ -24,7 +24,7 @@ PILL = ("background:var(--amb);color:var(--onamb);border-radius:99px;padding:3px
         "text-decoration:none")
 BANNER = ('<section class="box" id="manual-banner" style="border:2px solid var(--amb)"><span class="tag">MANUAL</span>'
           '<h2 style="margin-top:6px"><a href="manual/">Caravel manual: every page, every knob</a></h2>'
-          '<p>22 chapters from switching on to saving projects, one per button, with search, an A to Z index and a '
+          '<p>23 chapters from switching on to saving projects, one per button, with search, an A to Z index and a '
           'PLAY ALL / PLAY LEAN / BUILD filter. Checked against the firmware it describes.</p>'
           f'<p><a href="manual/" style="{PILL};display:inline-block;padding:7px 16px">Open the manual</a> &nbsp; '
           '<a href="manual/print.html">Whole manual on one page (print or PDF)</a></p></section>')

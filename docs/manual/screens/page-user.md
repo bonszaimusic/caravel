@@ -35,7 +35,7 @@ Image *user*: `in BUILD, tap SAVE, turn SELECT +1, wait 2000`
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
 | K1 | U04 | SLOT → 2/32 |
-| K2 | ? | SAVE → LOAD |
-| K3 | ? | SAVE → ERASE |
+| K2 | ? | SAVE, EDIT, NAME → LOAD |
+| K3 | ? | SAVE, EDIT, NAME → ERASE |
 | K4 |  | nothing |
 <!-- /manual:generated -->

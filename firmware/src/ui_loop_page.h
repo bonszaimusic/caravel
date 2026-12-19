@@ -282,7 +282,7 @@ static void uxl_lp_knob(uint32_t k, const char *label, const char *val, int off)
     uxl_text_c(cx, 150, f, val, off ? T_MID : T_TEXT);
     uxl_text_c(cx, 164, text_w(&AF_M, label) <= 58 ? &AF_M : &AF_S, label, c);   /* (round 5: EUCLID VARY LENGTH ... in M) */
     cv_frame(cx - 13, 182, 26, 14, c);
-    uxl_text_c(cx, 183, &AF_S, key, c);
+    uxl_text_c(cx, 182 + CAP_IN(S, 14), &AF_S, key, c);   /* (clear of the frame on both sides) */
 }
 static const char *const UXL_LP_QUANT[6] = {"OFF", "1/16", "1/8", "1/4", "1/2", "1/1"};
 static void uxl_lp_knobs(const uxl_lp_t *l)

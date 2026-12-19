@@ -40,6 +40,20 @@ static unsigned ink_outside(uint16_t bg,unsigned y0,unsigned y1,unsigned *total)
     }
     *total=n;return lanes;
 }
+/* HOLD over the button's chip stands whole (2.3.0 cut its two lowest rows): the word drawn alone must be found, pixel
+ * for pixel, above the chip of the key row (row y 68, chip from y 82) */
+static int hold_whole(void)
+{
+    static uint16_t ref[AF_M_CAP_H][39];
+    uint16_t word[14][39];
+    for(unsigned y=0;y<14u;y++)for(unsigned x=0;x<39u;x++)word[y][x]=px(8u+x,68u+y);
+    cv_begin(240,120,T_BG);cv_bg=T_BG;
+    cv_text_on(28-(int)(text_w(&AF_M,"HOLD")+1)/2,40-AF_M_CAP_Y,&AF_M,"HOLD",T_TEXT,T_BG);
+    cv_blit(0,0);lcd_sync();
+    for(unsigned y=0;y<AF_M_CAP_H;y++)for(unsigned x=0;x<39u;x++)ref[y][x]=px(8u+x,40u+y);
+    for(unsigned d=0;d+AF_M_CAP_H<=14u;d++)if(!memcmp(word[d],ref,sizeof ref))return 1;
+    return 0;
+}
 typedef void (*paint_fn)(int variant);
 static void pt_loop(int v)
 {
@@ -100,6 +114,7 @@ int main(int argc,char **argv)
                     fputc(((c>>11)&31)*255/31,o);fputc(((c>>5)&63)*255/63,o);fputc((c&31)*255/31,o);}
                 fclose(o);
             }
+            if(PT[p].f==pt_hold&&!hold_whole()){fprintf(stderr,"FAIL pal %u hold v%d: HOLD is cut\n",pal,v);return 1;}
             checked++;
         }
     }

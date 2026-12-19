@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-19
+
+- **Fixed: texts that were cut off on the screen.** HOLD beside PLAY's action keys (the start page too); K1 to K4 on LOOP and VARY; the message above the page strip in BUILD (HOLD [SAVE] UNDO); EDIT NAME on the SAVE pages, covered by OCT- (beside a longer action such as LOAD the NAME hint is left out, EDIT works as before); the value of the turned knob on FX REGION and TEXTURE. Nothing else changes; project format unchanged.
+
 ## [2.3.0] - 2026-12-19
 
 Finding your way: an easier screen, PLAY and BUILD alike in more places, and a strip that shows the list while PRESETS turns. The sound and the project format are unchanged; projects of 2.2.0 and 2.3.0 open on both.
