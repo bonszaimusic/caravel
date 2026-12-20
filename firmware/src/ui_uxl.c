@@ -2031,7 +2031,12 @@ static int32_t uxl_ev_frac(uint32_t b,uint32_t k)
 #endif
 
 /* ------------------------------------------------------------------ input --- */
-static int uxl_pv_on(void) { return uxl.play && uxl.pv; }
+#if CARAVEL_PHYS_BBD                                         /* nothing opens the SAFE PREVIEW any more: its flash for the PHYS pictures */
+#define UXL_PV 0
+#else
+#define UXL_PV uxl.pv
+#endif
+static int uxl_pv_on(void) { return uxl.play && UXL_PV; }
 static void uxl_presets(int32_t s)      /* PRESETS in PLAY: the sound is chosen at once, as in BUILD (owner 2026-12-05: the SAFE PREVIEW needed OCT+ to load; uxl.pv stays 0) */
 {
     uxl.hint_until=0;
@@ -7040,7 +7045,7 @@ static void uxl_paint(void)
     if (uxl.area == UXL_HARM)
         uxl_hc_paint_play();
 #endif
-    if (uxl.pv) {                                       /* SAFE PREVIEW: the sound chosen: its name above the circle */
+    if (UXL_PV) {                                       /* SAFE PREVIEW: the sound chosen: its name above the circle */
         char en[10], nm[16];
         uint32_t pk, pe = preset_at(uxl.pv_idx, &pk);
         int32_t w, x;
@@ -9301,7 +9306,11 @@ static void uxl_ring_build(void)
  *   chosen row  the actions (K2..K4) as pills at its right end, the picked one filled; TOOLS: the action's word
  *   below    what K1 turns and the place in the list; the keys (OCT+ what it does, EDIT NAME, OCT- back) as keycaps
  * Data and keys are the old pages' own (foot_hint, act_col, act_ready ...): only the drawing is new. */
-typedef struct { char tag[8], name[16], st[14]; uint8_t used, sel, noeff; } uxl_sv_row_t;
+typedef struct { char tag[8], name[16], st[14]; uint8_t used, sel, noeff;
+#if PHYS_PICS
+    uint16_t pic;                                       /* PRESETS: the sound's picture + 1 (UXL_BG) */
+#endif
+} uxl_sv_row_t;
 typedef struct {
     uint8_t kind;                                       /* 0 a list or the slots, 1 TOOLS, 2 the MIXER */
     uint8_t picked, ready;                              /* the picked action (1..4 = K1..K4), would OCT+ do something */
@@ -9456,9 +9465,16 @@ static void uxl_save_model(uxl_save_t *m)
                     up_slot_label(tag, k);
                     up_name(k, nm);
                 } else {
+#if PHYS_PICS
+                    str_cpy(tag, eng_abbr(snd_kind(snd_pic(e, k))), sizeof tag);
+#else
                     str_cpy(tag, eng_abbr(ENGINES[e]->name), sizeof tag);
+#endif
                     str_cpy(nm, ENGINES[e]->presets[k].name, sizeof nm);
                 }
+#if PHYS_PICS
+                m->r[i].pic = (uint16_t)(snd_pic(e, k) + 1u);
+#endif
                 str_cpy(m->r[i].tag, tag, sizeof m->r[i].tag);
                 str_cpy(m->r[i].name, nm, sizeof m->r[i].name);
                 m->r[i].used = 1;
@@ -9677,7 +9693,7 @@ static void uxl_save_paint_c(const uxl_save_t *m)
             uint16_t bc=mu?T_DIM:T_ACCENT;
             if(r->sel)uxl_dc_outline(X0,y,RW,H,T_ACCENT,T_SURF);
             else cv_rrect(X0,y,RW,H,UXL_DC_R,T_SURF,T_BG);
-            uxl_pcp_eng_bg(trk[i].engine,X0+r->sel,y+r->sel,RW-2*r->sel,H-2*r->sel);   /* each row its own engine (owner 2026-12-07); inside the frame */
+            uxl_pcp_eng_bg(UXL_BG(&trk[i]),X0+r->sel,y+r->sel,RW-2*r->sel,H-2*r->sel);   /* each row its own engine (owner 2026-12-07); inside the frame */
             cv_text(11+DX,y+TY,&AF_M,r->tag,mu?T_DIM:r->sel?T_ACCENT:T_MID);
             text_fit(f,sizeof f,r->name,&AF_M,76);
             cv_text(40+DX,y+1,&AF_M,f,mu?T_DIM:T_TEXT);
@@ -9701,7 +9717,7 @@ static void uxl_save_paint_c(const uxl_save_t *m)
         if(map){                                                      /* MACRO MAP: slot, parameter, amount from its centre */
             const int hotrow=r->sel&&m->hot==4u,bx=128+DX,bw=72;
             if(r->sel)uxl_dc_outline(X0,y,RW,H,T_ACCENT,T_SURF);
-            else{cv_rrect(X0,y,RW,H,UXL_DC_R,T_SURF,T_BG);uxl_pcp_eng_bg(TSEL->engine,X0,y,RW,H);}
+            else{cv_rrect(X0,y,RW,H,UXL_DC_R,T_SURF,T_BG);uxl_pcp_eng_bg(UXL_BG(TSEL),X0,y,RW,H);}
             cv_text(11+DX,y+TY,&AF_M,r->tag,r->sel?T_ACCENT:T_MID);
             text_fit(f,sizeof f,r->name,&AF_M,82);
             cv_text(30+DX,y+TY,&AF_M,f,r->used?T_TEXT:T_DIM);
@@ -9716,6 +9732,15 @@ static void uxl_save_paint_c(const uxl_save_t *m)
             }else cv_rect(bx,y+H/2,bw,1,T_LINE);
             continue;
         }
+#if PHYS_PICS
+        if(r->pic){                                                   /* PRESETS: each row with the picture of its sound, the chosen one framed (MIXER's way) */
+            if(r->sel)uxl_dc_outline(X0,y,RW,H,T_ACCENT,T_SURF);else cv_rrect(X0,y,RW,H,UXL_DC_R,T_SURF,T_BG);
+            uxl_pcp_eng_bg(r->pic-1u,X0+r->sel,y+r->sel,RW-2*r->sel,H-2*r->sel);
+            cv_text(11+DX,y+TY+2,&AF_S,r->tag,vc);
+            cv_text(57+DX,y+TY,&AF_M,r->name,r->sel?T_ACCENT:T_TEXT);
+            continue;
+        }
+#endif
         const uint16_t rb=r->sel?vc:bg;                               /* the row's colour: its text blends against it */
         cv_rrect(X0,y,RW,H,UXL_DC_R,rb,T_BG);
         if(m->kind==1){                                               /* TOOLS: K tag, the action's name, its word at the right */
@@ -9733,8 +9758,11 @@ static void uxl_save_paint_c(const uxl_save_t *m)
             }
             continue;
         }
+#if !PHYS_PICS
         if(m->smalltag)cv_text_on(11+DX,y+TY+2,&AF_S,r->tag,r->sel?T_INK:vc,rb);
-        else cv_text_on(11+DX,y+TY,&AF_M,r->tag,r->sel?T_INK:r->used?vc:T_DIM,rb);
+        else
+#endif
+        cv_text_on(11+DX,y+TY,&AF_M,r->tag,r->sel?T_INK:r->used?vc:T_DIM,rb);
         text_fit(f,sizeof f,r->name,&AF_M,xr-58-DX);
         cv_text_on((m->smalltag?54:52)+DX,y+TY,&AF_M,f,r->sel?T_INK:r->used?T_TEXT:T_DIM,rb);
     }

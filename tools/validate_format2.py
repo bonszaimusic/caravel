@@ -12,7 +12,7 @@ OUT=ROOT/'build/validation'
 SHARDS=['storage_usb','synthesis_midi','ui_storage','effects','cpu_dual','engines_samples','sanitizers','web_target']
 GROUPS={
  'storage_usb':'storage input midi_uart timer5_midi usb_update',
- 'synthesis_midi':'scale track_mute chord chordext chordext_diff chordext_capture chordsource ux_capture capture_window capture_post_quant ux_play_midi latch midi_control midi_resync midi_drift midi_clock_cc voice_reserve ratchet step15 seq155 detail step_play click swing',
+ 'synthesis_midi':'scale track_mute chord chordext chordext_diff chordext_capture chordsource ux_capture capture_window capture_post_quant ux_play_midi latch midi_control midi_resync midi_drift midi_clock_cc voice_reserve ratchet step15 seq155 detail step_play click swing phys_bbd phys_bbd_store',
  'ui_storage':'ui_layout_profile evolve_save uxl_chorus_renderer uxl_chorus_native uxl_env_native uxl_lfo_native uxl_help_native uxl_space_play_b_native uxl_loop_page uxl_loop_vary uxl_elastic_save capture_project uxl_play_cols play_sets uxl_rails_audit uxl_ui_lint uxl_shared_integration stasis_project_menu_ui ux_elastic_arc harmony_build_display harmony_roles_ui harmony_sel_undo preset_strip harmony_progression track_role_ui chordset chordext_ui release_boot format2_project format2_settings format2_performance format2_editor format2_backup format2_presets persistence live_pattern live_full duplicate motion ui155 v156 v16 enum_order theme  text_ref uxl_macro_map_native sound56_native seq57_native system58_native profile59_native harm55_native engine_imagery_native ux_seed_rec ui_redraw_cost wetdry_targets ui_env_reset',
  'effects':'fx_arch_wire shimmer_pool fx_arch_runtime shimmer_probe shimmer_runtime shimmer_dual shimmer_dual_runtime afterburner_host afterburner_ui speaker audio mod sound14 sound15 insert trackfilter slicer perform delay_ext fx_motion fx_edit fx_feedback fx_dist_level fx_insert_level lfo2 lfo2_editor stasis stasis_layer stasis_continuity stasis_region_math stasis_region_wire stasis_v5_stage1 stasis_region_release stasis_ui_new stasis_scope_rate stasis_scope_policy stasis_scope_geometry stasis_join stasis_join_lut stasis_join_ring stasis_mix_dry fx_wetdry stasis_send stasis_hall_feed stasis_level stasis_grain_wander stasis_join_lut_fx stasis_sleep',
  'cpu_dual':'dualcore',
@@ -168,6 +168,10 @@ def run(r):
        '-DCARAVEL_STASIS_EXPAND=1','-DCARAVEL_STASIS2=1'],
       source='tests/format2_project_test.c')
   r.c('format2_backup_stasis2',['-DCARAVEL_STASIS2=1'],source='tests/format2_backup_test.c')
+ if s=='synthesis_midi':
+  # PHYS MODEL BBD and B.LOOP (phys_bbd: the pitch): the loop and moving knobs, the corners of the knobs; user presets
+  for mode in [['more'],*[['safety',str(i),'4'] for i in range(4)]]:r.c('phys_bbd',args=mode)
+  r.c('phys_bbd_store_up',['-DBBD_STORE_UP'],source='tests/phys_bbd_store_test.c')
  if s=='storage_usb':
   r.c('snapshot_persistence',source='experiments/home-perf/snapshot_persistence_test.c')
   for t in ELASTIC:r.c('home_elastic_'+t,['-O1','-Wall','-Wextra','-Werror','-Wno-unused-function'])

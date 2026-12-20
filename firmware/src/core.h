@@ -422,9 +422,17 @@ static void params_by_count(int16_t *out, const int16_t *in, uint32_t np, const 
 /* PHYS MODEL DRUM (MODEL 4, before 1.0) -> the DRUM engine, its E values in place: {MODEL, TUNE, TONE, DECY,
  * SNAP, ACC, KICK 0..127, PERC 0..127} -> {KIT, TUNE, TONE, DECY, SNAP, ACC, KICK 0..1, DRV 0}. 1 = it was one
  * (its engine is ENGI_DRUM now); projects (project.c) and user presets (upreset.c) */
+#ifndef CARAVEL_PHYS_BBD
+#define CARAVEL_PHYS_BBD 15                              /* 1: PHYS MODEL 4, BBD (phys_bbd.c), since 2.5.0; with it: */
+#endif
+#define PHYS_PICS (CARAVEL_PHYS_BBD && UXL_SPACE_PLAY_B && CARAVEL_UX_CAPTURE && CARAVEL_UX_EVOLVE && CARAVEL_UX_SHARED_PAGES)   /* a look per MODEL (ui_play_pages.h), in the lists too */
+#define BBD_LINE (CARAVEL_PHYS_BBD >> 1 & 1)             /* +2: LINE (the line's interval to the oscillator) instead of MIX */
+#define BBD_SHPFB (CARAVEL_PHYS_BBD >> 2 & 1)            /* +4: ->SHP moves FDBK, per voice, instead of the line */
+#define BBD_LOOP (CARAVEL_PHYS_BBD >> 3 & 1)             /* +8: MODEL 5, B.LOOP: the ADSR repeats while the key is held */
 static int drum_from_phys(uint32_t engine, int16_t *e)
 {
-    if (engine != ENGI_PHYS || e[0] != 4)
+    /* (BBD: MODEL 4 is a sound of today. The records that meant the kit are older than those up_valid reads) */
+    if (CARAVEL_PHYS_BBD || engine != ENGI_PHYS || e[0] != 4)
         return 0;
     e[0] = (int16_t)((e[7] < 0 ? 0 : e[7] > 127 ? 127 : e[7]) >> 5);   /* PERC -> KIT: STD HAND CYM H+CYM */
     e[6] = (int16_t)(e[6] >= 64);                                       /* KICK: PUNCH, ROUND */

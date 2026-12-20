@@ -30,7 +30,7 @@ int main(void) {
   }
   uint8_t a[]={e,0};request(ED_PRESET,a,sizeof a);assert(reply_n&&same(TSEL,1,2,-2));
  }
- assert(presets==67);
+ assert(presets==79);
  assert(!up_store(0,"EXT TEST"));int16_t values[P_COUNT];up_values(up_rec(0),values);
  assert(values[P_CSRC]==1&&values[P_CEXT]==2&&values[P_COCT]==-2);
  cs_settings(TSEL,0,1,2);assert(!up_load(0)&&same(TSEL,0,1,2));

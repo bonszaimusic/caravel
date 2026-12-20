@@ -40,7 +40,7 @@ enum { UXL_LFO_AX = 85, UXL_LFO_AH = 36, UXL_LFO_VX = 128 };
 static uint8_t uxl_lfo_shape_flags(uint32_t requested,uint32_t effective)
 {
     if(requested!=effective)return UXL_LFO_SHP_PENDING;
-    return effective==ENGI_PHYS?UXL_LFO_SHP_UNAVAILABLE:0u;
+    return effective==ENGI_PHYS&&!(CARAVEL_PHYS_BBD&&TSEL->p[P_E0]>=4)?UXL_LFO_SHP_UNAVAILABLE:0u;
 }
 static const char *uxl_lfo_shape_cue(uint8_t flags)
 {

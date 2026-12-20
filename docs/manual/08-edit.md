@@ -79,7 +79,7 @@ the engine's:
 | Engine | EDIT 1 | EDIT 2 | Chapter |
 | --- | --- | --- | --- |
 | ANALOG | `WAVE` `DTN` `MIX` `NOIS` | `CUT` `RES` `DRV` `KTR` | 13 |
-| PHYS | `MODEL` `STRC` `BRIT` `DAMP` | `POS` `ACC` `BOW` `EXC` | 14 |
+| PHYS | `MODEL` `STRC` `BRIT` `DAMP` | `POS` `ACC` `BOW` `EXC` (others with `BBD`, `B.LOOP`) | 14 |
 | SEM | `OSC1` `OSC2` `DTN` `MIX` | `CUT` `RES` `STATE` `VINT` | 15 |
 | DRONE | `WIDTH` `DTUNE` `COUPL` `TOPO` | `CHAR` `DRIFT` `RATE` `TONE` | 17 |
 | ENSEMBLE | `REG` `MORPH` `TONE` `DRIFT` | `ENS` `RATE` `TEXT` `MIX` | 18 |
@@ -193,7 +193,7 @@ in BUILD, tap EDIT, turn SELECT +9, wait 2000 -> "MORE" and "SPRD" and "TYPE"
 
 <!-- manual:task "choose engine" "change engine" "load preset" "favourite" "init sound" "reset sound" -->
 
-<!-- manual:covers edit-set 9103cfc3e18b -->
+<!-- manual:covers edit-set 164f14ce81a0 -->
 
 **For:** picking the track's engine and sound, marking favourites, or starting from a blank sound. Hold [EDIT] in BUILD. The header shows the track (`T1`); EDIT SET has no `ALGO` keycap beside it (ALGO selects the track, 2.4, not the engine).
 

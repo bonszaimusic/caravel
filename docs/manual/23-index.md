@@ -46,11 +46,14 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 
 **B**
 
+- b.loop — task: [14.4 BBD and B.LOOP: a tuned delay line](14-phys.md#144-bbd-and-bloop-a-tuned-delay-line) <!-- views: play-all play-lean build -->
 - backup — task: [21.8 Installing, updating and backing up](21-system.md#218-installing-updating-and-backing-up) <!-- views: play-all play-lean build -->
 - band pass — task: [15.4 SEM MODE: filter type and pulse width](15-sem.md#154-sem-mode-filter-type-and-pulse-width) <!-- views: play-all play-lean build -->
 - band pass — task: [8.4 MORE and SEM MODE: filter type and spread](08-edit.md#84-more-and-sem-mode-filter-type-and-spread) <!-- views: play-all play-lean build -->
 - bass — task: [16.1 SOUND in PLAY: where HADES's knobs are](16-hades.md#161-sound-in-play-where-hadess-knobs-are) <!-- views: play-all play-lean build -->
 - bass boost — task: [16.3 EDIT 2: filter, drive and BODY](16-hades.md#163-edit-2-filter-drive-and-body) <!-- views: play-all play-lean build -->
+- bbd — task: [14.4 BBD and B.LOOP: a tuned delay line](14-phys.md#144-bbd-and-bloop-a-tuned-delay-line) <!-- views: play-all play-lean build -->
+- BBD and B.LOOP: a tuned delay line — section: [14.4](14-phys.md#144-bbd-and-bloop-a-tuned-delay-line) <!-- views: play-all play-lean build -->
 - beat repeat — task: [4.9 FX HOLD: effects on the keys](04-fx.md#49-fx-hold-effects-on-the-keys) <!-- views: build -->
 - beating — task: [17.2 EDIT 1: the network](17-drone.md#172-edit-1-the-network) <!-- views: play-all play-lean build -->
 - bell — task: [14.2 EDIT 1: the model and its body](14-phys.md#142-edit-1-the-model-and-its-body) <!-- views: play-all play-lean build -->
@@ -65,6 +68,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - brightness — task: [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen) <!-- views: build -->
 - broken chord — task: [10.1 ARP: turn the arpeggiator on](10-arp.md#101-arp-turn-the-arpeggiator-on) <!-- views: play-all play-lean build -->
 - browse presets — task: [12.3 PRESETS: the factory sounds](12-save.md#123-presets-the-factory-sounds) <!-- views: play-all build -->
+- bucket brigade — task: [14.4 BBD and B.LOOP: a tuned delay line](14-phys.md#144-bbd-and-bloop-a-tuned-delay-line) <!-- views: play-all play-lean build -->
 - Build a sequence with the tools — section: [3.2](03-first-steps.md#32-build-a-sequence-with-the-tools) <!-- views: play-all play-lean build -->
 - BUILD and the HOME page — section: [2.3](02-workflow.md#23-build-and-the-home-page) <!-- views: play-all play-lean build -->
 - buzz — task: [14.3 EDIT 2: how it is played](14-phys.md#143-edit-2-how-it-is-played) <!-- views: play-all play-lean build -->
@@ -104,6 +108,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - CLOCK: tempo, swing and the clock source — section: [9.1](09-glo.md#91-clock-tempo-swing-and-the-clock-source) <!-- views: play-all play-lean build -->
 - color — task: [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen) <!-- views: build -->
 - colour — task: [21.2 DISPLAY: colours, LEDs and the screen](21-system.md#212-display-colours-leds-and-the-screen) <!-- views: build -->
+- comb filter — task: [14.4 BBD and B.LOOP: a tuned delay line](14-phys.md#144-bbd-and-bloop-a-tuned-delay-line) <!-- views: play-all play-lean build -->
 - connect a computer — task: [20.1 The connections](20-connectivity.md#201-the-connections) <!-- views: play-all play-lean build -->
 - CONTROL: how buttons and knobs react — section: [21.3](21-system.md#213-control-how-buttons-and-knobs-react) <!-- views: build -->
 - controller — task: [20.3 MIDI LEARN: a controller's knob on any parameter](20-connectivity.md#203-midi-learn-a-controllers-knob-on-any-parameter) <!-- views: play-all play-lean build -->
@@ -117,6 +122,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 **D**
 
 - decay — task: [6.1 ENV: the envelope](06-env.md#61-env-the-envelope) <!-- views: play-all play-lean build -->
+- delay line — task: [14.4 BBD and B.LOOP: a tuned delay line](14-phys.md#144-bbd-and-bloop-a-tuned-delay-line) <!-- views: play-all play-lean build -->
 - delay send — task: [4.1 SENDS: where the track's sound goes](04-fx.md#41-sends-where-the-tracks-sound-goes) <!-- views: play-all play-lean build -->
 - delay time — task: [4.2 FX MODE and DELAY: the creative effect](04-fx.md#42-fx-mode-and-delay-the-creative-effect) <!-- views: play-all build -->
 - delete a step — task: [11.5 Remove a note from a step](11-seq.md#115-remove-a-note-from-a-step) <!-- views: build -->
@@ -198,6 +204,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - favorite — task: [12.3 PRESETS: the factory sounds](12-save.md#123-presets-the-factory-sounds) <!-- views: play-all build -->
 - favourite — task: [12.3 PRESETS: the factory sounds](12-save.md#123-presets-the-factory-sounds) <!-- views: play-all build -->
 - favourite — task: [8.5 EDIT SET: engine and sound](08-edit.md#85-edit-set-engine-and-sound) <!-- views: play-all play-lean build -->
+- feedback — task: [14.4 BBD and B.LOOP: a tuned delay line](14-phys.md#144-bbd-and-bloop-a-tuned-delay-line) <!-- views: play-all play-lean build -->
 - feedback — task: [4.2 FX MODE and DELAY: the creative effect](04-fx.md#42-fx-mode-and-delay-the-creative-effect) <!-- views: play-all build -->
 - fill — task: [9.4 GLO SET: mute, solo, fill and tempo](09-glo.md#94-glo-set-mute-solo-fill-and-tempo) <!-- views: build -->
 - `FILTER` — PLAY page of [FX]: [4.6](04-fx.md#46-filter-the-fx-hold-knobs-without-holding) <!-- views: play-all play-lean -->
@@ -431,8 +438,8 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - PHRASES: ready-made sequences — section: [12.4](12-save.md#124-phrases-ready-made-sequences) <!-- views: play-all build -->
 - phys in play — task: [14.1 SOUND in PLAY: where PHYS's knobs are](14-phys.md#141-sound-in-play-where-physs-knobs-are) <!-- views: play-all play-lean build -->
 - phys knobs — task: [14.1 SOUND in PLAY: where PHYS's knobs are](14-phys.md#141-sound-in-play-where-physs-knobs-are) <!-- views: play-all play-lean build -->
-- phys presets — task: [14.4 The sounds](14-phys.md#144-the-sounds) <!-- views: play-all play-lean build -->
-- phys sounds — task: [14.4 The sounds](14-phys.md#144-the-sounds) <!-- views: play-all play-lean build -->
+- phys presets — task: [14.5 The sounds](14-phys.md#145-the-sounds) <!-- views: play-all play-lean build -->
+- phys sounds — task: [14.5 The sounds](14-phys.md#145-the-sounds) <!-- views: play-all play-lean build -->
 - physical model — task: [14.2 EDIT 1: the model and its body](14-phys.md#142-edit-1-the-model-and-its-body) <!-- views: play-all play-lean build -->
 - pitch bend drum — task: [14.3 EDIT 2: how it is played](14-phys.md#143-edit-2-how-it-is-played) <!-- views: play-all play-lean build -->
 - pitch envelope — task: [6.3 ENV DEST: what the envelope moves](06-env.md#63-env-dest-what-the-envelope-moves) <!-- views: play-all build -->
@@ -591,7 +598,7 @@ Look up a word you see on the screen or a thing you want to do. Words in capital
 - The MIDI tab: which channel plays which track — section: [20.2](20-connectivity.md#202-the-midi-tab-which-channel-plays-which-track) <!-- views: build -->
 - The save pages — section: [12.1](12-save.md#121-the-save-pages) <!-- views: play-all play-lean build -->
 - The sounds — section: [13.4](13-analog.md#134-the-sounds) <!-- views: play-all play-lean build -->
-- The sounds — section: [14.4](14-phys.md#144-the-sounds) <!-- views: play-all play-lean build -->
+- The sounds — section: [14.5](14-phys.md#145-the-sounds) <!-- views: play-all play-lean build -->
 - The sounds — section: [15.5](15-sem.md#155-the-sounds) <!-- views: play-all play-lean build -->
 - The sounds — section: [16.4](16-hades.md#164-the-sounds) <!-- views: play-all play-lean build -->
 - The sounds — section: [17.4](17-drone.md#174-the-sounds) <!-- views: play-all play-lean build -->

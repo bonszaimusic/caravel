@@ -23,9 +23,23 @@ static UXL_DC_UNUSED void uxl_dc_outline(int x,int y,int w,int h,uint16_t c,uint
     cv_rrect(x+1,y+1,w-2,h-2,UXL_DC_R-1,bg,c);
 }
 /* the one panel of a page */
+#if CARAVEL_PHYS_BBD                                         /* PHYS looks at its MODEL too */
+#define UXL_BG(t) ((t)->engine|(unsigned)(t)->p[P_E0]<<8)
+static uint32_t snd_pic(uint32_t e,uint32_t k)   /* the same for preset k of engine e, or (NENGINES) the user preset in slot k */
+{
+    return e==NENGINES?up_engine(k)|up_model(k)<<8:e|(uint32_t)ENGINES[e]->presets[k].e[0]<<8;
+}
+static const char *snd_kind(uint32_t pic)         /* the engine's name; PHYS: its MODEL's */
+{
+    const uint32_t e=pic&255u;
+    return e==ENGI_PHYS?N_PHYS_MODEL[(pic>>8)%PM_COUNT]:ENGINES[e]->name;
+}
+#else
+#define UXL_BG(t) ((t)->engine)
+#endif
 static void uxl_pcp_eng_bg(unsigned engine,int x,int y,int w,int h);   /* ui_play_pages.h: the engine's picture */
 /* a graph panel; a big one (200 x 40 and more) carries the engine's picture on every page that has one (owner 2026-12-05) */
-static UXL_DC_UNUSED void uxl_dc_panel(int x,int y,int w,int h){cv_rrect(x,y,w,h,UXL_DC_R,T_SURF,T_BG);if(w>=200&&h>=30)uxl_pcp_eng_bg(TSEL->engine,x,y,w,h);}
+static UXL_DC_UNUSED void uxl_dc_panel(int x,int y,int w,int h){cv_rrect(x,y,w,h,UXL_DC_R,T_SURF,T_BG);if(w>=200&&h>=30)uxl_pcp_eng_bg(UXL_BG(TSEL),x,y,w,h);}
 /* the handle: a pearl on the value; num 0..3 = number of its knob (-1: none). hot: ring and halo in the scope colour.
  * under = the surface it lies on (the panel). */
 static UXL_DC_UNUSED void uxl_dc_handle(int x,int y,int hot,uint16_t c,int num,uint16_t under)

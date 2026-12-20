@@ -4,7 +4,7 @@
  * MIT: phys_dsp.c) and Rings' sympathetic strings (Emilie Gillet; MIT: phys_symp.c); this file is the
  * Felucca engine around them.
  *
- * MODEL picks one of four (the values are stored: new ones are appended):
+ * MODEL picks one of six (the values are stored: new ones are appended):
  *   MODAL   a bank of 12 band-pass modes (bells, bars, plates): STRC stretches the partials
  *           (below 0.25 compressed, 0.25..0.3 harmonic, above more and more inharmonic), BRIT
  *           keeps the high modes ringing and opens the strike, DAMP the decay (127 rings on),
@@ -23,11 +23,13 @@
  *           harp's): CHRD tunes them (OCT 5TH 4TH MAJ MIN SUS 7TH above the note, ROOT: the track's
  *           scale root, its fifth and octave around C3), SYMP how much they take from the string, BUZZ
  *           the curved bridge; BRIT, DAMP as STRNG
+ *   BBD     a tuned bucket-brigade delay with feedback, driven by an oscillator and noise (phys_bbd.c, since 2.5.0)
+ *   B.LOOP  the same, its ADSR repeating while the key is held
  * ACC is the accent at full velocity (brighter, longer, louder strike; velocity scales it), EXC
  * mixes the exciter itself into the output (the mallet / pick). The track's ENV / LFO -> FLT move BRIT.
  *
  * MODEL 4 was DRUM before 1.0: the kit is its own engine now (eng_drum.c); projects and user presets
- * that saved it load as that engine (core.h drum_from_phys).
+ * that saved it loaded as that engine up to 2.3 (core.h drum_from_phys); since 2.5.0 the value is BBD's.
  *
  * DUST (resonant particles, value 2 before 1.0) was dropped: MODEL 2 is MEMB now. Projects and
  * user presets saved before say so (project.c, upreset.c) and load DUST as MODAL bowed, its nearest
@@ -40,12 +42,26 @@
  * Cost (host, 8 notes asked = 3 voices): see the README and cpu_baseline.txt. */
 #include "phys_dsp.c"
 #include "phys_symp.c"
+#if CARAVEL_PHYS_BBD                                  /* MODEL 4, BBD, and 5, B.LOOP (core.h) */
+#include "phys_bbd.c"
+#endif
 
+#if CARAVEL_PHYS_BBD
+enum { PM_MODAL, PM_STRING, PM_MEMB, PM_SYMP, PM_BBD, PM_BLOOP, PM_COUNT = PM_BLOOP + BBD_LOOP };
+#else
 enum { PM_MODAL, PM_STRING, PM_MEMB, PM_SYMP, PM_COUNT };
+#endif
 #define PHYS_POLY 3
 /* output: model 1.0 -> this (VOICE_FS scale), then a soft knee; per model (a strike of all the modes in
  * phase peaks high but is short) */
-static const int32_t PHYS_GAIN[PM_COUNT] = {28000, 12000, 90000, 12000};
+static const int32_t PHYS_GAIN[PM_COUNT] = {28000, 12000, 90000, 12000,
+#if CARAVEL_PHYS_BBD
+    22000,
+#if BBD_LOOP
+    22000,
+#endif
+#endif
+};
 
 #ifdef PHYS_NO_CACHE
 #define PHYS_CACHE_OFF 1                                 /* (tests/phys_cache_equal.c: the reference) */
@@ -58,12 +74,22 @@ typedef struct {
         px_modal_t m;            /* MODAL, MEMB */
         px_string_t s;
         px_symp_t y;
+#if CARAVEL_PHYS_BBD
+        px_bbd_t b;
+#endif
     } u;
 } phys_slot_t;
 
 ENG_MEM_FITS("PHYS", sizeof(phys_slot_t) * PHYS_POLY);   /* (it sets ENG_MEM_PART) */
 
-static const char *const N_PHYS_MODEL[] = {"MODAL", "STRNG", "MEMB", "SYMP"};
+static const char *const N_PHYS_MODEL[] = {"MODAL", "STRNG", "MEMB", "SYMP",
+#if CARAVEL_PHYS_BBD
+    "BBD",
+#if BBD_LOOP
+    "B.LOOP",
+#endif
+#endif
+};
 static const char *const N_PHYS_CHORD[] = {"OCT", "5TH", "4TH", "MAJ", "MIN", "SUS", "7TH", "ROOT", 0};
 /* per model: STRC .. EXC under their own names (phys_desc; range and default as edit[], 0 = edit[]) */
 static const param_desc_t PHYS_D_HARM = {"HARM", F_PCT, 0, 127, 64, 0, 0};
@@ -71,9 +97,29 @@ static const param_desc_t PHYS_D_BEND = {"BEND", F_PCT, 0, 127, 0, 0, 0};
 static const param_desc_t PHYS_D_CHRD = {"CHRD", F_INT, 0, 127, 64, N_PHYS_CHORD, 0};
 static const param_desc_t PHYS_D_SYMP = {"SYMP", F_PCT, 0, 127, 20, 0, 0};
 static const param_desc_t PHYS_D_BUZZ = {"BUZZ", F_PCT, 0, 127, 0, 0, 0};
+#if CARAVEL_PHYS_BBD
+static const param_desc_t PHYS_D_WAVE = {"WAVE", F_PCT, 0, 127, 64, 0, 0};
+static const param_desc_t PHYS_D_NOISE = {"NOISE", F_PCT, 0, 127, 80, 0, 0};
+static const param_desc_t PHYS_D_TONE = {"TONE", F_PCT, 0, 127, 80, 0, 0};
+static const param_desc_t PHYS_D_FDBK = {"FDBK", F_PCT, 0, 127, 20, 0, 0};
+static const param_desc_t PHYS_D_BDMP = {"DAMP", F_PCT, 0, 127, 90, 0, 0};
+#if BBD_LINE
+static const char *const N_BBD_LINE[] = {"-19", "-12", "-7", "-5", "0", "+5", "+7", "+12", "+19", 0};   /* (BBD_RATIO) */
+static const param_desc_t PHYS_D_BMIX = {"LINE", F_INT, 0, 127, 0, N_BBD_LINE, 0};
+#else
+static const param_desc_t PHYS_D_BMIX = {"MIX", F_PCT, 0, 127, 0, 0, 0};
+#endif
+static const param_desc_t PHYS_D_GRIT = {"GRIT", F_PCT, 0, 127, 0, 0, 0};
+#endif
 static const param_desc_t *const PHYS_DESC[PM_COUNT][8] = {
     [PM_MEMB] = {0, &PHYS_D_HARM, 0, 0, 0, 0, &PHYS_D_BEND, 0},
     [PM_SYMP] = {0, &PHYS_D_CHRD, 0, 0, &PHYS_D_SYMP, 0, &PHYS_D_BUZZ, 0},
+#if CARAVEL_PHYS_BBD
+    [PM_BBD] = {0, &PHYS_D_WAVE, &PHYS_D_NOISE, &PHYS_D_TONE, &PHYS_D_FDBK, &PHYS_D_BDMP, &PHYS_D_BMIX, &PHYS_D_GRIT},
+#if BBD_LOOP
+    [PM_BLOOP] = {0, &PHYS_D_WAVE, &PHYS_D_NOISE, &PHYS_D_TONE, &PHYS_D_FDBK, &PHYS_D_BDMP, &PHYS_D_BMIX, &PHYS_D_GRIT},
+#endif
+#endif
 };
 
 static const param_desc_t *phys_desc(const track_t *t, uint32_t k)
@@ -127,6 +173,12 @@ static void phys_reset(phys_slot_t *S, uint32_t md, uint32_t seed)
         S->u.s.rng = seed;
         S->u.s.src = 1u << 30;
         break;
+#if CARAVEL_PHYS_BBD
+    case PM_BBD:
+    case PM_BLOOP:
+        S->u.b.rng = (int32_t)seed;
+        break;
+#endif
     default:
         S->u.m.rng = seed;
         break;
@@ -146,6 +198,12 @@ static void phys_note_on(track_t *t, voice_t *v)
     case PM_MEMB:
         S->u.m.trig = 1;                                 /* a retrigger strikes the ringing body again */
         break;
+#if CARAVEL_PHYS_BBD
+    case PM_BBD:                                         /* the ADSR strikes it */
+    case PM_BLOOP:
+        S->u.b.quiet = 0;
+        break;
+#endif
     default:                                             /* STRNG, SYMP */
         S->u.s.trig = 1;
         break;
@@ -163,6 +221,51 @@ static __attribute__((noinline)) void phys_symp_pitches(const track_t *t, const 
         f[k] = pitch_inc(clamp(p16, 0, 2047));
     }
 }
+
+#if CARAVEL_PHYS_BBD
+/* voice.c, once a block: 1 = the part plays BBD */
+static int phys_is_bbd(const track_t *t) { return t->engine == ENGI_PHYS && (uint32_t)t->p[P_E0] % PM_COUNT >= PM_BBD; }
+/* after env_tick (st0: the stage before it): the ADSR goes to the exciter, with the velocity; a voice whose release
+ * has ended rings on until its line is silent. Returns the voice's amplitude (Q15) */
+static int32_t phys_bbd_env(track_t *t, voice_t *v, int32_t env, uint32_t st0)
+{
+    phys_slot_t *S = phys_slot_of(t, v);
+    if (!S || st0 == 4u)                                 /* given up: this block fades it */
+        return 0;
+    if (S->model < PM_BBD)
+        return 32767;                                    /* (phys_render resets it) */
+    S->u.b.ex1 = mulq15(env, v->vel * 258);
+#if BBD_LOOP
+    if (S->model == PM_BLOOP && v->stage == 2u) {        /* held: DEC is 1 % from SUS (ENV SYNC's DEC is that time): again */
+        int32_t sus = (int32_t)t->p[P_SUS] << 17;
+        if (v->env - sus <= ((1 << 24) - sus) / 100)
+            v->stage = 1;
+    }
+#endif
+    if (!v->active && st0 == 3u && S->u.b.quiet < PX_BEND) {
+        v->active = 1;
+        v->stage = 3;
+        v->env = (1 << 12) - 1;
+    }
+    return 32767;
+}
+#endif
+
+#if CARAVEL_PHYS_BBD
+/* the end of phys_render for BBD, without calls per sample: no exciter (E7 is GRIT), the voice's gain as one ramp */
+static __attribute__((noinline)) void phys_bbd_out(const int32_t *y, int32_t *out, const vmod_t *m, uint32_t n)
+{
+    int32_t am = m->amp0 * (VOICE_FS * 2), dam = (m->amp1 - m->amp0) * (VOICE_FS * 2 / CTL);
+    const int32_t g = PHYS_GAIN[PM_BBD];
+    uint32_t i;
+    for (i = 0; i < n; i++, am += dam) {
+        int32_t s = px_mi(y[i], g, 20);
+        if (s > 24000 || s < -24000)
+            s = soft_knee(s, 24000);
+        out[i] += px_mi(s, am, 30);
+    }
+}
+#endif
 
 static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
@@ -226,6 +329,15 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         px_string_run(&B, &S->u.s, ax, y, n);
         break;
     }
+#if CARAVEL_PHYS_BBD
+    case PM_BBD:
+    case PM_BLOOP: {
+        px_bbd_block(&S->u.b, f0, p[P_E3], m->cutoff, m->shape - (64 << 8), p[P_E4], p[P_E5], p[P_E6], p[P_E7], n);
+        px_bbd_run(&S->u.b, &v->ph[0], f0, p[P_E1], p[P_E2], y, n);
+        phys_bbd_out(y, out, m, n);
+        return;
+    }
+#endif
     default: {                                           /* SYMP */
         px_string_blk_t B;
         uint32_t f[PX_NSYMP];
@@ -263,6 +375,26 @@ static const preset_t PHYS_PRESETS[] = {
     /* SYMP: {MODEL, CHRD, BRIT, DAMP, SYMP, ACC, BUZZ, EXC} */
     {"DRONE STRING", {PM_SYMP, 127, 80, 88, 64, 100, 92, 0}, {0, 100, 127, 90}, 0, 0, FX(0, 10, 20, 50), PAT(3)},
     {"HARP", {PM_SYMP, 8, 62, 74, 60, 90, 0, 0}, {0, 100, 127, 80}, 0, 0, FX(0, 20, 20, 60), PAT(3)},
+#if CARAVEL_PHYS_BBD
+    /* BBD: {MODEL, WAVE, NOISE, TONE, FDBK (64 = none), DAMP, MIX or LINE (64 = 0), GRIT} */
+#define BM(x) (BBD_LINE ? 64 : (x))
+    {"BUCKET STRING", {PM_BBD, 85, 127, 100, 122, 84, BM(127), 0}, {0, 18, 0, 20}, 0, 0, FX(0, 0, 20, 40), PAT(3)},
+    {"HOLLOW PIPE", {PM_BBD, 127, 70, 74, 10, 60, BM(120), 0}, {62, 80, 100, 50}, 0, 0, FX(0, 0, 10, 50), PAT(3)},
+    {"BOWED SAW", {PM_BBD, 85, 56, 84, 119, 70, BM(118), 12}, {66, 90, 110, 60}, 0, 0, FX(0, 0, 10, 50), PAT(3)},
+    {"BUCKET BASS", {PM_BBD, 85, 20, 62, 112, 46, BM(110), 60}, {0, 52, 0, 30}, 24, 1, FX(0, 0, 0, 10), PAT(3)},
+    {"BROKEN TINE", {PM_BBD, 0, 24, 108, 4, 100, BM(100), 84}, {0, 26, 0, 20}, 0, 0, FX(0, 0, 30, 40), PAT(7)},
+    {"CLOCK PAD", {PM_BBD, 80, 30, 70, 112, 66, BM(96), 20}, {84, 90, 100, 80}, 0, 0, FX(0, 0, 10, 60), PAT(5)},
+#if BBD_LINE
+    {"FIFTH REED", {PM_BBD, 88, 12, 92, 114, 84, 92, 0}, {40, 80, 112, 40}, 0, 0, FX(0, 0, 10, 40), PAT(3)},
+#endif
+#if BBD_LOOP
+    {"BUCKET LOOP", {PM_BLOOP, 85, 100, 96, 118, 80, BM(120), 10}, {0, 58, 0, 40}, 0, 0, FX(0, 0, 30, 40), PAT(3)},
+#endif
+    {"ROUND BASS", {PM_BBD, 33, 5, 51, 96, 105, BM(120), 60}, {0, 52, 7, 69}, 29, 1, FX(0, 0, 0, 0), PAT(3)},
+    {"BRASS SWELL", {PM_BBD, 85, 0, 114, 78, 80, BBD_LINE ? 72 : 120, 55}, {79, 24, 62, 93}, -2, 0, FX(0, 0, 0, 0), PAT(5)},
+    {"SOFT MELODY", {PM_BBD, 26, 11, 90, 110, 47, BM(120), 48}, {0, 90, 110, 73}, 0, 0, FX(0, 0, 0, 0), PAT(3)},
+    {"SLOW HORIZON", {PM_BBD, 62, 5, 78, 77, 64, BM(120), 12}, {112, 72, 105, 113}, -11, 0, FX(0, 0, 0, 0), PAT(5)},
+#endif
 };
 
 static const engine_t ENG_PHYS = {

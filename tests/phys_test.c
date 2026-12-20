@@ -27,7 +27,7 @@
 #endif
 
 static int fails;
-static const char *const MN[PM_COUNT] = {"MODAL", "STRING", "MEMB", "SYMP"};
+static const char *const MN[PM_COUNT] = {"MODAL", "STRING", "MEMB", "SYMP", "BBD", "B.LOOP"};   /* the last two: phys_bbd_test.c */
 
 /* ------------------------------------------------------------ stability --- */
 typedef struct { int32_t peak; int64_t sum; uint32_t n, clamp; int32_t tail; } st_t;
@@ -95,8 +95,8 @@ static void stability(void)
     static const uint8_t NOTES[] = {0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 127};
     static const int32_t STRC[] = {0, 16384, 17039, 39321, 65535}, C2[] = {0, 65535};
     uint32_t md, ni, a, b, c, d, e, cases = 0, bad = 0;
-    int32_t worst[PM_COUNT] = {0};
-    for (md = 0; md < PM_COUNT; md++)
+    int32_t worst[PM_SYMP + 1] = {0};
+    for (md = 0; md <= PM_SYMP; md++)
         for (ni = 0; ni < sizeof NOTES; ni++)
             for (a = 0; a < 5u; a++)
                 for (b = 0; b < 2u; b++)
@@ -131,8 +131,8 @@ static void stability(void)
                                 }
                             }
     printf("phys_test: stability: %u renders (%u models x notes 0..127 x STRC, BRIT, DAMP, POS, BOW corners), largest output",
-           cases, (uint32_t)PM_COUNT);
-    for (md = 0; md < PM_COUNT; md++)
+           cases, (uint32_t)PM_SYMP + 1u);
+    for (md = 0; md <= PM_SYMP; md++)
         printf(" %s %.2f", MN[md], worst[md] / 1048576.0);
     printf(" (limit 16, strings 24, SYMP 32): %s\n", bad ? "FAIL" : "ok");
     fails += bad != 0;
@@ -309,7 +309,7 @@ static void demo_write(const char *dir, const char *name, uint32_t secs, void (*
 }
 
 /* a phrase per preset: (time in 1/8 s, note, length in 1/8 s, velocity); chords share a time */
-#define NPHRASE 9
+#define NPHRASE 9                                       /* the BBD sounds after them: the last one */
 static const uint8_t PHRASE[NPHRASE][24][4] = {
     {{0, 84, 6, 110}, {6, 91, 6, 80}, {12, 96, 6, 100}, {20, 88, 8, 70}, {28, 79, 10, 110}, {29, 86, 10, 90},
      {30, 91, 10, 90}, {44, 84, 12, 120}},                                                  /* BELL TREE */
@@ -370,10 +370,10 @@ static void play_model(uint32_t f, uint32_t md)
 
 static void demos(const char *dir)
 {
-    static const char *const MD[PM_COUNT] = {"model_modal", "model_string", "model_memb", "model_symp"};
+    static const char *const MD[PM_COUNT] = {"model_modal", "model_string", "model_memb", "model_symp", "model_bbd", "model_bloop"};
     uint32_t i;
     char name[64];
-    for (i = 0; i < ENG_PHYS.npresets && i < NPHRASE; i++) {
+    for (i = 0; i < ENG_PHYS.npresets; i++) {
         uint32_t k, j = 0;
         for (k = 0; ENG_PHYS.presets[i].name[k] && j + 1u < sizeof name; k++)
             name[j++] = ENG_PHYS.presets[i].name[k] == ' ' ? '_' : (char)(ENG_PHYS.presets[i].name[k] | 0x20);
@@ -387,7 +387,7 @@ static void demos(const char *dir)
 
 int main(int argc, char **argv)
 {
-    if (ENG_PHYS.npresets > NPHRASE) {
+    if (ENG_PHYS.npresets > NPHRASE && ENG_PHYS.presets[NPHRASE].e[0] < PM_BBD) {
         printf("phys_test: %u factory presets, %u demo phrases: add one\n", ENG_PHYS.npresets, NPHRASE);
         fails++;
     }

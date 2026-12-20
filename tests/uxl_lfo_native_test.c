@@ -1513,6 +1513,7 @@ static void mod_engine_context_pages(void)
         song.sel=t;build_enter(pg);mod_ui_slot=0;ui_input();
         ui.hot_t=0;uxl.hot_t=0;
         const uint8_t req=TSEL->eng_req,eff=TSEL->engine;
+        TSEL->p[P_E0]=(int16_t)(t==3u?4:0);                 /* PHYS: MODAL, and BBD, which has a shape */
         const uint16_t accent=lcd_colour(T_ACCENT),bg=lcd_colour(T_BG),
                        mid=lcd_colour(T_MID),text=lcd_colour(T_TEXT);
         for(unsigned d=0;d<NELEM(dest);d++){
@@ -1529,7 +1530,7 @@ static void mod_engine_context_pages(void)
                     unsigned why=UXL_MOD_AVAILABLE;
                     if(dest[d]!=MD_CUT){
                         if(r!=e)why=UXL_MOD_PENDING;
-                        else if(dest[d]==MD_SHP&&engines[e]==ENGI_PHYS)why=UXL_MOD_NO_SHAPE;
+                        else if(dest[d]==MD_SHP&&engines[e]==ENGI_PHYS&&TSEL->p[P_E0]<4)why=UXL_MOD_NO_SHAPE;
                     }
                     const unsigned blocked=why!=UXL_MOD_AVAILABLE?1u<<slot:0u;
                     const char *want=why==UXL_MOD_PENDING?"ENGINE CHANGE PENDING":
@@ -1580,7 +1581,7 @@ static void mod_engine_context_pages(void)
     context();
     printf("PASS MOD engine context: %u frames + stable repeats, %u unforced transitions\n",frames,transitions);
 }
-/* SHP is stored in every engine, but PHYS has no SHP consumer.
+/* SHP is stored in every engine, but PHYS has no SHP consumer, but for BBD and B.LOOP (MODEL 4, 5: track 4).
  * Rotate signs/polarities over the tracks. Change only effective engine
  * within each sweep to exercise unforced redraw and pending transitions. */
 static void direct_shape_pages(void)
@@ -1598,13 +1599,14 @@ static void direct_shape_pages(void)
         else{context();if(mode)uxl_group_set(UXL_MOVE,g);}
         const uint8_t req=TSEL->eng_req,eff=TSEL->engine;
         TSEL->p[P_LD_SHP]=(int16_t)(t==0u?-64:t==1u?63:t==2u?0:17);
+        TSEL->p[P_E0]=(int16_t)(t==3u?4:0);
         TSEL->p[P_LPOL]=(int16_t)(t&1u);
         for(unsigned r=0;r<NELEM(engines);r++){
             TSEL->eng_req=engines[r];
             unsigned prior=255u;
             for(unsigned e=0;e<NELEM(engines);e++){
                 TSEL->engine=engines[e];
-                const unsigned why=r!=e?UXL_LFO_SHP_PENDING:engines[e]==ENGI_PHYS?UXL_LFO_SHP_UNAVAILABLE:0u;
+                const unsigned why=r!=e?UXL_LFO_SHP_PENDING:engines[e]==ENGI_PHYS&&TSEL->p[P_E0]<4?UXL_LFO_SHP_UNAVAILABLE:0u;
                 const char *cue=why==UXL_LFO_SHP_PENDING?"ENGINE CHANGE PENDING":why==UXL_LFO_SHP_UNAVAILABLE?"NO SHP IN PHYS":0;
                 uint32_t seed=rng_state;
                 take(&before);ui.force=0;
@@ -1757,6 +1759,7 @@ static void dest_gauge_and_fade(void)
         if(build)build_enter(pg);else uxl_group_set(UXL_MOVE,g);
         for(unsigned e=0;e<NELEM(states);e++){
             TSEL->eng_req=states[e].requested;
+            TSEL->p[P_E0]=0;                                /* PHYS: MODAL, without a shape */
             TSEL->engine=states[e].effective;
             for(unsigned s=0;s<NELEM(shapes);s++){
                 TSEL->p[P_LD_SHP]=shapes[s];ui.hot_t=0;uxl.hot_t=0;

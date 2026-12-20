@@ -1,27 +1,35 @@
-# Caravel 2.3.2
+# Caravel 2.5.0
 
-Released 2026-12-19. [Downloads](https://github.com/bonszaimusic/caravel/releases/tag/v2.3.2). Caravel 2.3.2 tidies the sound and ARP pages: a control that stood on two or three pages of the same button is now on one. It also puts right the status line in PLAY. The sound and the project format are unchanged. What is new in 2.3 is in the [release notes of 2.3.0](https://github.com/bonszaimusic/caravel/blob/v2.3.2/docs/release-2.3.0.md).
+Released 2026-12-20. [Downloads](https://github.com/bonszaimusic/caravel/releases/tag/v2.5.0). Caravel 2.5.0 gives the PHYS engine two new models, `BBD` and `B.LOOP`, with twelve sounds, and shows each PHYS model in its own colour. There is no 2.4. **Read “Project format” below before you go back to an older version.** The checks are listed at the end, including what has not been run.
 
-## What has changed
+## What is new
 
-- **PLAY, EDIT:** the pages that only repeated knobs of `KNOBS` and `EDIT` are gone. PHYS, DRONE, ENSEMBLE and NOISE have 5 pages instead of 7, ANALOG has 6 instead of 8.
-- **ANALOG, the filter type:** `TYPE` (`LP`, `BP`, `HP`) is KNOB 3 on the page `MORE`, in PLAY and BUILD. The page `FILTER` is gone; `CUT`, `RES` and `KTR` are where they were, on `EDIT 2` in BUILD and on `KNOBS` and `DRIVE` in PLAY.
-- **ANALOG in PLAY:** the page with `DRV` and `KTR` is called `DRIVE` (before: `EDIT 2`).
-- **MUTE** is on the MIXER and in GLO SET (hold GLO). It is no longer on `VOICE 2`.
-- **PLAY, ARP:** two pages instead of three. The second one is `ARP 2`, as in BUILD, with `ORD` on KNOB 4, in the set LEAN too.
+### PHYS: BBD and B.LOOP, a tuned delay line
 
-`PAN` stays on `VOICE 2` and on the MIXER, because a step can lock it only from a sound page.
+- **`MODEL` has six values instead of four.** `BBD` feeds an oscillator and noise into a short delay line (a bucket brigade) that is tuned to the note; its feedback makes it ring. It plays tones between an oscillator and a string: hollow pipes, bowed sounds, basses, slow pads.
+- **Seven controls of its own:** `WAVE`, `NOISE` and `TONE` shape what goes in; `FDBK` sets how long the line rings (left of the middle hollow, with odd overtones only), `DAMP` how bright it stays, `LINE` its pitch against the oscillator (`-19` to `+19` semitones), `GRIT` how coarse it is.
+- **`B.LOOP`** is the same line with an envelope that repeats: attack and decay start over while you hold the key, `DEC` sets the speed.
+- **`SHP` works with both:** ENV, LFO and MOD move `FDBK`, for each voice on its own.
+- **Twelve sounds**, after HARP in the PHYS list: BUCKET STRING, HOLLOW PIPE, BOWED SAW, BUCKET BASS, BROKEN TINE, CLOCK PAD, FIFTH REED, BUCKET LOOP, ROUND BASS, BRASS SWELL, SOFT MELODY and SLOW HORIZON. The short, plucked ones are quieter than the held ones, as with the other PHYS models.
+- The web editor knows the two models and the twelve sounds.
+- [Manual: PHYS](https://bonszaimusic.github.io/caravel/manual/phys/)
 
-## What is fixed
+### See which PHYS model you play
 
-- **PLAY, the status line** above the page strip (`HARM C HOLD`, `RANDOM READY`, `JOURNEY OFF`) stood directly on the strip and looked cut at the bottom.
+- **Each model has its own colour and lines** behind the knobs: `MODAL` green, `STRNG` straw, `MEMB` clay, `SYMP` sea blue, `BBD` violet, `B.LOOP` berry. The picture changes as you turn `MODEL`. The MIXER shows it too.
+- **The PRESETS list and the strip that shows while PRESETS turns** have the picture of every sound's engine, and name PHYS sounds by their model. The chosen sound has a cyan frame instead of a cyan bar.
+- The palettes MONO and GREY stay plain.
 
 ## Project format
 
-Unchanged: projects, presets and backups of 2.2.0, 2.3.0, 2.3.1 and 2.3.2 open on all four. Only pages changed; stored step locks and recorded movements are untouched. Coming from 2.1.1 or older, read the [notes of 2.2.0](https://github.com/bonszaimusic/caravel/blob/v2.3.2/docs/release-2.2.0.md#project-format-read-this-before-saving). If you made your own page set (MY 1, MY 2) with 2.2.0 or older, read the [note of 2.3.0](https://github.com/bonszaimusic/caravel/blob/v2.3.2/docs/release-2.3.0.md#project-format).
+- Projects, presets and backups of 2.2.0 and 2.3.x open in 2.5.0 and sound as before. A project without `BBD` and `B.LOOP` opens on all of them.
+- **A project that uses `BBD` or `B.LOOP` opens on 2.2.0 to 2.3.2, but sounds different there:** these versions do not know the two models and play the track as `MODAL` or `STRNG`. Load it in 2.5.0 again and it is right, as long as the older version did not save over it.
+- **Own sounds (USER) made with `BBD` or `B.LOOP` do not survive an older version.** Back up before you go back.
+- Coming from 2.1.1 or older, read the [notes of 2.2.0](https://github.com/bonszaimusic/caravel/blob/v2.5.0/docs/release-2.2.0.md#project-format-read-this-before-saving). If you made your own page set (MY 1, MY 2) with 2.2.0 or older, read the [note of 2.3.0](https://github.com/bonszaimusic/caravel/blob/v2.5.0/docs/release-2.3.0.md#project-format).
 
 ## Checks
 
-- **Run locally:** `tools/ci.sh release` (host tests with sanitizers, target build and budgets, emulator, fuzzing). All sound pages of the seven engines were counted in the emulator, in PLAY and BUILD: no control twice, none missing.
-- **NOT RUN:** this release package and these changes on an FM-1, and its update path.
+- **Run locally:** `tools/ci.sh release` (host tests with sanitizers, target build and budgets, emulator, fuzzing). For the two models: pitch from C1 to C7, the extremes of all knobs (every voice ends), saving and loading in projects and USER sounds.
+- **On an FM-1, with a test build of the same models:** four `BBD` tracks with the sequencer, 63 % load (66 % at most), no voice dropped in four minutes. The colours were looked at with a later test build.
+- **NOT RUN:** this release package on an FM-1, and its update path.
 - **Not available:** hosted CI.

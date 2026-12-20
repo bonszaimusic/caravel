@@ -29,8 +29,19 @@ static const char *const PRESET_CAT[NENGINES] = {
     "BLLUP",                     /* 6 TRIO: FAT BASS, ARP LEAD, SYNC LEAD, RING BELL, CHIP CHOIR */
     "KKKKK",                     /* 7 WHEEL: the organs */
     "PFPP",                      /* 8 GRAIN: CLOUD PAD, GLITCH, FROZEN, SHIMMER */
-    "UUUPUDDPU",                 /* 9 PHYS: BELL TREE, MARIMBA, PLUCK, BOWED METAL, KALIMBA, HAND DRUM, TOMS, DRONE
-                                  * STRING, HARP */
+    "UUUPUDDPU"
+#if CARAVEL_PHYS_BBD
+    "ULPBUP"                     /* BUCKET STRING, HOLLOW PIPE, BOWED SAW, BUCKET BASS, BROKEN TINE, CLOCK PAD */
+#if BBD_LINE
+    "L"                          /* FIFTH REED */
+#endif
+#if BBD_LOOP
+    "U"                          /* BUCKET LOOP */
+#endif
+    "BLLP"                       /* ROUND BASS, BRASS SWELL, SOFT MELODY, SLOW HORIZON */
+#endif
+    ,                            /* 9 PHYS: first BELL TREE, MARIMBA, PLUCK, BOWED METAL, KALIMBA, HAND DRUM, TOMS, DRONE
+                                  * STRING, HARP; then the BBD ones */
     "DDDDD",                     /* 10 DRUM: DRUM KIT; 1.5.6: DEEP KIT, TIGHT KIT, PERC KIT */
     "PPPPFFFPFFFP",              /* 11 NOISE (Caravel's presets, eng_noise_cv.c): OPEN WIND, NOISE CHORD, SLOW SWEEP, BROWN TIDE,
                                   * CRUSHED AIR (F), RAIN ROOF (F), EMBERS (F), LOW BUZZ, CHIP HUM (F), SCREAM (F),

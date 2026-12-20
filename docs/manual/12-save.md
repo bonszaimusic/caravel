@@ -131,14 +131,16 @@ in PLAY, tap SAVE, tap SAVE -> "USER" and "U01"
 **Where:** PLAY·ALL ● · PLAY·LEAN ○ · BUILD ● — in PLAY: tap [SAVE], page 3 of 5; in BUILD: tap [SAVE], turn SELECT +2 · applies to: all tracks
 <!-- /manual:where-out -->
 
-<!-- manual:covers page-presets 610620d774dd -->
+<!-- manual:covers page-presets acef6f0933ae -->
 
 **For:** finding a factory sound for the selected track; it plays at once, while you browse. After a load the header says `HOLD [SAVE] UNDO`: hold [SAVE] for the sound from before the browsing.
+
+Each row has its engine's picture; the chosen one has a cyan frame.
 
 | Knob | On the screen | What it does |
 | --- | --- | --- |
 | K1 | `No.` | The next or previous preset (`SINE KEY`), loaded onto the track straight away. |
-| K2 | `ENGINE` | Jumps to the first preset of another engine: `ANALOG`, `PHYS`, `SEM`, `HADES`, `DRONE`, `ENSEMB` (the list names it, for example `ANLG`). |
+| K2 | `ENGINE` | Jumps to the first preset of another engine: `ANALOG`, `PHYS`, `SEM`, `HADES`, `DRONE`, `ENSEMB` (the list names it, for example `ANLG`; PHYS by its model, [14.2](14-phys.md#142-edit-1-the-model-and-its-body)). |
 | K3 | `FAV` | Marks the preset as a favourite: the `FAV` chip is filled while it is one. |
 | K4 | `LIST` | Which presets the list shows: all of them, or `LIST FAV` (your favourites; `NO FAVORITES` when there are none), `LIST BASS`, `LIST LEAD`, `LIST PAD` in a filled chip. |
 
@@ -147,7 +149,7 @@ in BUILD, tap SAVE, turn SELECT +2, wait 2000 -> "ANLG" and "ACID" and "No." and
 in PLAY, tap SAVE, turn SELECT +2 -> "No." and "ENGINE" and "FAV" and "LIST"
 in BUILD, tap SAVE, turn SELECT +2, turn K1 +1 -> "SINE KEY"
 in BUILD, tap SAVE, turn SELECT +2, turn K1 +1, wait 2000, tap HOME -> "TRACKS" and "SINE KEY"
-in BUILD, tap SAVE, turn SELECT +2, turn K2 +1 -> "PHYS" and "BELL TREE"
+in BUILD, tap SAVE, turn SELECT +2, turn K2 +1 -> "MODAL" and "BELL TREE"
 in BUILD, tap SAVE, turn SELECT +2, turn K2 +3 -> "HADES" and "DEEP SUB"
 in BUILD, tap SAVE, turn SELECT +2, turn K3 +1 -> "FAV"
 in BUILD, tap SAVE, turn SELECT +2, turn K4 +1 -> "LIST FAV" and "NO FAVORITES"

@@ -468,12 +468,29 @@ static uint8_t uxl_eng_bg_off;                                /* tests only: the
 #endif
 static void uxl_pcp_eng_bg(unsigned engine, int x, int y, int w, int h)
 {
+#if PHYS_PICS
+    const unsigned model = engine >> 8;                          /* (UXL_BG) */
+    engine &= 255u;
+#endif
     unsigned st = uxl_eng_style_of(engine);                /* of the track the panel or row shows, whichever painter draws it */
 #ifdef UXL_ENG_BG_TEST
     if (uxl_eng_bg_off) return;
 #endif
     if (!st || uxl_eng_plain()) return;
     st--;
+#if PHYS_PICS
+    /* PHYS: from the engine's green at the top into a colour of the MODEL, and the lines in the model's way. Colour; half waves of the
+     * first line, how many more from line to line; height (of 64 panel rows), how much more from line to line; the grid (wide: buckets) */
+    static const uint8_t PHYS_LOOK[6][8] = {
+        {22, 92, 26, 1, 1, 5, 0, 3},                        /* MODAL: partials, leaf green */
+        {104, 92, 8, 1, 0, 4, 0, 3},                        /* STRNG: swinging strings, straw yellow */
+        {100, 40, 26, 1, 0, 2, 3, 3},                       /* MEMB: a skin pushed up, clay */
+        {4, 74, 108, 2, 1, 4, 0, 3},                        /* SYMP: strings against each other, sea */
+        {74, 40, 140, 2, 0, 6, 0, 14},                      /* BBD: buckets, violet */
+        {130, 28, 92, 4, 0, 6, 0, 14},                      /* B.LOOP: buckets, again and again, berry */
+    };
+    const uint8_t *const lk = PHYS_LOOK[model % 6u];
+#endif
     static const uint8_t TOP[7][3] = {{30, 22, 12}, {18, 26, 8}, {12, 14, 46}, {30, 10, 14}, {4, 22, 28}, {30, 14, 32}, {18, 16, 34}};
     static const uint8_t BOT[7][3] = {{52, 38, 20}, {40, 56, 16}, {26, 30, 92}, {64, 20, 26}, {10, 60, 66}, {56, 26, 52}, {50, 46, 90}};
     static const uint8_t GLW[7][3] = {{210, 150, 60}, {0, 0, 0}, {0, 0, 0}, {255, 60, 50}, {110, 220, 200}, {0, 0, 0}, {0, 0, 0}};
@@ -485,6 +502,9 @@ static void uxl_pcp_eng_bg(unsigned engine, int x, int y, int w, int h)
     for (int row = 1; row < h - 1; row++) {
         int t = row * 100 / (h - 1);
         uint16_t a = uxl_eng_rgb(TOP[st][0], TOP[st][1], TOP[st][2]), b = uxl_eng_rgb(BOT[st][0], BOT[st][1], BOT[st][2]);
+#if PHYS_PICS
+        if (st == 1u) b = uxl_eng_rgb(lk[0], lk[1], lk[2]);
+#endif
         uint16_t base = ux_mix(T_SURF, ux_mix(a, b, st == 3u ? t * t / 100 : t), str);
         uxl_eng_row(x, y, w, h, row, base);
         if (has_glow) {
@@ -518,6 +538,23 @@ static void uxl_pcp_eng_bg(unsigned engine, int x, int y, int w, int h)
         }
         case 1:   /* PHYS: strings between two posts, each with a standing wave */
             ink = ux_mix(T_SURF, uxl_eng_rgb(190, 225, 120), lt ? 20 : 30);
+#if PHYS_PICS
+            ink = ux_mix(T_SURF, uxl_eng_rgb(lk[0] + 115, lk[1] + 115, lk[2] + 115), lt || h < 40 ? 20 : 32);   /* (a row has text on them) */
+            for (int j = 1; j <= 5; j++) {
+                const int yj = y + h * j / 6, gr = lk[7], k = lk[3] + lk[4] * (j - 1);
+                const int amp = (lk[5] + lk[6] * (j - 1)) * h / 64, sg = (j & 2) && !lk[6] ? 1 : -1;
+                int ya = yj;
+                cv_rect(x + 5, yj - 4, 2, 9, ink);
+                cv_rect(x + w - 7, yj - 4, 2, 9, ink);
+                for (int xx = x + 8; xx < x + w - 10; xx += gr) {
+                    const int yy = yj + sg * amp * uxl_sin(180 * k * (xx - x - 8) / (w - 18)) / 256;
+                    cv_rect(xx, ya < yy ? ya : yy, 1, (ya < yy ? yy - ya : ya - yy) + 1, ink);
+                    cv_rect(xx, yy, xx + gr > x + w - 8 ? x + w - 8 - xx : gr, 1, ink);
+                    ya = yy;
+                }
+            }
+            break;
+#endif
             for (int j = 1; j <= 5; j++) {
                 const int yj = y + h * j / 6, amp = 2 + (j & 1) * 2, sg = (j & 2) ? 1 : -1;
                 cv_rect(x + 5, yj - 4, 2, 9, ink);
@@ -709,6 +746,22 @@ static void uxl_pcp_engine(int e, const uxl_pcp_t *o, unsigned hot)
     case 4:{        /* PHYS, by model: 0 MODAL 1 STRNG 2 MEMB 3 SYMP */
         uint16_t cs=uxl_pcp_c(hot,0,1),cd=uxl_pcp_c(hot,2,2),cp=uxl_pcp_c(hot,3,3),c0=uxl_pcp_c(hot,0,0),c1=uxl_pcp_c(hot,1,1);
         int M=(int)TSEL->p[P_E0];
+#if PHYS_PICS
+        if(M>=PM_BBD){    /* WAVE with NOISE on it; TONE: the tilt below it and to the right; FDBK: the repeats, every other one down when inverted */
+            int wy=PSP0+15,px=14,py=wy,fb=(int)nv[3]-64,inv=fb<0,h=26<<8;
+            unsigned r=1;
+            for(int x=14;x<=108;x+=2){
+                int ph=((x-14)*512/47)&511,tri=ph<256?ph-128:383-ph,saw=ph/2-128,sq=ph<256?127:-127,w=(int)nv[0],y;
+                y=w<42?(uxl_sin(ph*360/512-90)/2*(42-w)+tri*w)/42:w<85?(tri*(85-w)+saw*(w-42))/43:(saw*(127-w)+sq*(w-85))/42;
+                r=r*1103515245u+12345u;
+                y=(y*(160-(int)nv[1])+((int)(r>>16&255)-128)*(int)nv[1])/160;
+                y=wy-y*13/128;if(x>14)cv_line_t(px,py,x,y,c0,2);px=x;py=y;}
+            uxl_pcp_g_filter(132,94,0,nv[2],0,cd);
+            fb=64-(inv?-fb:fb);fb=256-fb*fb/17;                  /* a repeat's share, Q8 */
+            for(int i=0;i<10;i++){int hh=h>>9;if(hh<1)hh=1;cv_rect(16+i*10,inv&&(i&1)?PSP1-12:PSP1-12-hh,6,hh,i?cp:c1);h=h*fb>>8;}
+            break;
+        }
+#endif
         /* K1/K2 (left) */
         if(M==0||M==2){   /* spectrum: positions by STRC (modal) or HARM (membrane: inharmonic -> harmonic), heights by BRIT */
             static const int DRUM[12]={100,159,214,230,265,292,300,331,342,363,380,398};
@@ -1105,7 +1158,7 @@ static void uxl_pcp_body(const uxl_tg_t tg[4], uint32_t n, uint32_t area, uint32
     unsigned hot = uxl.hot_t ? uxl.hot_k : 255u;
     uxl_pcp_strip(44);
     if (area == UXL_SOUND && g == 0u && TSEL->engine == ENGI_PHYS && !uxl.cap_view)   /* PHYS: the model decides what K1..K4 are */
-        uxl_pc_chip(182, 28, 48, N_PHYS_MODEL[(unsigned)TSEL->p[P_E0] & 3u], T_ACCENT, T_ACCENT, 0);
+        uxl_pc_chip(182, 28, 48, N_PHYS_MODEL[(unsigned)TSEL->p[P_E0] % PM_COUNT], T_ACCENT, T_ACCENT, 0);
 #if !UXL_LOOP_PAGE
     if (uxl.cap_view) {
         uxl_pcp_rec();

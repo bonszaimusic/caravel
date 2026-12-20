@@ -11,9 +11,15 @@
 #include "matrix_fixture.h"
 
 static void settle_ms(unsigned ms) { while (ms > 23u) { web_render(1024); ms -= 23u; } web_render(1024); }
+#if CARAVEL_PHYS_BBD                                        /* PHYS: a look per MODEL, each tested as an engine of its own */
+#define NENG7 12u
+static const unsigned ENG7[NENG7] = {0, ENGI_PHYS, ENGI_SEM, ENGI_HADES, ENGI_DRONE, ENGI_ENSEMBLE, ENGI_NOISE, ENGI_PHYS, ENGI_PHYS, ENGI_PHYS, ENGI_PHYS, ENGI_PHYS};
+static const char *const ENAME[NENG7] = {"ANALOG", "PHYS", "SEM", "HADES", "DRONE", "ENSEMBLE", "NOISE", "STRNG", "MEMB", "SYMP", "BBD", "BLOOP"};
+#else
 #define NENG7 7u
 static const unsigned ENG7[NENG7] = {0, ENGI_PHYS, ENGI_SEM, ENGI_HADES, ENGI_DRONE, ENGI_ENSEMBLE, ENGI_NOISE};
 static const char *const ENAME[NENG7] = {"ANALOG", "PHYS", "SEM", "HADES", "DRONE", "ENSEMBLE", "NOISE"};
+#endif
 static uint16_t frame_on[240 * 240], frame_off[240 * 240];
 static unsigned frames_done, pic_px;
 static uint8_t light_done_e[NENG7];
@@ -145,6 +151,7 @@ int main(void)
         const int plain = ux.mono || ux.key == ux.text;
         for (unsigned e = 0; e < NENG7; e++) {
             use_engine(ENG7[e]);
+            if (ENG7[e] == ENGI_PHYS) trk[0].p[P_E0] = e > 6u ? (int16_t)(e - 6u) : 0;
             sound_context();
             unsigned ng = uxl_view_ng(UXL_SOUND);
             for (unsigned pos = 0; pos < ng; pos++) {

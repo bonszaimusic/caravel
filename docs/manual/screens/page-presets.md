@@ -35,7 +35,7 @@ Image *presets*: `in BUILD, tap SAVE, turn SELECT +2, wait 2000`
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
 | K1 | ? | PWM STR → SUB BASS |
-| K2 | ? | PWM STR, ANLG, ANLG, ANLG, ACID, SINE KEY, RAVE → STRINGS, BELL TREE, PHYS, PHYS, PHYS, MARIMBA, PLUCK |
+| K2 | ? | PWM STR, ANLG, ANLG, ANLG, ACID, SINE KEY, RAVE → STRINGS, BELL TREE, MODAL, MODAL, MARIMBA, PLUCK, STRNG |
 | K3 |  | nothing |
 | K4 | ? | ACID, PWM STR, ANLG, ANLG, ANLG, ANLG, SINE KEY, RAVE, LIST → NO FAVORITES, LIST FAV |
 

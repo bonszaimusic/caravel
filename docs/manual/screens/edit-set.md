@@ -38,7 +38,7 @@ Image *open*: `in BUILD, hold EDIT`
 
 | Knob | Name | Turned one step right |
 | --- | --- | --- |
-| K1 | No. | 5, /12, ANALOG, 05, ACID → PHYS, 1, /9, 01, BELL TREE |
+| K1 | No. | 5, /12, ANALOG, 05, ACID → PHYS, 1, /21, 01, BELL TREE |
 | K2 | No. | 5, 05, ACID → 6, 06, SINE KEY |
 | K3 | icon | OFF → icon, ON |
 | K4 |  | nothing |

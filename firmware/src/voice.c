@@ -846,6 +846,9 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         if (!v->active)
             continue;
         {
+#if CARAVEL_PHYS_BBD
+            uint32_t st0 = v->stage;
+#endif
             env = env_tick(t, v);
             if (e->ownenv && v->active) {               /* the engine's envelopes (FM6): they end the voice */
                 if (e->done(t, v)) {
@@ -863,6 +866,10 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             /* Cell velocity is local excitation, not a network-wide gain jump. */
             m.amp1 = e->ownenv || (eng_idx(t->engine) == ENGI_DRONE && drone_cells(t))
                          ? env : mulq15(env, v->vel * 258);
+#if CARAVEL_PHYS_BBD
+            if (phys_is_bbd(t))                         /* the ADSR is the exciter's; the line rings on */
+                m.amp1 = phys_bbd_env(t, v, env, st0);
+#endif
             if (p[P_LD_AMP])
                 m.amp1 = mulq15(m.amp1, 32767 - mulq15(p[P_LPOL] ? lfo : (lfo + 32768) >> 1, p[P_LD_AMP] * 258));
             if (fade)                                   /* linear to 0 over the fade */

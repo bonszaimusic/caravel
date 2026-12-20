@@ -18,7 +18,8 @@ static unsigned uxl_envdest_support(const track_t *t, unsigned dest)
     if (dest != UXL_ED_SHP)
         return UXL_EDS_ACTIVE;                           /* FLT (cutoff, BRIT, TONE) and PIT (pitch increments) have a consumer everywhere */
     if (e == ENGI_PHYS)
-        return UXL_EDS_NONE;                             /* no m->shape read in phys_render or its sympathetic pitches */
+        return CARAVEL_PHYS_BBD && t->p[P_E0] >= 4 ? UXL_EDS_ACTIVE : /* BBD: the line against the oscillator, or FDBK */
+               UXL_EDS_NONE;                             /* no m->shape read in phys_render or its sympathetic pitches */
     if (e == ENGI_SEM)                                   /* the shape is a pulse width, only for wave 3 (PWM) of either oscillator */
         return t->p[P_E0] == 3 || t->p[P_E1] == 3 ? UXL_EDS_ACTIVE : UXL_EDS_NONE;
     if (e == ENGI_HADES || e == ENGI_ENSEMBLE)

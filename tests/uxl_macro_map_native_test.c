@@ -225,7 +225,7 @@ static unsigned expect_support(uint32_t eng, uint32_t wave, uint32_t w1, unsigne
 {
     if (dest != UXL_ED_SHP) return UXL_EDS_ACTIVE;
     switch (eng) {
-    case ENGI_PHYS: return UXL_EDS_NONE;
+    case ENGI_PHYS: return wave >= 4 ? UXL_EDS_ACTIVE : UXL_EDS_NONE;   /* BBD, B.LOOP: FDBK */
     case ENGI_SEM: return wave == 3 || w1 == 3 ? UXL_EDS_ACTIVE : UXL_EDS_NONE;
     case ENGI_HADES: case ENGI_ENSEMBLE: return UXL_EDS_COND;
     case ENGI_DRONE: case ENGI_NOISE: return UXL_EDS_ACTIVE;          /* COUPLE, COLR */
@@ -262,7 +262,7 @@ static void envdest_matrix(void)
                 assert(uxl_envdest_support(tr, UXL_ED_SHP) == (ENGINES[e]->ownenv ? UXL_EDS_NONE : expect_support(e, wave, w1, UXL_ED_SHP)));
             }
     }
-    assert(uxl_envdest_noeffect_id(&trk[0], P_LEVEL) == 0 && engines >= 6u && none > 100u);
+    assert(uxl_envdest_noeffect_id(&trk[0], P_LEVEL) == 0 && engines >= 6u && none > 80u);
     printf("ENV DEST matrix: %u engines, %u cases, %u without consumer\n", engines, n, none);
 }
 

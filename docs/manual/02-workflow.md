@@ -123,9 +123,9 @@ and the header shows the selected track (`T1` at first) with the `ALGO` keycap b
 - Turn **PRESETS** to give the selected track another sound: track 1's `ACID` becomes `SINE KEY` one step on. The header then says `HOLD [SAVE] UNDO`: hold [SAVE] for the sound before. PLAY
   says the same at the foot of its page, and holding [SAVE] there does the same.
   While you turn, the lower half of the screen shows where you are in the list: on top the engines as symbols, the one in use
-  on a light ground with a mark for the place among its sounds; then `PREV`, the sound before; the sound now loaded on the
-  cyan bar (engine, kind, place such as `6/12`, name, a star for a favourite); and `NEXT`, the one that comes when you turn on.
-  Where the next step changes the engine, its name stands at the right. The strip goes after 2.5 s, or when you press a button
+  on a light ground with a mark for the place among its sounds; then `PREV`, the sound before; the sound now loaded in the
+  cyan frame, over its engine's picture (engine, for PHYS its model, kind, place such as `6/12`, name, a star for a favourite); and `NEXT`, the one that comes when you turn on.
+  Where the next step changes the engine or PHYS's model, its name stands at the right. The strip goes after 2.5 s, or when you press a button
   or turn another knob; the keys still play. PLAY shows it on every page too. With another `LIST` on the PRESETS page
   ([12.3](12-save.md#123-presets-the-factory-sounds)) the place is the one in that list, with its name before it.
 
@@ -138,7 +138,7 @@ in BUILD -> header "ALGO"
 in BUILD, turn ALGO +1 -> header "T2"
 in BUILD, turn PRESETS +1 -> "SINE KEY" and "6/12" and "PREV" and "ACID" and "NEXT" and "RAVE"
 in PLAY, turn PRESETS +3 -> "SUB BASS" and "8/12" and "PLUCK"
-in PLAY, turn PRESETS +8 -> "BELL TREE" and "1/9" and "STRINGS" and "ANALOG"
+in PLAY, turn PRESETS +8 -> "BELL TREE" and "1/21" and "STRINGS" and "ANALOG"
 in BUILD, turn PRESETS +1 -> "HOLD [SAVE] UNDO"
 in PLAY, turn PRESETS +1 -> "HOLD [SAVE] UNDO"
 in PLAY, tap EDIT, turn PRESETS +1 -> "HOLD [SAVE] UNDO"

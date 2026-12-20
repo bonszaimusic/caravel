@@ -16,7 +16,7 @@ Synthesizer firmware for the M-VAVE FM-1: seven engines, four tracks, effects, l
 
 Already running Caravel? Save a backup first. Custom firmware is at your own risk; the same page can put the official V15 back.
 
-[Problems?](docs/faq.md) · [All details and the command line](docs/installing.md) · [Download 2.3.2](https://github.com/bonszaimusic/caravel/releases/tag/v2.3.2) · [What is new](docs/release-2.3.0.md)
+[Problems?](docs/faq.md) · [All details and the command line](docs/installing.md) · [Download 2.5.0](https://github.com/bonszaimusic/caravel/releases/tag/v2.5.0) · [What is new](docs/release-2.5.0.md)
 
 | PLAY: perform with four knobs | BUILD: every setting |
 | :---: | :---: |
@@ -33,7 +33,7 @@ Hold HOME for one second to switch views. PLAY exposes SOUND, SHAPE, MOVE, HARM,
 | Engine | Sound and starting point |
 | --- | --- |
 | ANALOG | Band-limited oscillators and multimode filtering; leads, basses and pads |
-| PHYS | Modal, string and membrane physical models; mallets, plucks and resonances |
+| PHYS | Modal, string and membrane physical models and a tuned bucket-brigade line; mallets, plucks, pipes and bowed tones |
 | SEM | Two oscillators and a continuously blended state-variable filter; warm pads and brass |
 | HADES | Saw/pulse, two suboscillators, resonant bass filter, drive and BODY |
 | DRONE | Coupled generators, drift and cell modes; slowly changing textures |
@@ -50,7 +50,7 @@ Four tracks share the note/voice budget and provide envelopes, filters, ARP, mod
 
 ## Updating, older versions and other firmware
 
-**The current release is 2.3.2**, which shows no control twice on the sound pages: [release notes 2.3.2](docs/release-2.3.2.md), [2.3.1](docs/release-2.3.1.md), [2.3.0](docs/release-2.3.0.md), [2.2.0](docs/release-2.2.0.md), [2.1](docs/release-210.md), [changelog](CHANGELOG.md). **A project that uses NOISE or ELASTIC SYNC does not open on 2.1**; the notes of 2.2.0 say what to do.
+**The current release is 2.5.0**, with two new PHYS models and a colour for each PHYS model: [release notes 2.5.0](docs/release-2.5.0.md), [2.3.2](docs/release-2.3.2.md), [2.3.1](docs/release-2.3.1.md), [2.3.0](docs/release-2.3.0.md), [2.2.0](docs/release-2.2.0.md), [2.1](docs/release-210.md), [changelog](CHANGELOG.md). **A project that uses NOISE or ELASTIC SYNC does not open on 2.1**; the notes of 2.2.0 say what to do.
 
 **Switching to another firmware, for example through the Firmware Hub, needs Caravel 1.1.1 or later.** Caravel 1.0.0 and 1.1.0 ignore the Hub's update command: its Install button stops with "the device stopped after 0 requests" and nothing is written. From 1.1.1 on the FM-1 asks "UPDATE VIA USB?" on its screen: OCT+ installs, OCT- cancels. Installing Caravel itself through the Hub also needs the 1.1.1 package. On 1.0.0 or 1.1.0 update once with Caravel's own installer, or use its **Return to official V15** flow, then install the other firmware. **Back up first:** other firmware does not open Caravel projects. [Details in the FAQ](docs/faq.md#switching-to-another-firmware-firmware-hub).
 
@@ -66,7 +66,7 @@ The existing compressed performance-data limit is 3,328 bytes. A too-large proje
 
 Build instructions and the pinned toolchain are in [BUILDING.md](BUILDING.md); package construction verifies SDK hashes and provides SHA-256 manifests. Firmware and matching source have SHA-256 manifests.
 
-The [release notes](docs/release-2.3.2.md) list what was checked and what was not. Host, emulator and static budget checks do not establish device interrupt deadlines, MIDI jitter, audio quality or power-cycle behavior. For maintainers, the [release validation map](docs/RELEASE_CHECKS.md) identifies targeted checks without repeating all evidence.
+The [release notes](docs/release-2.5.0.md) list what was checked and what was not. Host, emulator and static budget checks do not establish device interrupt deadlines, MIDI jitter, audio quality or power-cycle behavior. For maintainers, the [release validation map](docs/RELEASE_CHECKS.md) identifies targeted checks without repeating all evidence.
 
 The UC25HQ80 flash chip (JEDEC `0xB36014`) and Puya P25Q80 (`0x856014`) are recognized. **This project has not tested a real UC25HQ80 unit.** m-bootloader is documented as an external recovery option and is not incorporated into the firmware.
 

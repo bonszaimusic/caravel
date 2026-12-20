@@ -110,11 +110,12 @@ What this manual says is checked against the firmware named at the end of each c
   - [13.2 EDIT 1: the oscillators](13-analog.md#132-edit-1-the-oscillators)
   - [13.3 EDIT 2 and MORE: filter, drive and morph](13-analog.md#133-edit-2-and-more-filter-drive-and-morph)
   - [13.4 The sounds](13-analog.md#134-the-sounds)
-- **[14 PHYS](14-phys.md)**: The PHYS engine: four physical models (struck bars, a plucked string, a drum head, a string with sympathetic strings) and its nine sounds.
+- **[14 PHYS](14-phys.md)**: The PHYS engine: six models (struck bars, a plucked string, a drum head, a string with sympathetic strings, and two tuned delay lines) and its 21 sounds.
   - [14.1 SOUND in PLAY: where PHYS's knobs are](14-phys.md#141-sound-in-play-where-physs-knobs-are)
   - [14.2 EDIT 1: the model and its body](14-phys.md#142-edit-1-the-model-and-its-body)
   - [14.3 EDIT 2: how it is played](14-phys.md#143-edit-2-how-it-is-played)
-  - [14.4 The sounds](14-phys.md#144-the-sounds)
+  - [14.4 BBD and B.LOOP: a tuned delay line](14-phys.md#144-bbd-and-bloop-a-tuned-delay-line)
+  - [14.5 The sounds](14-phys.md#145-the-sounds)
 - **[15 SEM](15-sem.md)**: The SEM engine: two oscillators into a filter that blends low-pass, notch and high-pass, a vintage control, and its eight sounds.
   - [15.1 SOUND in PLAY: where SEM's knobs are](15-sem.md#151-sound-in-play-where-sems-knobs-are)
   - [15.2 EDIT 1: the oscillators](15-sem.md#152-edit-1-the-oscillators)

@@ -96,7 +96,7 @@ static uint8_t uxl_mod_engine_availability(uint8_t current,uint32_t dst,
     if(current!=UXL_MOD_AVAILABLE)return current;
     if(dst!=MD_SHP&&!MD_ENGINE(dst))return current;
     if(requested!=effective)return UXL_MOD_PENDING;
-    if(dst==MD_SHP&&effective==ENGI_PHYS)return UXL_MOD_NO_SHAPE;
+    if(dst==MD_SHP&&effective==ENGI_PHYS&&!(CARAVEL_PHYS_BBD&&TSEL->p[P_E0]>=4))return UXL_MOD_NO_SHAPE;
     if(MD_ENGINE(dst)&&span<=0)return UXL_MOD_NO_SPAN;
     return current;
 }

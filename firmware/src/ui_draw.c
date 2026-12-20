@@ -1754,6 +1754,13 @@ static void strip_sym(int32_t x, int32_t y, uint32_t e, uint32_t pct)
     (void)x; (void)y; (void)e; (void)pct;
 #endif
 }
+#if PHYS_PICS
+#define STRIP_INK T_TEXT
+#define STRIP_BAR T_SURF
+#else
+#define STRIP_INK T_INK
+#define STRIP_BAR T_ACCENT
+#endif
 static void draw_strip(void)
 {
     uint32_t total, cur = preset_pos(&total), i, k, e, en, at, of;
@@ -1785,13 +1792,19 @@ static void draw_strip(void)
             if (on && of && !list_mode() && user_of(TSEL) >= UP_SLOTS)   /* (a list across the engines: no place in one) */
                 cv_rect(x + (of > 1u ? (int32_t)(at * 26u / (of - 1u)) : 0), 24, 6, 4, T_TEXT);
         }
+#if PHYS_PICS                                   /* the sound's picture, framed, as in the PRESETS list; PHYS: its MODEL */
+        uxl_dc_outline(0, 49, 240, 51, T_ACCENT, T_SURF);
+        uxl_pcp_eng_bg(UXL_BG(TSEL), 1, 50, 238, 49);
+        str_cpy(b, snd_kind(UXL_BG(TSEL)), 12);
+#else
         cv_rect(0, 49, 240, 51, T_ACCENT);
         str_cpy(b, ENGINES[e]->name, 12);
+#endif
         if (list_mode() < 2u) {                         /* (in a category's list its name stands at the right) */
             str_cpy(b + str_len(b), "  ", 3);
             str_cpy(b + str_len(b), CAT_NAME[track_cat(TSEL) % CAT_N], 8);
         }
-        cv_text_on(10, 50, &AF_M, b, T_INK, T_ACCENT);
+        cv_text_on(10, 50, &AF_M, b, STRIP_INK, STRIP_BAR);
         b[0] = 0;
         if (list_mode() || user_of(TSEL) < UP_SLOTS) {
             str_cpy(b, list_mode() ? list_name(list_mode()) : "USER", 8);
@@ -1800,22 +1813,32 @@ static void draw_strip(void)
         fmt_int(b + str_len(b), (int32_t)at + 1);
         str_cpy(b + str_len(b), "/", 2);
         fmt_int(b + str_len(b), (int32_t)of);
-        cv_text_r(230, 50, &AF_M, b, T_INK, T_ACCENT);
+        cv_text_r(230, 50, &AF_M, b, STRIP_INK, STRIP_BAR);
         {                                               /* (a long name in M: whole, not cut) */
             int32_t w = preset_favorite() ? 196 : 220;
             int l = text_w(&AF_L, nm) <= w;
-            cv_text_fit(10, l ? 67 : 74, l ? &AF_L : &AF_M, nm, T_INK, T_ACCENT, w);
+            cv_text_fit(10, l ? 67 : 74, l ? &AF_L : &AF_M, nm, STRIP_INK, STRIP_BAR, w);
         }
         if (preset_favorite())
-            cv_icon_in(214, 74, 0, 16, 12, ICON_X_STAR, T_INK, T_ACCENT);
+            cv_icon_in(214, 74, 0, 16, 12, ICON_X_STAR, STRIP_INK, STRIP_BAR);
         for (i = 0; i < 2u && total > 1u; i++) {        /* before (above) and after (below), as the knob goes: it wraps */
             int32_t y = i ? 100 : 29;
             en = strip_sound((cur + (i ? 1u : total - 1u)) % total, &k, nm);
             cv_text(10, y, &AF_M, i ? "NEXT" : "PREV", T_ACCENT);
             strip_sym(58, y + 2, en, 100u);
             cv_text_fit(80, y, &AF_M, nm, T_TEXT, T_BG, 150);
+#if PHYS_PICS
+            {
+                const char *kn;
+                en = preset_at((cur + (i ? 1u : total - 1u)) % total, &k);
+                kn = snd_kind(snd_pic(en, k));
+                if (kn != snd_kind(UXL_BG(TSEL)) && 80 + text_w(&AF_M, nm) + 10 + text_w(&AF_M, kn) <= 230)
+                    cv_text_r(230, y, &AF_M, kn, T_TEXT, T_BG);
+            }
+#else
             if (en != e && 80 + text_w(&AF_M, nm) + 10 + text_w(&AF_M, ENGINES[en]->name) <= 230)
                 cv_text_r(230, y, &AF_M, ENGINES[en]->name, T_TEXT, T_BG);
+#endif
         }
     }
     cv_blit(0, STRIP_Y);

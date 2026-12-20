@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-20
+
+- **New: PHYS models BBD and B.LOOP.** A tuned bucket-brigade delay line with feedback, driven by an oscillator and noise: WAVE, NOISE, TONE, FDBK (left of the middle inverted: odd overtones only), DAMP, LINE (-19 to +19 semitones against the oscillator), GRIT. B.LOOP repeats attack and decay while the key is held. SHP of ENV, LFO and MOD moves FDBK, voice by voice. Twelve sounds, BUCKET STRING to SLOW HORIZON; the web editor knows them. Manual 14.4.
+- **New: a picture for each PHYS model.** Own colour and lines behind the knobs and in the MIXER; the PRESETS list and the strip show every sound's engine picture and name PHYS sounds by their model. The chosen sound has a cyan frame instead of a cyan bar.
+- Project format: unchanged but for the two new MODEL values. 2.2.0 to 2.3.2 open a project with them and play those tracks as MODAL or STRNG; USER sounds made with them do not survive an older version.
+
 ## [2.3.2] - 2026-12-19
 
 - **Changed: no control twice.** PLAY's SOUND area leaves out the engine pages whose knobs are on KNOBS and EDIT already: 5 pages instead of 7 with PHYS, DRONE, ENSEMBLE and NOISE, 6 instead of 8 with ANALOG. ANALOG's filter TYPE is on MORE (KNOB 3) in PLAY and BUILD, its FILTER page is gone; PLAY's page with DRV and KTR is called DRIVE. MUTE is on the MIXER and in GLO SET, no longer on VOICE 2. PLAY's second ARP page is BUILD's ARP 2 with ORD on KNOB 4, in LEAN too. No parameter, sound or project format changes. Manual 8 and 10.

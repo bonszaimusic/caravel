@@ -154,6 +154,9 @@ static int up_used(uint32_t k) { return k < UP_SLOTS && up_valid(up_rec(k)); }
 
 static int up_grid(const up_rec_t *r) { return r->ver == 3u || (r->ver == UP_VER_GRID || r->ver == 7u || r->ver == 9u || r->ver == 11u); }
 static int16_t up_value(const up_rec_t *r, uint32_t k) { return r->ver >= 4u ? (int16_t)r->packed[k] - 64 : r->p[k]; }
+#if CARAVEL_PHYS_BBD
+static uint32_t up_model(uint32_t k) { return (uint8_t)up_value(up_rec(k), P_E0); }   /* PHYS: its MODEL */
+#endif
 static void up_set_value(up_rec_t *r, uint32_t k, int16_t v)
 {
     if (r->ver >= 4u) r->packed[k] = (uint8_t)(v + 64); else r->p[k] = v;
